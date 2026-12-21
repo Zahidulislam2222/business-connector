@@ -267,7 +267,7 @@ class Connections:
             message = f"{NAMES[provider]} did not accept this key. Check that you copied all of it."
             raise ProviderProblem(provider, message) from problem
         except NotAllowed as problem:
-            message = f"This key is not allowed to read what is needed. Give it the access named below."
+            message = "This key is not allowed to read what is needed. Give it the access named below."
             raise ProviderProblem(provider, message) from problem
         if provider == "stripe":
             secret, label = {"key": key}, f"Test key ending in {key[-4:]}"

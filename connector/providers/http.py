@@ -36,7 +36,7 @@ class AccessLost(ProviderProblem):
 
 
 class NotAllowed(ProviderProblem):
-    text = "{name} does not allow this with the access it gave. The owner can disconnect it and connect again with more."
+    text = "{name} does not allow this with the access it gave. The owner can connect it again with more."
 
 
 class Unavailable(ProviderProblem):
