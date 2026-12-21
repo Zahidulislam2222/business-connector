@@ -289,7 +289,7 @@ async def test_dead_database_connections_are_replaced(shop: Business, database: 
     with psycopg.connect(database["admin"], autocommit=True) as conn:
         ended = conn.execute(
             "SELECT pg_terminate_backend(pid) FROM (SELECT pid FROM pg_stat_activity "
-            "WHERE datname = %s AND usename = 'connector_app' LIMIT 2) AS some",
+            "WHERE datname = %s AND usename = 'connector_app' LIMIT 2) AS two",
             (database["name"],),
         ).fetchall()
     check(len(ended) == 2, ended)
