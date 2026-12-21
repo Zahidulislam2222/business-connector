@@ -19,5 +19,11 @@ LIST="$(seal --decrypt "$WORK/$NAME" | docker exec -i "$DB" sh -c 'pg_restore --
 install -m 640 "$WORK/$NAME" "$OUT/.$NAME"
 chgrp deploy "$OUT/.$NAME" 2>/dev/null || true
 mv "$OUT/.$NAME" "$OUT/$NAME"
-find "$OUT" -maxdepth 1 -name 'connector-*.dump.gpg' -mtime +14 -delete
+find "$OUT" -maxdepth 1 -name 'connector-*.dump.gpg' -mtime +12 -delete  # gone before they are 14 days old
+# Data that a real restore put aside is kept for 13 days too.
+LIMIT="connector_before_$(date -u -d '13 days ago' +%Y%m%d%H%M%S)"
+sql() { docker exec -i "$DB" psql -v ON_ERROR_STOP=1 -U postgres -qAt "$@"; }
+for OLD in $(sql -c "SELECT datname FROM pg_database WHERE datname ~ '^connector_before_[0-9]{14}\$' AND datname < '$LIMIT'"); do
+  sql -c "DROP DATABASE $OLD"
+done
 echo "$(date -u +%FT%TZ) backup ok $NAME $(stat -c %s "$OUT/$NAME") bytes"

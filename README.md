@@ -2,7 +2,9 @@
 
 Ask Claude about your own customers, bookings and payments. It reads what you allow, and every change waits for your approval on a web page.
 
-An independent build by [MehZ Solution](https://mehzsolution.com). It works with test accounts and Stripe test mode only.
+**Live:** [connect.mehzsolution.com](https://connect.mehzsolution.com), by invitation. An independent build by [MehZ Solution](https://mehzsolution.com), for test accounts and Stripe test mode only.
+
+[Architecture](docs/architecture.md) · [Tools](docs/tools.md) · [Security](SECURITY.md) · [Law and privacy](docs/legal.md) · [Scale and uptime](docs/scale-and-uptime.md) · [Roadmap](docs/roadmap.md) · [Testing](docs/testing.md) · [Changes](CHANGELOG.md)
 
 ## What it does
 
@@ -32,7 +34,7 @@ No tool can approve a request, move money or message a customer.
 | `connector/claude_access.py` | OAuth storage for Claude (the official MCP library runs the protocol) |
 | `connector/accounts.py`, `views.py`, `templates/` | Owner sign-in and pages (Django) |
 | `connector/connections.py`, `providers/` | HubSpot, Google Calendar, Stripe |
-| `connector/settings.py` | Every changeable value |
+| `connector/settings.py` | Settings and limits you may want to change |
 | `connector/models.py`, `migrations/` | Tables, row security, and the rule that a stored request never changes |
 | `server/` | Django settings and addresses, the front door, and how both parts run together |
 | `deploy/` | Server files, backup and restore ([guide](deploy/README.md)) |
@@ -51,19 +53,15 @@ docker run -d --name bc-test-db -e POSTGRES_PASSWORD=local-throwaway -p 127.0.0.
 export BC_TEST_ADMIN_URL=postgresql://postgres:local-throwaway@127.0.0.1:55418/postgres
 ```
 
-## Tests
-
-```sh
-uv run pytest            # real Postgres; HubSpot, Google and Stripe are stand-ins that can fail on purpose
-uv run ruff check . && uv run mypy && uv run bandit -q -r connector server tests
-uv run pip-audit
-```
-
-The tests make and remove their own database on that server.
+Then `uv run pytest`. All checks: [testing](docs/testing.md). Rules for changes: [for developers](CONTRIBUTING.md). On a server: [server guide](deploy/README.md).
 
 ## Limits
 
 - One app process. Request limits are kept in memory and reset on restart.
 - Bookings live in one calendar that the app makes. Other calendars are not visible, so a clash with them is not seen.
-- Lists stop after 500 rows and say so.
+- Lists have limits, see [tools](docs/tools.md).
 - While the Google project is in testing, Google ends the calendar access after 7 days and the owner connects again.
+
+## License
+
+Published to be read and evaluated. All rights reserved, see [LICENSE](LICENSE).

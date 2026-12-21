@@ -18,9 +18,16 @@ class Limits:
         allowed, left, now = self._look(group, who, per_minute)
         self._seen.pop((group, who), None)
         self._seen[group, who] = (left - 1 if allowed else left, now)
+        self.forget()
         while len(self._seen) > MAX_KEYS:
             self._seen.popitem(last=False)
         return allowed
+
+    def forget(self) -> None:
+        """Drop everybody unseen for a minute; their bucket is full again, so nothing is lost."""
+        oldest = time.monotonic() - WINDOW
+        while self._seen and next(iter(self._seen.values()))[1] < oldest:
+            self._seen.popitem(last=False)
 
     def used_up(self, group: str, who: str, per_minute: int) -> bool:
         """Only look; used where just the refused requests are counted."""

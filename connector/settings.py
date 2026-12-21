@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     # Deployment
     product_name: str = "Business Connector"
     maker_name: str = "MehZ Solution"
+    code_url: str = "https://github.com/Zahidulislam2222/business-connector"
     public_url: str = "http://localhost:8400"
     host: str = "127.0.0.1"
     port: int = 8400

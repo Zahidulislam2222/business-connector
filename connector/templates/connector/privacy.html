@@ -2,19 +2,26 @@
 {% block title %}Privacy - {{ product }}{% endblock %}
 {% block main %}
 <h1>Privacy</h1>
-<p>{{ product }} is run by {% include "connector/maker.html" %}. It is a pilot for test accounts and test data. Please do not connect real customer data.</p>
-<h2>What is kept</h2>
-<ul><li>Your email, a protected form of your password, and your authenticator key, encrypted.</li>
-<li>The access you give to HubSpot, Google Calendar and Stripe, encrypted. It is deleted when you disconnect.</li>
-<li>Each requested change with its details, such as a customer's name and the time, and your decision.</li>
-<li>A list of what was looked up and when, with the search words used.</li></ul>
-<p>Customers, notes, bookings and payments that Claude reads are passed on and not stored here.</p>
+<p>In force from 22 December 2026. {{ product }} is run by {% include "connector/maker.html" %}. It is a pilot for test accounts and test data. Please do not connect real customer data.</p>
+<h2>What is kept, why and for how long</h2>
+<ul><li><strong>Your business name and time zone, your email, a protected form of your password, your authenticator key (encrypted).</strong> To sign you in and show the right times. Kept: until your account is deleted.</li>
+<li><strong>The access you give to HubSpot, Google Calendar and Stripe (encrypted).</strong> To answer your questions and make approved changes. Kept: until you disconnect the tool. The id of the booking calendar stays until your account is deleted, so that you can connect again.</li>
+<li><strong>Each requested change with its details, and your decision.</strong> To show you the exact change, make it once and keep proof. Kept: until your account is deleted.</li>
+<li><strong>A list of what was looked up and when, with the search words.</strong> So that you can see everything Claude did. Kept: until your account is deleted.</li>
+<li><strong>Claude's access, as codes we cannot read back.</strong> To know which Claude connection is yours. Kept: up to {{ refresh_days }} days after the last use, or until you remove it. The date and name of the connection stay until your account is deleted.</li>
+<li><strong>Server log: page, time and result, without your internet address.</strong> To find faults. Kept: until newer lines replace it; the size is limited.</li>
+<li><strong>Your internet address, in memory only.</strong> To slow down guessing and misuse. Kept: about a minute; our app does not write it to a log.</li>
+<li><strong>Encrypted backups of all this except the log.</strong> To recover after a failure. Kept: normally 14 days at most.</li></ul>
+<p>Customers, notes, bookings and payments that Claude reads are passed on and not stored here, except the details inside a change that Claude asks you to approve. We use two cookies: one keeps you signed in and one protects the forms. There is no tracking and no advertising.</p>
 <h2>Who receives data</h2>
-<ul><li>Claude, made by Anthropic, receives the answers to your questions under your own Claude account.</li>
-<li>HubSpot, Google and Stripe receive only the requests needed for your questions and approved changes.</li></ul>
-<p>Data is not sold and not used for advertising or to train AI by us. Our server is in the EU.</p>
+<ul><li>Claude, made by Anthropic, receives the answers to your questions under your own Claude account and its terms.</li>
+<li>HubSpot, Google and Stripe receive only the requests needed for your questions and approved changes.</li>
+<li>Contabo, our hosting company, runs the server. It is in the EU.</li></ul>
+<p>Data is not sold, not used for advertising, and not used by us to train AI. We work from Bangladesh, so we may see it from there when we look after the server.</p>
 <h2>Google data</h2>
 <p>The app can use only the booking calendar it makes. Its use of information received from Google follows the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
-<h2>Your choices</h2>
-<p>You can disconnect tools and Claude at any time under Connections. To see, correct or delete what is kept, contact us through {% include "connector/maker.html" %}.</p>
+<h2>Your rights</h2>
+<p>You can ask to see, correct, receive or delete what is kept about you, or object to how it is used. Contact us through {% include "connector/maker.html" %}; we answer within one month. You can disconnect tools and Claude yourself at any time under Connections. If you live in the EU, you can also complain to your data protection authority.</p>
+<h2>If something goes wrong</h2>
+<p>If your data is lost or seen by somebody who should not see it, we tell you without undue delay what happened and what you can do.</p>
 {% endblock %}

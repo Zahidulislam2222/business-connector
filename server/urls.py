@@ -12,6 +12,7 @@ urlpatterns = [
     path("", views.simple("front"), name="front"),
     path("help", views.simple("help"), name="help"),
     path("privacy", views.simple("privacy"), name="privacy"),
+    path("terms", views.simple("terms"), name="terms"),
     path("signin", views.sign_in, name="signin"),
     path("signout", views.sign_out, name="signout"),
     path("welcome/<str:token>", views.welcome, name="welcome"),

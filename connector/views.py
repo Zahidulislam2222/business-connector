@@ -50,6 +50,8 @@ def shared_values(request: HttpRequest) -> dict[str, Any]:
     return {
         "product": settings.product_name,
         "maker": settings.maker_name,
+        "code_url": settings.code_url,
+        "refresh_days": settings.refresh_token_days,
         "mcp_url": settings.mcp_url,
         "approval_minutes": settings.approval_minutes,
     }

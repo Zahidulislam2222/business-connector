@@ -76,6 +76,7 @@ async def housekeeping(parts: Parts) -> None:
     last_tidy = None
     while True:
         try:
+            parts.limits.forget()
             await parts.actions.settle()
             if last_tidy is None or time.monotonic() - last_tidy > TIDY_EVERY:
                 await in_db(parts.claude.tidy)

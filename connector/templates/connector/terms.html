@@ -1,0 +1,23 @@
+{% extends "connector/base.html" %}
+{% block title %}Terms - {{ product }}{% endblock %}
+{% block main %}
+<h1>Terms of use</h1>
+<p>In force from 22 December 2026. {{ product }} is run by {% include "connector/maker.html" %}. By opening your invitation and signing in you accept these terms.</p>
+<h2>What you get</h2>
+<p>{{ product }} lets you ask Claude about your own HubSpot, Google Calendar and Stripe test account, and lets you approve or refuse changes that Claude asks for. It is free during the pilot and open by invitation only.</p>
+<h2>What we ask of you</h2>
+<ul><li>Connect only accounts that belong to you or that you may use, and only test data. Please do not connect real customer data yet.</li>
+<li>Keep your password and authenticator code to yourself. Tell us at once if somebody else may have them.</li>
+<li>Read each request before you approve it. An approved change is made in your own account and is your decision.</li>
+<li>Do not try to reach another business's data, get around the limits, or disturb the service. To report a security problem, see <a href="{{ code_url }}/security/policy">our security policy</a>.</li></ul>
+<h2>Claude is an AI</h2>
+<p>You talk to Claude, an AI system made by Anthropic, under your own Claude account and its terms. Claude can misunderstand or be wrong. {{ product }} returns what your tools say and never lets Claude approve a change. Check important answers in the tool itself.</p>
+<h2>Other services</h2>
+<p>HubSpot, Google Calendar, Stripe and Claude belong to their own companies and have their own terms. {{ product }} is not made, checked or recommended by them.</p>
+<h2>Availability</h2>
+<p>We work to keep the service running, but during the pilot we do not promise that it is always available or free of mistakes. Do not use it where a mistake or a stop could cause harm. Nothing here takes away rights that the law gives you.</p>
+<h2>Ending</h2>
+<p>You can stop at any time: disconnect your tools and Claude under Connections, and ask us to delete your account. We may close an account that breaks these terms or puts others at risk. The <a href="{% url 'privacy' %}">privacy page</a> says what is deleted and when.</p>
+<h2>Changes and contact</h2>
+<p>If these terms change, the new text and its date appear here. Questions: contact us through {% include "connector/maker.html" %}.</p>
+{% endblock %}

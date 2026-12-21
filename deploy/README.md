@@ -24,7 +24,7 @@ sudo bash /srv/apps/business-connector/releases/20261221-01/install.sh
 
 Go back: run `install.sh` of the earlier release. Database changes must stay usable by the release before them.
 
-Before a release, `deploy/rehearse.sh` runs these same files on the PC under other names and ports: start, invite, backup, trial restore, real restore, restart. It removes everything it made.
+Before a release, `deploy/rehearse.sh` runs these same files on the PC under other names and ports: start, invite, backup, trial restore, real restore, restart, key change and removal of a business. It removes everything it made.
 
 ## Invite an owner
 
@@ -36,14 +36,29 @@ The link works once, for 72 hours. The same command makes a new link for an owne
 
 ## Backup and restore
 
-`backup.sh` runs every day at 21:17 UTC, keeps 14 days, encrypts, and reads each copy back.
+`backup.sh` runs every day at 21:17 UTC, deletes copies before they are 14 days old, encrypts, and reads each copy back.
 
 ```sh
 sudo bash current-release/restore.sh backups/<file>          # trial, live data untouched
 sudo bash current-release/restore.sh backups/<file> --live   # really go back
 ```
 
-After a real restore, every owner needs a new invitation link and connects the tools and Claude again. This is on purpose: an old copy must not bring back an old password or removed access.
+After a real restore, every owner needs a new invitation link and connects the tools and Claude again. This is on purpose: an old copy must not bring back an old password or removed access. The data from before the restore is kept for 13 days as `connector_before_<time>`.
+
+## Remove a business
+
+When an owner asks for deletion:
+
+```sh
+sudo bash current-release/remove-business.sh owner@example.com             # only counts
+sudo bash current-release/remove-business.sh owner@example.com --confirm   # removes everything, cannot be undone
+```
+
+Ask the owner to disconnect Google first, because that also ends the permission at Google. Backups lose the data within 14 days. If an older backup is restored in that time, run it again. Bookings and customers in the owner's own Google and HubSpot accounts stay.
+
+## Outside check
+
+`.github/workflows/uptime.yml` looks at the live site about twice an hour. GitHub can start it late, and stops it after 60 days without a change in the repository; then switch it on again under Actions.
 
 ## When something is wrong
 

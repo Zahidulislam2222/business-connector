@@ -368,7 +368,7 @@ async def test_safe_headers_limits_and_health(shop: Business, settings: Settings
 
     check((await shop.web.post("/register", content=pieces())).status_code in {400, 413})
     check((await shop.web.get("/healthz")).text == "ok" and (await shop.web.get("/readyz")).text == "ready")
-    for path in ("/help", "/privacy", "/signin", "/static/app.css"):
+    for path in ("/help", "/privacy", "/terms", "/signin", "/static/app.css"):
         check((await shop.web.get(path)).status_code == 200, path)
     check((await shop.web.get("/nothing")).status_code == 404)
 

@@ -18,6 +18,7 @@
   <h2>3. Check the code</h2>
   <label for="code">6-digit code from the app</label>
   <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" required maxlength="7">
+  <p class="small">By saving you accept the <a href="{% url 'terms' %}">terms</a>. The <a href="{% url 'privacy' %}">privacy page</a> says what is kept.</p>
   <button>Save</button>
 </form>
 {% endblock %}

@@ -22,7 +22,7 @@ repos:
 
       - id: semgrep-wsl
         name: semgrep p/security-audit (via WSL, fail closed)
-        entry: node C:/Users/muham/.security-hooks/semgrep_wsl.cjs
+        entry: bash -c 'node "$HOME/.security-hooks/semgrep_wsl.cjs" "$@"' --
         language: system
         types: [text]
         # Semgrep is the slowest layer (seconds per commit). It blocks the commit

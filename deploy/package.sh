@@ -10,7 +10,7 @@ OUT=".local/releases/$NAME"
 mkdir -p "$OUT"
 docker build -q --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" -t "business-connector:$NAME" .
 docker save "business-connector:$NAME" | gzip -n > "$OUT/image.tar.gz"
-for file in compose.yaml roles.sh install.sh backup.sh restore.sh backup.cron business-connector.caddy; do
+for file in compose.yaml roles.sh install.sh backup.sh restore.sh remove-business.sh backup.cron business-connector.caddy; do
   tr -d '\r' < "deploy/$file" > "$OUT/$file"
 done
 chmod 755 "$OUT"/*.sh

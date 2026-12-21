@@ -1,9 +1,14 @@
 # connect.mehzsolution.com -> Business Connector on 127.0.0.1:18121.
-# No access log here: addresses on this site can hold one-time codes. The app keeps its own safe log.
+# Addresses on this site can hold one-time codes, so there is no access log, and errors are answered here:
+# without handle_errors, Caddy would write the full address of a failed request to its own log.
 connect.mehzsolution.com {
 	request_body {
 		max_size 1MB
 	}
 	header -Server
 	reverse_proxy 127.0.0.1:18121
+	handle_errors {
+		header Cache-Control no-store
+		respond "The service is restarting or not reachable. Please try again in a minute." {err.status_code}
+	}
 }

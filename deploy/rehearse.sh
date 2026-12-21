@@ -25,7 +25,7 @@ printf 'BC_DATABASE_URL=postgresql://connector_owner:%s@db:5432/connector\n' "$O
 printf 'BC_PUBLIC_URL=http://localhost:%s\nBC_DATABASE_URL=postgresql://connector_app:%s@db:5432/connector\nBC_SECRET_KEY=%s\nBC_ENCRYPTION_KEYS=k1:%s\n' \
   "$BC_PORT" "$APP" "$(word)" "$(openssl rand -base64 32)" > "$HERE/shared/app.env"
 word > "$HERE/shared/backup.env"
-for file in compose.yaml roles.sh backup.sh restore.sh; do tr -d '\r' < "deploy/$file" > "$HERE/$file"; done
+for file in compose.yaml roles.sh backup.sh restore.sh remove-business.sh; do tr -d '\r' < "deploy/$file" > "$HERE/$file"; done
 
 docker build -q -t business-connector:rehearsal . >/dev/null
 compose up -d --wait --wait-timeout 90 >/dev/null 2>&1 || { compose logs --tail 40; exit 1; }
@@ -45,7 +45,12 @@ docker logs $BC_PROJECT-app-1 2>&1 | grep -q 'Forbidden.*welcome/-' || { echo "F
 no_links
 # About 25 MB that does not shrink, so the backup is tested at a realistic size.
 sql -d connector -c "CREATE TABLE filler AS SELECT gen_random_uuid() a, gen_random_uuid() b, gen_random_uuid() c FROM generate_series(1, 300000)"
+sql -c "CREATE DATABASE connector_before_20200101000000"
+touch -d '13 days ago' "$HERE/backups/connector-old.dump.gpg"; touch -d '12 days ago' "$HERE/backups/connector-recent.dump.gpg"
 bash "$HERE/backup.sh"
+same "$(cd "$HERE/backups" && ls connector-old* connector-recent* 2>/dev/null)" "connector-recent.dump.gpg" "backups are deleted before they are 14 days old"
+same "$(sql -c "SELECT count(*) FROM pg_database WHERE datname LIKE 'connector_before_%'")" "0" "old data put aside by a restore is deleted"
+rm "$HERE/backups/connector-recent.dump.gpg"
 FILE="$(ls "$HERE"/backups/*.gpg)"
 same "$(grep -c 'first@example.test' "$FILE" || true)" "0" "backup is not readable without its password"
 invite Second second@example.test >/dev/null
@@ -72,5 +77,10 @@ compose up -d --force-recreate --wait --wait-timeout 90 >/dev/null 2>&1
 same "$(sql -d connector -c 'SELECT count(*) FROM connector_user')" "2" "data survives new containers"
 THIRD="$(invite Third third@example.test)"
 same "$(curl -s -o /dev/null -w '%{http_code}' "$THIRD")" "200" "invitations open with only the new key"
+bash "$HERE/remove-business.sh" third@example.test | grep -q 'Nothing was removed' || { echo "FAILED: counting before a removal"; exit 1; }
+same "$(sql -d connector -c 'SELECT count(*) FROM connector_user')" "2" "counting a business removes nothing"
+bash "$HERE/remove-business.sh" third@example.test --confirm >/dev/null
+same "$(sql -d connector -c 'SELECT email FROM connector_user')" "first@example.test" "removing a business leaves the others"
+same "$(curl -s -o /dev/null -w '%{http_code}' "$THIRD")" "404" "the removed owner's link is gone"
 no_links
 echo "rehearsal passed"

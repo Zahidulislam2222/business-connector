@@ -1,6 +1,9 @@
 name: business-connector
+x-small-log: &small-log { driver: json-file, options: { max-size: 10m, max-file: "5" } }
+
 services:
   db:
+    logging: *small-log
     image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
     restart: unless-stopped
     env_file: ${BC_SHARED:-/srv/apps/business-connector/shared}/db.env
@@ -29,6 +32,7 @@ services:
     mem_limit: 256m
 
   app:
+    logging: *small-log
     image: business-connector:${BC_RELEASE:?set by install.sh}
     restart: unless-stopped
     init: true

@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import io
 import logging
 import secrets
 import time
 from typing import Any
+from urllib.parse import urlsplit
 from uuid import UUID
 
 import httpx
@@ -17,7 +19,10 @@ import pytest
 from checks import check
 from conftest import ORIGIN, PASSWORD, Business, in_thread, running, soon
 from django.core.management import CommandError, call_command
+from django.db import connections
+from django.db.backends.postgresql.base import DatabaseWrapper
 from django.utils import timezone
+from psycopg import sql
 from test_changes import booking
 
 from connector.actions import Actions, event_id
@@ -274,6 +279,61 @@ async def test_claude_registers_again_after_a_lost_key(shop: Business) -> None:
 
     await in_thread(ClaudeClient.objects.filter(pk=shop.client_id).update, sealed=b"gone:" + b"x" * 40)
     check((await shop.swap_refresh(shop.refresh)).status_code == 401, "unknown client, not an error of ours")
+
+
+def remove(email: str, *words: str, owner_url: str = "") -> str:
+    """Run the command with the app's own database account, or with the table owner's as the server guide says."""
+    usual, out = connections["default"], io.StringIO()
+    if owner_url:
+        parts = urlsplit(owner_url)
+        other = {**usual.settings_dict, "USER": parts.username, "PASSWORD": parts.password, "OPTIONS": {}}
+        connections["default"] = DatabaseWrapper(other, "default")
+    try:
+        call_command("remove_business", "--email", email, *words, stdout=out)
+    finally:
+        connections["default"].close()
+        connections["default"] = usual
+    return out.getvalue()
+
+
+async def test_removing_a_business_removes_everything(
+    shop: Business, make_business: Any, database: dict[str, str]
+) -> None:
+    other = await make_business()
+    await shop.decide(await booking(shop))
+    await booking(other)
+    place = await tenant(shop)
+    counted = await in_thread(remove, shop.email)
+    check("Nothing was removed" in counted and "Action: 1" in counted, counted)
+    with pytest.raises(CommandError, match="table owner's database account"):
+        await in_thread(remove, shop.email, "--confirm")
+    check((await shop.web.get("/activity")).status_code == 200, "a refused removal changes nothing")
+    done = await in_thread(remove, shop.email, "--confirm", owner_url=database["owner"])
+    check("Removed." in done, done)
+    with psycopg.connect(database["admin"].rsplit("/", 1)[0] + "/" + database["name"]) as conn:
+        for table in ("activity", "action", "bookingcalendar", "connection", "grant", "user"):
+            left = conn.execute(
+                sql.SQL("SELECT count(*) FROM {} WHERE tenant_id = %s").format(
+                    sql.Identifier("connector_" + table)
+                ),
+                (place,),
+            ).fetchone()
+            check(left == (0,), table, left)
+    check((await shop.web.get("/home")).status_code == 302 and (await shop.rpc("tools/list")).status_code == 401)
+    check((await other.web.get("/home")).status_code == 200 and (await other.ask("list_requests"))[0])
+
+
+def test_addresses_are_forgotten_after_a_minute(monkeypatch: pytest.MonkeyPatch) -> None:
+    clock = [1000.0]
+    monkeypatch.setattr("connector.limits.time.monotonic", lambda: clock[0])
+    limits = Limits()
+    check(limits.allow("page", "first", 1) and not limits.allow("page", "first", 1))
+    clock[0] += 59
+    limits.forget()
+    check(("page", "first") in limits._seen, "still limited")
+    clock[0] += 2
+    limits.forget()
+    check(not limits._seen and limits.allow("page", "first", 1), "forgotten, and its full minute is back")
 
 
 # Many people, and what is written down

@@ -43,4 +43,4 @@ for _ in $(seq 60); do
   sleep 1
 done
 [ "$(docker inspect -f '{{.State.Health.Status}}' "$WEB")" = "healthy" ] || { echo "the app is not ready, see: docker logs $WEB"; exit 1; }
-echo "restored. The earlier data is kept as $OLD. Make a new invitation link for every owner; they reconnect their tools and Claude."
+echo "restored. The earlier data is kept as $OLD for 13 days. Make a new invitation link for every owner; they reconnect their tools and Claude."
