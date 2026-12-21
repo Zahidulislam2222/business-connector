@@ -153,11 +153,11 @@ form > button { margin-top: 1.25rem; }
 .list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem; margin: 0; padding: 0.75rem 0; border-bottom: 1px solid var(--hairline); }
 .steps { padding-left: 1.4rem; }
 
-.scroll { overflow-x: auto; }
+.scroll { position: relative; overflow-x: auto; }
 table { width: 100%; min-width: 34rem; border-collapse: collapse; }
 th, td { padding: 0.6rem 0.75rem 0.6rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--hairline); }
 td { overflow-wrap: anywhere; }
-td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+td:first-child, td:nth-child(2) { white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 .qr { display: block; background: #ffffff; border-radius: 6px; margin-bottom: var(--gap); }
 
