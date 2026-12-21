@@ -15,6 +15,10 @@ trap clean EXIT
 sql() { docker exec -i $BC_PROJECT-db-1 psql -v ON_ERROR_STOP=1 -U postgres -qAt "$@"; }
 same() { [ "$1" = "$2" ] || { echo "FAILED: $3 (wanted '$2', got '$1')"; exit 1; }; echo "ok: $3"; }
 
+no_links() {  # call it before the containers are replaced, because their logs go with them
+  same "$(docker logs $BC_PROJECT-app-1 2>&1 | grep -c 'welcome/[A-Za-z0-9]' || true)" "0" "logs hold no invitation links"
+}
+
 OWNER="$(word)"; APP="$(word)"
 printf 'POSTGRES_PASSWORD=%s\nOWNER_PASSWORD=%s\nAPP_PASSWORD=%s\n' "$(word)" "$OWNER" "$APP" > "$HERE/shared/db.env"
 printf 'BC_DATABASE_URL=postgresql://connector_owner:%s@db:5432/connector\n' "$OWNER" > "$HERE/shared/migrate.env"
@@ -37,6 +41,8 @@ LINK="$(invite First first@example.test)"
 same "$(curl -s -o /dev/null -w '%{http_code}' "$LINK")" "200" "invitation link opens"
 
 same "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$LINK")" "403" "a form without its key is refused"
+docker logs $BC_PROJECT-app-1 2>&1 | grep -q 'Forbidden.*welcome/-' || { echo "FAILED: the refused form is not in the log"; exit 1; }
+no_links
 # About 25 MB that does not shrink, so the backup is tested at a realistic size.
 sql -d connector -c "CREATE TABLE filler AS SELECT gen_random_uuid() a, gen_random_uuid() b, gen_random_uuid() c FROM generate_series(1, 300000)"
 bash "$HERE/backup.sh"
@@ -58,6 +64,7 @@ for _ in $(seq 40); do curl -fs "$WEB/readyz" >/dev/null 2>&1 && break; sleep 0.
 same "$(curl -s -o /dev/null -w '%{http_code}' "$LINK")" "404" "pages work after a database restart"
 NEWKEY="k2:$(openssl rand -base64 32)"
 sed -i "s#^BC_ENCRYPTION_KEYS=#BC_ENCRYPTION_KEYS=$NEWKEY,#" "$HERE/shared/app.env"
+no_links
 compose up -d --force-recreate --wait --wait-timeout 90 >/dev/null 2>&1
 docker exec $BC_PROJECT-app-1 python manage.py reseal
 sed -i "s#^BC_ENCRYPTION_KEYS=.*#BC_ENCRYPTION_KEYS=$NEWKEY#" "$HERE/shared/app.env"
@@ -65,5 +72,5 @@ compose up -d --force-recreate --wait --wait-timeout 90 >/dev/null 2>&1
 same "$(sql -d connector -c 'SELECT count(*) FROM connector_user')" "2" "data survives new containers"
 THIRD="$(invite Third third@example.test)"
 same "$(curl -s -o /dev/null -w '%{http_code}' "$THIRD")" "200" "invitations open with only the new key"
-same "$(docker logs $BC_PROJECT-app-1 2>&1 | grep -c 'welcome/[A-Za-z0-9]' || true)" "0" "logs hold no invitation links"
+no_links
 echo "rehearsal passed"

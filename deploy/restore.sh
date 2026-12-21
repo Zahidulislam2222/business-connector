@@ -9,6 +9,8 @@ BASE="${BC_BASE:-/srv/apps/$APP}"; PROJECT="${BC_PROJECT:-$APP}"
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 part() { docker ps -aq --filter "label=com.docker.compose.project=$PROJECT" --filter "label=com.docker.compose.service=$1"; }
 DB="$(part db)"; WEB="$(part app)"; PREPARE="$(part migrate)"; NEW=connector_restored
+[ -n "$DB" ] && [ -n "$WEB" ] && [ -n "$PREPARE" ] \
+  || { echo "a container of this app is missing, so nothing was changed. Run install.sh of the current release first."; exit 1; }
 sql() { docker exec -i "$DB" psql -v ON_ERROR_STOP=1 -U postgres -qAt "$@"; }
 
 sql -c "DROP DATABASE IF EXISTS $NEW" -c "CREATE DATABASE $NEW OWNER connector_owner"

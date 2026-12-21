@@ -34,6 +34,11 @@ REFRESH_EARLY = 120
 STATE_MINUTES = 10
 
 
+def fresh(secret: dict[str, Any]) -> bool:
+    """A Stripe key has no end; the others are renewed a little early."""
+    return "expires_at" not in secret or secret["expires_at"] - REFRESH_EARLY > time.time()
+
+
 class Connections:
     def __init__(self, box: Box, http: ProviderHttp, settings: Settings) -> None:
         self._box, self._http, self._settings = box, http, settings
@@ -51,6 +56,7 @@ class Connections:
         return self._box.open(bytes(row.sealed), f"{tenant}:{provider}")
 
     def _save(self, tenant: UUID, provider: str, secret: dict[str, Any], label: str) -> None:
+        secret = {**secret, "link": new_token()}  # tells this connection from an earlier or later one
         with business(tenant):
             Connection.objects.update_or_create(
                 tenant_id=tenant,
@@ -69,10 +75,13 @@ class Connections:
             sealed = self._box.seal(secret, f"{tenant}:{provider}")
             Connection.objects.filter(provider=provider).update(sealed=sealed)
 
-    def _lost(self, tenant: UUID, provider: str) -> None:
+    def _lost(self, tenant: UUID, provider: str, link: str) -> None:
+        """Only for the access that was refused; the owner may have connected again meanwhile."""
         with business(tenant):
-            rows = Connection.objects.filter(provider=provider, status=Connection.Status.CONNECTED)
-            if rows.update(status=Connection.Status.NEEDS_RECONNECT):
+            row = Connection.objects.select_for_update().filter(provider=provider, status="connected").first()
+            if row and self._box.open(bytes(row.sealed), f"{tenant}:{provider}")["link"] == link:
+                row.status = Connection.Status.NEEDS_RECONNECT
+                row.save(update_fields=["status"])
                 record(tenant, "system", f"{NAMES[provider]} stopped accepting access", "failed")
 
     def overview(self, tenant: UUID) -> dict[str, dict[str, Any]]:
@@ -107,11 +116,11 @@ class Connections:
             raise AccessLost(provider)
         return answer
 
-    async def _token(self, tenant: UUID, provider: str) -> tuple[str, dict[str, Any]]:
+    async def _renew(self, tenant: UUID, provider: str) -> dict[str, Any]:
         async with self._locks[tenant, provider]:
-            secret = await in_db(self._load, tenant, provider)
-            if secret["expires_at"] - REFRESH_EARLY > time.time():
-                return secret["access_token"], secret
+            secret = await in_db(self._load, tenant, provider)  # somebody else may have renewed it meanwhile
+            if fresh(secret):
+                return secret
             fields = {"grant_type": "refresh_token", "refresh_token": secret["refresh_token"]}
             answer = await self._exchange(provider, fields, once=False)
             secret |= {
@@ -120,32 +129,30 @@ class Connections:
                 "expires_at": time.time() + int(answer.get("expires_in", 0)),
             }
             await in_db(self._renewed, tenant, provider, secret)
-            return secret["access_token"], secret
+            return secret
 
     @asynccontextmanager
-    async def _watch(self, tenant: UUID, provider: str) -> AsyncIterator[None]:
+    async def _access(self, tenant: UUID, provider: str) -> AsyncIterator[dict[str, Any]]:
+        secret = await in_db(self._load, tenant, provider)
         try:
-            yield
+            yield secret if fresh(secret) else await self._renew(tenant, provider)
         except AccessLost:
-            await in_db(self._lost, tenant, provider)
+            await in_db(self._lost, tenant, provider, secret["link"])
             raise
 
     @asynccontextmanager
     async def hubspot(self, tenant: UUID) -> AsyncIterator[HubSpot]:
-        async with self._watch(tenant, "hubspot"):
-            token, _ = await self._token(tenant, "hubspot")
-            yield HubSpot(self._http, self._settings, token)
+        async with self._access(tenant, "hubspot") as secret:
+            yield HubSpot(self._http, self._settings, secret["access_token"])
 
     @asynccontextmanager
     async def google(self, tenant: UUID, zone: ZoneInfo) -> AsyncIterator[GoogleCalendar]:
-        async with self._watch(tenant, "google"):
-            token, secret = await self._token(tenant, "google")
-            yield GoogleCalendar(self._http, self._settings, token, secret["calendar_id"], zone)
+        async with self._access(tenant, "google") as secret:
+            yield GoogleCalendar(self._http, self._settings, secret["access_token"], secret["calendar_id"], zone)
 
     @asynccontextmanager
     async def stripe(self, tenant: UUID) -> AsyncIterator[Stripe]:
-        async with self._watch(tenant, "stripe"):
-            secret = await in_db(self._load, tenant, "stripe")
+        async with self._access(tenant, "stripe") as secret:
             yield Stripe(self._http, self._settings, secret["key"])
 
     # Connecting

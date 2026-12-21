@@ -6,11 +6,13 @@ import logging
 import re
 import time
 import uuid
+from collections import OrderedDict
 
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from connector.crypto import digest
 from connector.limits import Limits
 from connector.settings import Settings
 
@@ -22,6 +24,9 @@ PAGE_POLICY = (
 )
 
 
+REMEMBERED = 10_000
+
+
 class TooLarge(Exception):
     pass
 
@@ -31,6 +36,7 @@ class Guard:
 
     def __init__(self, app: ASGIApp, settings: Settings, limits: Limits) -> None:
         self._app, self._settings, self._limits = app, settings, limits
+        self._welcome: OrderedDict[bytes, None] = OrderedDict()  # hashes of tokens that were accepted lately
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -55,8 +61,8 @@ class Guard:
         except TooLarge:
             await JSONResponse({"error": "too_large"}, 413)(scope, receive, answer)
         finally:
-            if path == "/mcp" and status == 401:
-                self._limits.allow("refused", address, self._settings.page_rate)
+            if path == "/mcp":
+                self._remember(address, digest(headers.get("authorization", "")), status)
             if path != "/healthz":
                 log.info(
                     "request id=%s method=%s path=%s status=%s ms=%.0f",
@@ -80,10 +86,21 @@ class Guard:
         if path == "/mcp":
             # Claude's own servers share a few addresses, so here only refused sign-ins count for an address.
             # Accepted calls are limited for each connection instead (connector/tools.py).
-            return busy if self._limits.used_up("refused", address, rate) else None
+            known = digest(headers.get("authorization", "")) in self._welcome
+            return None if known or not self._limits.used_up("refused", address, rate) else busy
         if path == "/register" and not self._limits.allow("register", address, self._settings.register_rate):
             return busy
         return None if self._limits.allow("page", address, rate) else busy
+
+    def _remember(self, address: str, token: bytes, status: int) -> None:
+        if status == 401:
+            self._welcome.pop(token, None)
+            self._limits.allow("refused", address, self._settings.page_rate)
+        elif status == 200:
+            self._welcome[token] = None
+            self._welcome.move_to_end(token)
+            if len(self._welcome) > REMEMBERED:
+                self._welcome.popitem(last=False)
 
     def _bounded(self, receive: Receive) -> Receive:
         total = 0

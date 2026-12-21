@@ -34,7 +34,9 @@ if docker volume inspect "${APP}_data" >/dev/null 2>&1; then
   [ -n "$(docker ps -q --filter "label=com.docker.compose.project=$APP" --filter label=com.docker.compose.service=db)" ] \
     || docker compose -p $APP -f "$REL/compose.yaml" up -d --wait --wait-timeout 90 db
   DB="$(docker ps -q --filter "label=com.docker.compose.project=$APP" --filter label=com.docker.compose.service=db)"
-  if [ "$(docker exec "$DB" psql -U postgres -d connector -qAtc "SELECT to_regclass('connector_action') IS NOT NULL")" = "t" ]; then
+  HAS_DATA="$(docker exec "$DB" psql -U postgres -d connector -qAtc "SELECT to_regclass('connector_action') IS NOT NULL")" \
+    || { echo "the database does not answer, so nothing was changed"; exit 1; }
+  if [ "$HAS_DATA" = "t" ]; then
     "$REL/backup.sh"
   else
     echo "the database is still empty, nothing to back up"

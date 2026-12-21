@@ -27,7 +27,7 @@ from pydantic import AnyUrl
 
 from .accounts import Owner
 from .clean import one_line
-from .crypto import Box, digest, new_token
+from .crypto import Box, CannotOpen, digest, new_token
 from .data import business, in_db, record
 from .models import ClaudeClient, ClaudeCode, ClaudeRequest, ClaudeToken, ConnectState, Grant, Invite
 from .settings import Settings
@@ -93,7 +93,10 @@ class ClaudeAccess(OAuthAuthorizationServerProvider[Code, Refresh, AccessToken])
         found = ClaudeClient.objects.filter(client_id=client_id[:200])
         if not found.update(last_used=timezone.now()):
             return None
-        return Client.model_validate(self._box.open(bytes(found.get().sealed), f"client:{client_id}"))
+        try:
+            return Client.model_validate(self._box.open(bytes(found.get().sealed), f"client:{client_id}"))
+        except CannotOpen:
+            return None  # Claude is told the client is unknown and registers again
 
     async def get_client(self, client_id: str) -> Client | None:
         return await in_db(self.client, client_id)

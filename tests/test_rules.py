@@ -200,10 +200,15 @@ async def test_an_unused_session_ends_after_an_hour(shop: Business, monkeypatch:
 async def test_a_new_sign_in_ends_claudes_earlier_access(shop: Business) -> None:
     link = "/welcome/" + await in_thread(shop.parts.accounts.invite, "Again", shop.email, "Asia/Dhaka")
     check((await shop.rpc("tools/list")).status_code == 200, "the link alone changes nothing")
+    waiting_code, verifier = await shop.ask_code()  # allowed just before, not used yet
     code = pyotp.TOTP((await shop.web.get(link)).text.split("<code>")[1][:32]).now()
     done = await shop.form(link, page=link, password=PASSWORD, again=PASSWORD, code=code)
     check(done.status_code == 200 and (await shop.rpc("tools/list")).status_code == 401)
     check("invalid_grant" in (await shop.swap_refresh(shop.refresh)).text)
+    late = (await shop.swap_code(waiting_code, verifier)).json()
+    check(
+        "access_token" not in late or (await shop.rpc("tools/list", token=late["access_token"])).status_code == 401
+    )
 
 
 async def test_changing_the_encryption_key(shop: Business, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -250,12 +255,46 @@ async def test_a_renewal_cannot_overwrite_a_new_connection(shop: Business, datab
     check(kept["refresh_token"] == "rt-" + second["name"], "the first account must not come back")
 
 
+async def test_a_late_refusal_does_not_break_a_new_connection(shop: Business) -> None:
+    shop.world.faults["hubspot:POST"] = [0.6]
+    old = [k for k, v in shop.world.accounts.items() if k.startswith(f"at-{shop.name}-") and v is shop.data]
+    asking = asyncio.create_task(shop.ask("find_customers", words="x"))
+    await asyncio.sleep(0.2)
+    await shop.form("/connections/hubspot/disconnect")
+    check((await shop.connect("hubspot")).status_code == 302)
+    for key in old:
+        del shop.world.accounts[key]
+    worked, text = await asking
+    check(not worked and "reconnect" in text, text)
+    check((await shop.ask("find_customers", words="x"))[0], "the new connection still works")
+
+
+async def test_claude_registers_again_after_a_lost_key(shop: Business) -> None:
+    from connector.models import ClaudeClient
+
+    await in_thread(ClaudeClient.objects.filter(pk=shop.client_id).update, sealed=b"gone:" + b"x" * 40)
+    check((await shop.swap_refresh(shop.refresh)).status_code == 401, "unknown client, not an error of ours")
+
+
 # Many people, and what is written down
 
 
 async def test_many_pages_at_once(shop: Business) -> None:
     pages = await asyncio.gather(*(shop.web.get("/home") for _ in range(40)))
     check({p.status_code for p in pages} == {200}, [p.status_code for p in pages])
+
+
+async def test_dead_database_connections_are_replaced(shop: Business, database: dict[str, str]) -> None:
+    await asyncio.gather(*(shop.web.get("/home") for _ in range(6)))  # so that several connections are open
+    with psycopg.connect(database["admin"], autocommit=True) as conn:
+        ended = conn.execute(
+            "SELECT pg_terminate_backend(pid) FROM (SELECT pid FROM pg_stat_activity "
+            "WHERE datname = %s AND usename = 'connector_app' LIMIT 2) AS some",
+            (database["name"],),
+        ).fetchall()
+    check(len(ended) == 2, ended)
+    pages = [(await shop.web.get("/home")).status_code for _ in range(8)]
+    check(pages == [200] * 8, pages)
 
 
 async def test_slow_providers_do_not_block_other_owners(shop: Business, make_business: Any) -> None:
@@ -287,7 +326,9 @@ async def test_guessing_tokens_is_limited(shop: Business, settings: Settings) ->
         accepted = [(await web.post("/mcp", json=body, headers=good)).status_code for _ in range(6)]
         guesses = [(await web.post("/mcp", json=body, headers=headers)).status_code for _ in range(5)]
         ready = [(await web.get("/readyz")).status_code for _ in range(5)]
+        still = (await web.post("/mcp", json=body, headers=good)).status_code
     check(accepted == [200] * 6 and guesses == [401, 401, 401, 429, 429], accepted, guesses)
+    check(still == 200, "somebody else's bad calls from a shared address must not stop a good connection")
     check(ready == [200, 200, 200, 429, 429], ready)
 
 

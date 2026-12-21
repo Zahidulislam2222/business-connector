@@ -5,7 +5,7 @@ from typing import Any
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from connector.crypto import Box
+from connector.crypto import Box, CannotOpen
 from connector.data import business
 from connector.models import ClaudeClient, Connection, Invite, Tenant, User
 from server.settings import VALUES
@@ -22,8 +22,8 @@ class Command(BaseCommand):
             nonlocal count
             try:
                 value = box.open(bytes(getattr(row, field)), place)
-            except Exception as problem:
-                failed.append(f"{type(row).__name__} {row.pk}: {type(problem).__name__}")
+            except CannotOpen as problem:
+                failed.append(f"{type(row).__name__} {row.pk}: {problem}")
                 return
             setattr(row, field, box.seal(value, place))
             row.save(update_fields=[field])

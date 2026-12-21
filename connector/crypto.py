@@ -8,6 +8,7 @@ import json
 import secrets
 from typing import Any
 
+from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 NONCE_BYTES = 12
@@ -20,6 +21,10 @@ def new_token() -> str:
 
 def digest(token: str) -> bytes:
     return hashlib.sha256(token.encode()).digest()
+
+
+class CannotOpen(Exception):
+    """The value was sealed with a key that is gone, or it was changed or moved."""
 
 
 class Box:
@@ -46,8 +51,12 @@ class Box:
 
     def open(self, sealed: bytes, context: str) -> dict[str, Any]:
         name, _, rest = bytes(sealed).partition(b":")
-        plain = self._keys[name.decode()].decrypt(
-            rest[:NONCE_BYTES], rest[NONCE_BYTES:], name + b":" + context.encode()
-        )
+        key = self._keys.get(name.decode(errors="replace"))
+        if key is None:
+            raise CannotOpen("sealed with a key that is not configured")
+        try:
+            plain = key.decrypt(rest[:NONCE_BYTES], rest[NONCE_BYTES:], name + b":" + context.encode())
+        except (InvalidTag, ValueError) as problem:
+            raise CannotOpen("changed, or sealed for another place") from problem
         value: dict[str, Any] = json.loads(plain)
         return value
