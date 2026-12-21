@@ -291,6 +291,8 @@ async def test_hubspot_with_a_service_key(
     for wrong in ("rk_test_" + "a" * 30, "pat-short", "pat-na1-" + "a" * 30 + "\r\nX: y", "pat-na1-" + "c" * 30):
         check((await shop.form("/connections/hubspot/key", key=wrong)).status_code == 400, wrong)
     key = "pat-na2-" + shop.name.ljust(30, "0")
+    refused = await shop.form("/connections/hubspot/key", key=key)
+    check("did not accept this key" in refused.text and "saved access" not in refused.text)
     shop.world.accounts[key] = shop.data
     check((await shop.form("/connections/hubspot/key", key=key)).status_code == 302)
     shown = (await shop.web.get("/connections")).text
@@ -300,9 +302,18 @@ async def test_hubspot_with_a_service_key(
     check(worked and "only@example.test" in str(text), text)
     worked, text = await other.ask("find_customers", words="only")
     check(worked and "only@example.test" not in str(text), text)
+    worked, asked = await shop.ask("request_new_customer", first_name="Nadia", email="n@example.test")
+    check(worked, asked)
+    await shop.decide(asked)
+    check(await shop.result(asked) == "Done" and len(shop.data["contacts"]) == 2, "added once, through the key")
+    shop.world.faults["hubspot:POST"] = [403]
+    weak = await shop.form("/connections/hubspot/key", key=key)
+    check(weak.status_code == 400 and "not allowed to read" in weak.text)
     del shop.world.accounts[key]  # the owner deletes the key in HubSpot
+    before = sum(shop.world.calls.values())
     worked, text = await shop.ask("find_customers", words="only")
     check(not worked and "reconnect" in text, text)
+    check(sum(shop.world.calls.values()) == before + 1, "a pasted key is never renewed")
     check("Needs connecting again" in (await shop.web.get("/connections")).text)
 
 

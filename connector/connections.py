@@ -24,7 +24,7 @@ from .crypto import Box, digest, new_token
 from .data import business, in_db, record
 from .models import BookingCalendar, Connection, ConnectState
 from .providers.google import GoogleCalendar, make_calendar
-from .providers.http import NAMES, AccessLost, NotConnected, ProviderHttp, ProviderProblem
+from .providers.http import NAMES, AccessLost, NotAllowed, NotConnected, ProviderHttp, ProviderProblem
 from .providers.hubspot import HubSpot
 from .providers.stripe import Stripe
 from .settings import Settings
@@ -260,11 +260,18 @@ class Connections:
         if not re.fullmatch(f"({'|'.join(map(re.escape, prefixes))})[A-Za-z0-9_-]{{16,250}}", key):
             kind = "Stripe test key" if provider == "stripe" else "HubSpot service key"
             raise ProviderProblem(provider, f"Only a {kind} is accepted. It starts with {' or '.join(prefixes)}")
+        tool = Stripe if provider == "stripe" else HubSpot
+        try:
+            await tool(self._http, self._settings, key).check()
+        except AccessLost as problem:
+            message = f"{NAMES[provider]} did not accept this key. Check that you copied all of it."
+            raise ProviderProblem(provider, message) from problem
+        except NotAllowed as problem:
+            message = f"This key is not allowed to read what is needed. Give it the access named below."
+            raise ProviderProblem(provider, message) from problem
         if provider == "stripe":
-            await Stripe(self._http, self._settings, key).check()
             secret, label = {"key": key}, f"Test key ending in {key[-4:]}"
         else:
-            await HubSpot(self._http, self._settings, key).check()
             secret, label = {"access_token": key}, f"Service key ending in {key[-4:]}"
         async with self._locks[owner.tenant_id, provider]:
             await in_db(self._save, owner.tenant_id, provider, secret, label)
