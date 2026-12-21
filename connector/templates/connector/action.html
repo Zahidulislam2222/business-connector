@@ -1,0 +1,24 @@
+{% extends "connector/base.html" %}
+{% block title %}{{ action.title }} - {{ product }}{% endblock %}
+{% block head %}{% if action.state == 'sending' or action.state == 'unsure' %}<meta http-equiv="refresh" content="20">{% endif %}{% endblock %}
+{% block main %}
+<h1>{{ action.title }}{% if action.state == 'waiting' %}?{% endif %}</h1>
+<p class="state {{ action.state }}">{{ action.state_text }}</p>
+<div class="card slip">
+  <dl>{% for name, value in action.lines %}<dt>{{ name }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
+</div>
+{% if action.state == 'waiting' %}
+<p>Claude asked for this at {{ action.created }}. It ends at {{ action.expires }}. Only this exact change will be made.</p>
+<div class="choices">
+  <form method="post" action="{% url 'approve' action.id %}">
+    {% csrf_token %}<input type="hidden" name="exact" value="{{ action.exact }}">
+    <button>Yes, do it</button></form>
+  <form method="post" action="{% url 'refuse' action.id %}">
+    {% csrf_token %}<input type="hidden" name="exact" value="{{ action.exact }}">
+    <button class="quiet">No, refuse</button></form>
+</div>
+{% else %}
+{% if action.message %}<p role="status">{{ action.message }}</p>{% endif %}
+<p><a href="{% url 'home' %}">Back to requests</a></p>
+{% endif %}
+{% endblock %}

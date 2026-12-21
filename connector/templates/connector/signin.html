@@ -1,0 +1,16 @@
+{% extends "connector/base.html" %}
+{% block title %}Sign in - {{ product }}{% endblock %}
+{% block main %}
+<h1>Sign in</h1>
+<form class="card narrow" method="post"{% if action %} action="{{ action }}"{% endif %}>
+  {% csrf_token %}
+  <label for="email">Email</label>
+  <input id="email" name="email" type="email" autocomplete="username" required maxlength="254">
+  <label for="password">Password</label>
+  <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="200">
+  <label for="code">6-digit code from your authenticator app</label>
+  <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" required maxlength="7">
+  <button>Sign in</button>
+</form>
+<p class="small">Accounts are by invitation.</p>
+{% endblock %}

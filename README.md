@@ -1,0 +1,69 @@
+# Business Connector
+
+Ask Claude about your own customers, bookings and payments. It reads what you allow, and every change waits for your approval on a web page.
+
+An independent build by [MehZ Solution](https://mehzsolution.com). It works with test accounts and Stripe test mode only.
+
+## What it does
+
+| Ask Claude | It uses | Changes something? |
+|---|---|---|
+| Which customers have not paid? | Stripe test invoices | No |
+| What is on my calendar tomorrow? | Its own booking calendar in your Google account | No |
+| Who is Rahim? Any notes? | HubSpot contacts and notes | No |
+| Book Rahim for Tuesday at 3 | Google Calendar | Only after you approve |
+| Cancel a booking, add a customer | Google Calendar, HubSpot | Only after you approve |
+
+No tool can approve a request, move money or message a customer.
+
+## How a change works
+
+1. Claude calls a `request_...` tool. The exact change is stored and cannot be edited.
+2. You open the link, sign in with password and authenticator code, and see every detail.
+3. "Yes, do it" marks it approved in the database first, then sends it once.
+4. If the provider's answer is lost, the request shows "Not sure yet". The app checks by reading. It never sends it twice.
+
+## Parts
+
+| Path | Purpose |
+|---|---|
+| `connector/tools.py` | What Claude can call |
+| `connector/actions.py` | Requests, approval, sending once, checking |
+| `connector/claude_access.py` | OAuth storage for Claude (the official MCP library runs the protocol) |
+| `connector/accounts.py`, `views.py`, `templates/` | Owner sign-in and pages (Django) |
+| `connector/connections.py`, `providers/` | HubSpot, Google Calendar, Stripe |
+| `connector/settings.py` | Every changeable value |
+| `connector/models.py`, `migrations/` | Tables, row security, and the rule that a stored request never changes |
+| `server/` | Django settings and addresses, the front door, and how both parts run together |
+| `deploy/` | Server files, backup and restore ([guide](deploy/README.md)) |
+
+## How it runs
+
+One Python process and one PostgreSQL database. `server/asgi.py` sends `/mcp` and the OAuth addresses to the official MCP library and everything else to Django 5.2 LTS. Both use the same code for tools and approvals.
+
+## Run it on your computer
+
+Needs Python 3.12, [uv](https://docs.astral.sh/uv/) and Docker.
+
+```sh
+uv sync
+docker run -d --name bc-test-db -e POSTGRES_PASSWORD=local-throwaway -p 127.0.0.1:55418:5432 postgres:18-alpine
+export BC_TEST_ADMIN_URL=postgresql://postgres:local-throwaway@127.0.0.1:55418/postgres
+```
+
+## Tests
+
+```sh
+uv run pytest            # real Postgres; HubSpot, Google and Stripe are stand-ins that can fail on purpose
+uv run ruff check . && uv run mypy && uv run bandit -q -r connector server tests
+uv run pip-audit
+```
+
+The tests make and remove their own database on that server.
+
+## Limits
+
+- One app process. Request limits are kept in memory and reset on restart.
+- Bookings live in one calendar that the app makes. Other calendars are not visible, so a clash with them is not seen.
+- Lists stop after 500 rows and say so.
+- While the Google project is in testing, Google ends the calendar access after 7 days and the owner connects again.

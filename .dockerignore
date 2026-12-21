@@ -1,0 +1,7 @@
+*
+!pyproject.toml
+!uv.lock
+!connector
+!server
+!manage.py
+**/__pycache__

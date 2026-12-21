@@ -1,0 +1,30 @@
+# Security pre-commit template — copy to any repo root, then run: pre-commit install
+# Layer 2 of the AI-code security pipeline (see README.md): agent-agnostic (catches Claude Code,
+# Codex, Cursor, and manual edits alike, because everything funnels through git).
+#
+# Requirements on this machine (already installed):
+#   gitleaks (winget), bandit + pre-commit (pip), semgrep (WSL Ubuntu)
+
+repos:
+  - repo: local
+    hooks:
+      - id: gitleaks-staged
+        name: gitleaks (secrets in staged diff)
+        entry: gitleaks git --pre-commit --staged --redact --no-banner --verbose
+        language: system
+        pass_filenames: false
+
+      - id: bandit
+        name: bandit (Python SAST, medium+ severity)
+        entry: bandit -q -ll
+        language: system
+        types: [python]
+
+      - id: semgrep-wsl
+        name: semgrep p/security-audit (via WSL, fail closed)
+        entry: node C:/Users/muham/.security-hooks/semgrep_wsl.cjs
+        language: system
+        types: [text]
+        # Semgrep is the slowest layer (seconds per commit). It blocks the commit
+        # on findings AND whenever Semgrep cannot run (WSL down, Semgrep missing,
+        # timeout): a scanner that did not run is not a pass. Needs Node on PATH.

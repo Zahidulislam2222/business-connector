@@ -1,0 +1,21 @@
+#!/bin/bash
+# Encrypted database copy. The file name appears only after the copy is complete and was read back.
+set -euo pipefail
+umask 077
+APP=business-connector
+BASE="${BC_BASE:-/srv/apps/$APP}"
+OUT="$BASE/backups"
+NAME="connector-$(date -u +%Y%m%dT%H%M%SZ).dump.gpg"
+WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
+WORD="$BASE/shared/backup.env"
+DB="$(docker ps -q --filter "label=com.docker.compose.project=${BC_PROJECT:-$APP}" --filter label=com.docker.compose.service=db)"
+[ -n "$DB" ] || { echo "database is not running"; exit 1; }
+
+seal() { gpg --homedir "$WORK" --batch --yes --quiet --pinentry-mode loopback --passphrase-file "$WORD" "$@"; }
+docker exec "$DB" pg_dump -U postgres -Fc connector | seal --symmetric --cipher-algo AES256 -o "$WORK/$NAME"
+seal --decrypt "$WORK/$NAME" | docker exec -i "$DB" pg_restore --list | grep -q "TABLE DATA public connector_action "
+install -m 640 "$WORK/$NAME" "$OUT/.$NAME"
+chgrp deploy "$OUT/.$NAME" 2>/dev/null || true
+mv "$OUT/.$NAME" "$OUT/$NAME"
+find "$OUT" -maxdepth 1 -name 'connector-*.dump.gpg' -mtime +14 -delete
+echo "$(date -u +%FT%TZ) backup ok $NAME $(stat -c %s "$OUT/$NAME") bytes"

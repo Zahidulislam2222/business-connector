@@ -1,0 +1,65 @@
+[project]
+name = "business-connector"
+version = "0.1.0"
+description = "Ask Claude about your customers, bookings and payments. Every change waits for your approval."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "argon2-cffi==25.1.0",
+  "cryptography==51.0.1",
+  "django==5.2.20",
+  "httpx==0.29.0",
+  "mcp==2.4.0",
+  "psycopg[binary,pool]==3.3.10",
+  "pydantic==2.14.4",
+  "pydantic-settings==2.16.4",
+  "pyotp==2.12.5",
+  "python-multipart>=0.0.20",
+  "segno>=1.6.6",
+  "starlette==1.11.2",
+  "tzdata",
+  "uvicorn==0.58.0",
+]
+
+[dependency-groups]
+dev = [
+    "bandit",
+    "django-stubs[compatible-mypy]>=6.1.3",
+    "mypy",
+    "pip-audit",
+    "pytest==9.2.0",
+    "pytest-asyncio",
+    "ruff",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["connector", "server"]
+
+[tool.ruff]
+line-length = 115
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"connector/migrations/*" = ["RUF012", "E501"]
+"tests/*" = ["S101", "S105", "S106", "S107"]
+
+[tool.mypy]
+strict = true
+plugins = ["mypy_django_plugin.main"]
+exclude = ["migrations/"]
+packages = ["connector", "server"]
+
+[tool.django-stubs]
+django_settings_module = "tests.typing_settings"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests"]

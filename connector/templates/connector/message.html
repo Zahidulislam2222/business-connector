@@ -1,0 +1,7 @@
+{% extends "connector/base.html" %}
+{% block title %}{{ title }} - {{ product }}{% endblock %}
+{% block main %}
+<h1>{{ title }}</h1>
+<p>{{ text }}</p>
+<p><a class="button" href="{% if owner %}{% url 'home' %}{% else %}{% url 'front' %}{% endif %}">{% if owner %}Back to your requests{% else %}Back to the start{% endif %}</a></p>
+{% endblock %}

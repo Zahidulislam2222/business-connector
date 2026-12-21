@@ -1,0 +1,25 @@
+{% extends "connector/base.html" %}
+{% block title %}Requests - {{ product }}{% endblock %}
+{% block main %}
+<h1>{{ owner.business }}</h1>
+{% if missing or not claude %}
+<section class="note" aria-label="Setup">
+  {% if missing %}<p>Not connected yet: {{ missing }}. <a href="{% url 'connections' %}">Open Connections</a></p>{% endif %}
+  {% if not claude %}<p>Claude is not connected yet. <a href="{% url 'help' %}">See how</a></p>{% endif %}
+</section>
+{% endif %}
+<section aria-labelledby="waiting">
+  <h2 id="waiting">Waiting for you</h2>
+  {% for row in waiting %}
+  <article class="card"><p class="kind">{{ row.title }}</p><h3>{{ row.summary }}</h3>
+  <p class="small">Asked {{ row.created }}. Ends at {{ row.expires }}.</p>
+  <p><a class="button" href="{% url 'action' row.id %}" aria-label="Look and decide: {{ row.summary }}">Look and decide</a></p></article>
+  {% empty %}<p>Nothing is waiting.</p>{% endfor %}
+</section>
+<section aria-labelledby="earlier">
+  <h2 id="earlier">Earlier requests</h2>
+  {% if decided %}
+  <ul class="list">{% for row in decided %}<li><a href="{% url 'action' row.id %}">{{ row.summary }}</a><span class="state {{ row.state }}">{{ row.state_text }}</span></li>{% endfor %}</ul>
+  {% else %}<p>None yet. Ask Claude something like &ldquo;book Rahim for Tuesday at 3&rdquo;.</p>{% endif %}
+</section>
+{% endblock %}

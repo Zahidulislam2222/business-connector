@@ -1,0 +1,14 @@
+{% extends "connector/base.html" %}
+{% block title %}Activity - {{ product }}{% endblock %}
+{% block main %}
+<h1>Everything that happened</h1>
+<p>Times are in {{ owner.zone.key }}. Lines cannot be changed or removed here.</p>
+{% if rows %}
+<div class="scroll" tabindex="0" role="region" aria-label="Activity table">
+<table><thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th><th scope="col">Result</th></tr></thead>
+<tbody>{% for row in rows %}<tr><td>{{ row.at }}</td><td>{{ row.who }}</td>
+<td>{{ row.what }}{% if row.action_id %} <a href="{% url 'action' row.action_id %}">open<span class="hidden"> request from {{ row.at }}</span></a>{% elif row.words %}: {{ row.words }}{% endif %}</td>
+<td>{{ row.outcome }}</td></tr>{% endfor %}</tbody></table></div>
+{% if older %}<p><a class="button quiet" href="{% url 'activity' %}?before={{ older }}">Older</a></p>{% endif %}
+{% else %}<p>Nothing yet.</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,62 @@
+name: business-connector
+services:
+  db:
+    image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    restart: unless-stopped
+    env_file: ${BC_SHARED:-/srv/apps/business-connector/shared}/db.env
+    volumes:
+      - data:/var/lib/postgresql
+      - ./roles.sh:/docker-entrypoint-initdb.d/roles.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d connector"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 150
+
+  migrate:
+    image: business-connector:${BC_RELEASE:?set by install.sh}
+    command: ["python", "manage.py", "migrate", "--no-input"]
+    env_file: ${BC_SHARED:-/srv/apps/business-connector/shared}/migrate.env
+    depends_on:
+      db: { condition: service_healthy }
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+
+  app:
+    image: business-connector:${BC_RELEASE:?set by install.sh}
+    restart: unless-stopped
+    init: true
+    env_file: ${BC_SHARED:-/srv/apps/business-connector/shared}/app.env
+    environment:
+      BC_HOST: 0.0.0.0
+      BC_RELEASE: ${BC_RELEASE}
+      BC_TRUSTED_PROXY: ${BC_GATEWAY:-10.203.76.1}
+    ports:
+      - "127.0.0.1:${BC_PORT:-18121}:8400"
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    read_only: true
+    tmpfs: ["/tmp:size=16m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 40s
+    mem_limit: 512m
+    cpus: 1.5
+    pids_limit: 200
+
+volumes:
+  data:
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${BC_SUBNET:-10.203.76.0/28}
+          gateway: ${BC_GATEWAY:-10.203.76.1}

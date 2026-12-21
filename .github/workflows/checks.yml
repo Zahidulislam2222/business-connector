@@ -1,0 +1,34 @@
+name: checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      db:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_PASSWORD: ci-throwaway
+        ports: ["55418:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
+    env:
+      BC_TEST_ADMIN_URL: postgresql://postgres:ci-throwaway@127.0.0.1:55418/postgres
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: pipx install uv
+      - run: uv sync --frozen
+      - run: uv run ruff format --check . && uv run ruff check . && uv run mypy
+      - run: uv run pytest -q
+      - run: uv run python manage.py makemigrations --check --dry-run
+        env:
+          DJANGO_SETTINGS_MODULE: tests.typing_settings
+      - run: uv run bandit -q -r connector server tests manage.py --ignore-nosec
+      - run: uv run pip-audit
+      - run: docker build -q .

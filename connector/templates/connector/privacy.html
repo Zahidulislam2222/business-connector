@@ -1,0 +1,20 @@
+{% extends "connector/base.html" %}
+{% block title %}Privacy - {{ product }}{% endblock %}
+{% block main %}
+<h1>Privacy</h1>
+<p>{{ product }} is run by {% include "connector/maker.html" %}. It is a pilot for test accounts and test data. Please do not connect real customer data.</p>
+<h2>What is kept</h2>
+<ul><li>Your email, a protected form of your password, and your authenticator key, encrypted.</li>
+<li>The access you give to HubSpot, Google Calendar and Stripe, encrypted. It is deleted when you disconnect.</li>
+<li>Each requested change with its details, such as a customer's name and the time, and your decision.</li>
+<li>A list of what was looked up and when, with the search words used.</li></ul>
+<p>Customers, notes, bookings and payments that Claude reads are passed on and not stored here.</p>
+<h2>Who receives data</h2>
+<ul><li>Claude, made by Anthropic, receives the answers to your questions under your own Claude account.</li>
+<li>HubSpot, Google and Stripe receive only the requests needed for your questions and approved changes.</li></ul>
+<p>Data is not sold and not used for advertising or to train AI by us. Our server is in the EU.</p>
+<h2>Google data</h2>
+<p>The app can use only the booking calendar it makes. Its use of information received from Google follows the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+<h2>Your choices</h2>
+<p>You can disconnect tools and Claude at any time under Connections. To see, correct or delete what is kept, contact us through {% include "connector/maker.html" %}.</p>
+{% endblock %}

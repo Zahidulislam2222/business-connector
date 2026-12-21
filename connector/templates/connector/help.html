@@ -1,0 +1,19 @@
+{% extends "connector/base.html" %}
+{% block title %}Help - {{ product }}{% endblock %}
+{% block main %}
+<h1>Set up and use {{ product }}</h1>
+<h2>Set it up</h2>
+<ol><li>Open your invitation link, choose a password and add the code to your authenticator app.</li>
+<li>Sign in and open Connections. Connect HubSpot, Google Calendar and Stripe test mode.</li>
+<li>In Claude, open the connector settings, choose to add a custom connector and enter <code>{{ mcp_url }}</code>. Sign in here and choose Allow.</li></ol>
+<h2>What to ask</h2>
+<ul><li>Which customers have not paid?</li><li>What is on my calendar tomorrow?</li><li>Book Rahim for Tuesday at 3.</li><li>Add a new customer, Rahim Uddin, rahim@example.com.</li><li>Cancel the 3 o'clock booking.</li></ul>
+<h2>How changes work</h2>
+<p>Claude can only ask. You get a link to a page here that shows the exact change. It is made only when you choose &ldquo;Yes, do it&rdquo;. A request ends after {{ approval_minutes }} minutes. If an answer from a tool gets lost, the request shows &ldquo;Not sure yet&rdquo;, we check by reading, and it is never sent twice.</p>
+<h2>Good to know</h2>
+<ul><li>No message is sent to your customers.</li><li>The app uses its own booking calendar in your Google account and cannot see your other calendars.</li><li>Stripe works in test mode only, and nothing can move money.</li><li>If a tool is down, Claude tells you so.</li></ul>
+<h2>Stop using it</h2>
+<p>Open Connections to disconnect a tool or remove Claude's access. It stops at once.</p>
+<h2>Get help</h2>
+<p>Write to us through {% include "connector/maker.html" %}.</p>
+{% endblock %}

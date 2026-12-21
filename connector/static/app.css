@@ -1,0 +1,172 @@
+/* The only place for colors, type and spacing. DESIGN.md explains how to use them. */
+:root {
+  color-scheme: light dark;
+  --paper: #f4f7f6;
+  --card: #ffffff;
+  --ink: #14231f;
+  --soft-ink: #4a5c56;
+  --line: #8a9a95;
+  --hairline: #d5dedb;
+  --brand: #0b5d4b;
+  --brand-dark: #084438;
+  --on-brand: #ffffff;
+  --good: #0b5d4b;
+  --bad: #9c2419;
+  --wait: #7a4b00;
+  --radius: 10px;
+  --gap: 1rem;
+  --font: system-ui, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Bengali", sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0e1614;
+    --card: #17211e;
+    --ink: #e8efec;
+    --soft-ink: #aebdb8;
+    --line: #75877f;
+    --hairline: #2c3a36;
+    --brand: #7fd6bd;
+    --brand-dark: #a8e6d4;
+    --on-brand: #0a1f19;
+    --good: #7fd6bd;
+    --bad: #ffa79c;
+    --wait: #f2c46d;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1.0625rem/1.55 var(--font);
+}
+
+main {
+  flex: 1;
+  width: 100%;
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 3rem;
+}
+
+main:focus { outline: none; }
+
+h1 { font-size: clamp(1.6rem, 1.2rem + 2vw, 2.25rem); line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 var(--gap); text-wrap: balance; }
+h2 { font-size: 1.25rem; margin: 2rem 0 0.5rem; }
+h3 { font-size: 1.0625rem; margin: 0 0 0.35rem; }
+p { margin: 0 0 var(--gap); }
+a { color: var(--brand); text-underline-offset: 0.15em; }
+a:hover { color: var(--brand-dark); }
+code { font-size: 0.95em; overflow-wrap: anywhere; }
+li { margin-bottom: 0.4rem; }
+
+:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; border-radius: 4px; }
+
+.lead { font-size: 1.2rem; color: var(--soft-ink); }
+.small { font-size: 0.95rem; color: var(--soft-ink); }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.skip { position: absolute; left: 1rem; top: -4rem; background: var(--card); padding: 0.5rem 1rem; }
+.skip:focus { top: 0.5rem; }
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  padding: 0.6rem 1.25rem;
+  background: var(--card);
+  border-bottom: 1px solid var(--hairline);
+}
+.brand { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 44px; font-weight: 700; color: var(--ink); text-decoration: none; }
+nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; }
+nav a { display: inline-flex; align-items: center; min-height: 44px; }
+nav a[aria-current] { color: var(--ink); font-weight: 700; text-decoration-thickness: 3px; }
+
+.card { background: var(--card); border: 1px solid var(--hairline); border-radius: var(--radius); padding: 1.25rem; margin: 0 0 var(--gap); }
+.card > :last-child { margin-bottom: 0; }
+.card h2:first-child { margin-top: 0; }
+.narrow { max-width: 27rem; }
+.kind { margin: 0; font-size: 0.95rem; color: var(--soft-ink); }
+
+.slip { border-top: 5px solid var(--brand); }
+dl { display: grid; grid-template-columns: minmax(6rem, auto) 1fr; gap: 0.6rem 1.25rem; margin: 0; }
+dt { color: var(--soft-ink); }
+dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; white-space: pre-line; }
+
+label { display: block; margin: 0.9rem 0 0.3rem; font-weight: 600; }
+input:not([type="checkbox"], [type="hidden"]) {
+  width: 100%;
+  min-height: 46px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+}
+.tick { display: flex; align-items: center; gap: 0.6rem; }
+.tick label { margin: 0; font-weight: 400; }
+.tick input { width: 24px; height: 24px; flex: none; accent-color: var(--brand); }
+
+button, .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0.5rem 1.4rem;
+  border: 2px solid var(--brand);
+  border-radius: 6px;
+  background: var(--brand);
+  color: var(--on-brand);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+button:hover, .button:hover { background: var(--brand-dark); border-color: var(--brand-dark); color: var(--on-brand); }
+form > button { margin-top: 1.25rem; }
+.quiet { background: transparent; color: var(--brand); }
+.plain, .bar form > button { margin: 0; padding: 0; border: 0; background: none; color: var(--brand); font-weight: 400; text-decoration: underline; }
+.quiet:hover, .plain:hover { background: transparent; color: var(--brand-dark); }
+.choices { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.choices button { margin: 0; }
+
+.note { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.9rem 1.1rem; }
+.note > :last-child { margin-bottom: 0; }
+.note.bad { border-color: var(--bad); color: var(--bad); }
+.note.good { border-color: var(--good); color: var(--good); }
+
+.state { font-weight: 600; }
+.done, .connected { color: var(--good); }
+.failed, .refused, .needs_reconnect { color: var(--bad); }
+.waiting, .unsure, .sending { color: var(--wait); }
+.expired, .not_connected { color: var(--soft-ink); }
+
+.list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--hairline); }
+.list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem; margin: 0; padding: 0.75rem 0; border-bottom: 1px solid var(--hairline); }
+.steps { padding-left: 1.4rem; }
+
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 0.6rem 0.75rem 0.6rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--hairline); }
+td { overflow-wrap: anywhere; }
+td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.qr { display: block; background: #ffffff; border-radius: 6px; margin-bottom: var(--gap); }
+
+footer { padding: 1.25rem; text-align: center; border-top: 1px solid var(--hairline); color: var(--soft-ink); font-size: 0.95rem; }
+footer p { margin: 0 0 0.4rem; }
+footer p:last-child a { display: inline-block; padding: 0.4rem 0.6rem; }
+
+@media (max-width: 30rem) {
+  dl { grid-template-columns: 1fr; gap: 0.15rem; }
+  dd { margin-bottom: 0.75rem; }
+  .choices > *, .choices button { width: 100%; }
+}

@@ -1,0 +1,9 @@
+# connect.mehzsolution.com -> Business Connector on 127.0.0.1:18121.
+# No access log here: addresses on this site can hold one-time codes. The app keeps its own safe log.
+connect.mehzsolution.com {
+	request_body {
+		max_size 1MB
+	}
+	header -Server
+	reverse_proxy 127.0.0.1:18121
+}

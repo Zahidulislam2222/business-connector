@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ product }}{% endblock %}</title>
+{% block head %}{% endblock %}
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+  <a class="brand" href="{% if owner %}{% url 'home' %}{% else %}{% url 'front' %}{% endif %}"><img src="/static/icon.svg" alt="" width="28" height="28">{{ product }}</a>
+  {% if owner %}
+  <nav aria-label="Main">
+    <a href="{% url 'home' %}"{% if request.path == '/home' or action %} aria-current="page"{% endif %}>Requests</a>
+    <a href="{% url 'connections' %}"{% if request.path == '/connections' %} aria-current="page"{% endif %}>Connections</a>
+    <a href="{% url 'activity' %}"{% if request.path == '/activity' %} aria-current="page"{% endif %}>Activity</a>
+    <form method="post" action="{% url 'signout' %}">{% csrf_token %}<button class="plain">Sign out</button></form>
+  </nav>
+  {% else %}
+  <nav aria-label="Main"><a href="{% url 'help' %}">Help</a><a href="{% url 'signin' %}">Sign in</a></nav>
+  {% endif %}
+</header>
+<main id="main" tabindex="-1">
+{% if error %}<p class="note bad" role="alert">{{ error }}</p>{% endif %}
+{% if notice %}<p class="note good" role="status">{{ notice }}</p>{% endif %}
+{% block main %}{% endblock %}
+</main>
+<footer><p>An independent build by {% include "connector/maker.html" %}. Works with test accounts only.</p>
+<p><a href="{% url 'help' %}">Help</a> <a href="{% url 'privacy' %}">Privacy</a></p></footer>
+</body>
+</html>

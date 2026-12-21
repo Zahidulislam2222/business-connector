@@ -1,0 +1,3 @@
+SHELL=/bin/bash
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+17 21 * * * root /srv/apps/business-connector/current-release/backup.sh >> /var/log/business-connector-backup.log 2>&1

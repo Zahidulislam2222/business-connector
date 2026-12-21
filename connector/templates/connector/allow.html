@@ -1,0 +1,15 @@
+{% extends "connector/base.html" %}
+{% block title %}Allow {{ waiting.client_name }}? - {{ product }}{% endblock %}
+{% block main %}
+<h1>Allow {{ waiting.client_name }} to use {{ owner.business }}?</h1>
+<p>After this you go back to <strong>{{ waiting.host }}</strong>.</p>
+{% if waiting.loopback %}<p class="note">This is a program on your own computer. Say yes only if you started it yourself just now.</p>{% endif %}
+<form class="card" method="post" action="{% url 'allow' %}">
+  {% csrf_token %}<input type="hidden" name="request" value="{{ request_token }}">
+  <p>It will be able to:</p>
+  <ul><li>Read your customers, bookings and test payments</li></ul>
+  {% if waiting.can_request %}<p class="tick"><input type="checkbox" id="may" name="may_request" value="yes" checked><label for="may">Ask you for changes. You approve each one here.</label></p>{% endif %}
+  <p>It can never approve a change or move money. You can remove the access at any time.</p>
+  <div class="choices"><button name="choice" value="allow">Allow</button><button class="quiet" name="choice" value="refuse">Refuse</button></div>
+</form>
+{% endblock %}

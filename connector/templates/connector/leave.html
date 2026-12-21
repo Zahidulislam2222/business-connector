@@ -1,0 +1,7 @@
+{% extends "connector/base.html" %}
+{% block title %}Going to {{ name }}{% endblock %}
+{% block head %}<meta http-equiv="refresh" content="0;url={{ url }}">{% endblock %}
+{% block main %}
+<h1>Going to {{ name }}</h1>
+<p>If nothing happens, go back and press the button again.</p>
+{% endblock %}

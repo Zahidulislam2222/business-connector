@@ -1,0 +1,23 @@
+{% extends "connector/base.html" %}
+{% block title %}Set up your sign-in - {{ product }}{% endblock %}
+{% block main %}
+<h1>Set up your sign-in</h1>
+<p>For {{ email }} at {{ business }}.</p>
+<form class="card narrow" method="post">
+  {% csrf_token %}
+  <h2>1. Add the code to your phone</h2>
+  <p>Open an authenticator app, such as Google Authenticator, and scan this picture.</p>
+  <img class="qr" src="{{ picture }}" alt="QR code for your authenticator app. The same key is written below." width="205" height="205">
+  <p class="small">No camera? Type this key: <code>{{ secret }}</code></p>
+  <h2>2. Choose a password</h2>
+  <input type="hidden" name="email" value="{{ email }}" autocomplete="username">
+  <label for="password">New password (at least {{ minimum }} characters)</label>
+  <input id="password" name="password" type="password" autocomplete="new-password" required minlength="{{ minimum }}" maxlength="200">
+  <label for="again">The same password again</label>
+  <input id="again" name="again" type="password" autocomplete="new-password" required minlength="{{ minimum }}" maxlength="200">
+  <h2>3. Check the code</h2>
+  <label for="code">6-digit code from the app</label>
+  <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" required maxlength="7">
+  <button>Save</button>
+</form>
+{% endblock %}
