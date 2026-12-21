@@ -109,7 +109,7 @@ class World(httpx.AsyncBaseTransport):
             return httpx.Response(200, json={"total": len(rows), "results": rows[: body["limit"]]})
         contacts = data["contacts"]
         if key == "search":
-            words = body["query"].lower().split()
+            words = body.get("query", "").lower().split()
             rows = [
                 {"id": i, "properties": p}
                 for i, p in contacts.items()

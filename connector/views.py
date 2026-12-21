@@ -319,6 +319,7 @@ async def connection_page(request: HttpRequest, owner: Owner, status: int = 200,
                 "key": key,
                 "name": NAMES[key],
                 "ready": parts().connections.available(key),
+                "key_starts": " or ".join(parts().connections.key_prefixes(key)),
                 "status_text": words[values["status"]],
                 **values,
             }
@@ -333,7 +334,6 @@ async def connection_page(request: HttpRequest, owner: Owner, status: int = 200,
             }
             for grant in grants
         ],
-        key_prefix=parts().settings.stripe_key_prefix,
     )
 
 
@@ -368,10 +368,14 @@ async def connected(request: HttpRequest, owner: Owner, provider: str) -> HttpRe
 @sensitive_post_parameters()
 @require_POST
 @owned
-async def stripe_key(request: HttpRequest, owner: Owner) -> HttpResponse:
+async def use_key(request: HttpRequest, owner: Owner, provider: str) -> HttpResponse:
+    if not parts().connections.key_prefixes(provider):
+        raise Http404
     form = KeyForm(request.POST)
     try:
-        await parts().connections.connect_stripe(owner, form.cleaned_data["key"] if form.is_valid() else "")
+        await parts().connections.connect_with_key(
+            owner, provider, form.cleaned_data["key"] if form.is_valid() else ""
+        )
     except ProviderProblem as reason:
         return await connection_page(request, owner, 400, str(reason))
     return HttpResponseRedirect(reverse("connections"))

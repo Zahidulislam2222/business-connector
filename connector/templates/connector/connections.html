@@ -9,13 +9,13 @@
   {% if tool.key == 'hubspot' %}<p>Claude can look up customers and their notes. Adding a customer needs your approval.</p>
   {% elif tool.key == 'google' %}<p>A new calendar for bookings is made in your Google account. Your other calendars stay hidden from this app.</p>
   {% else %}<p>Claude can see unpaid invoices and payments in test mode. It can never move money.</p>{% endif %}
-  {% if tool.key == 'stripe' and tool.status != 'connected' %}
-  <form method="post" action="{% url 'stripe_key' %}">
+  {% if tool.key_starts and tool.status != 'connected' %}
+  <form method="post" action="{% url 'use_key' provider=tool.key %}">
     {% csrf_token %}
-    <label for="key">Restricted test key (starts with {{ key_prefix }})</label>
-    <input id="key" name="key" type="password" autocomplete="off" required maxlength="300" aria-describedby="keyhelp">
-    <p class="small" id="keyhelp">In Stripe test mode, make a restricted key with Read for Invoices and Charges, and None for the rest.</p>
-    <button>Connect Stripe</button></form>
+    <label for="key-{{ tool.key }}">{% if tool.key == 'stripe' %}Test key{% else %}Service key{% endif %} (starts with {{ tool.key_starts }})</label>
+    <input id="key-{{ tool.key }}" name="key" type="password" autocomplete="off" required maxlength="300" aria-describedby="help-{{ tool.key }}">
+    <p class="small" id="help-{{ tool.key }}">{% if tool.key == 'stripe' %}Best is a restricted key with Read for Invoices and Charges, and None for the rest.{% else %}In HubSpot, open Development, Keys, Service keys. Create one with the scopes crm.objects.contacts.read and crm.objects.contacts.write.{% endif %}</p>
+    <button>Connect {{ tool.name }}</button></form>
   {% elif tool.status != 'connected' %}
     {% if tool.ready %}<form method="post" action="{% url 'connect' provider=tool.key %}">{% csrf_token %}<button>Connect {{ tool.name }}</button></form>
     {% else %}<p class="small">This tool is not set up on the server yet.</p>{% endif %}

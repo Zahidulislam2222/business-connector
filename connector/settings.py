@@ -44,7 +44,9 @@ class Settings(BaseSettings):
     hubspot_scope: str = "oauth crm.objects.contacts.read crm.objects.contacts.write"
     stripe_api_url: str = "https://api.stripe.com/v1"
     stripe_api_version: str = "2026-12-16.endive"
-    stripe_key_prefix: str = "rk_test_"
+    # Keys an owner may paste. For Stripe a restricted key is better; both kinds work in test mode only.
+    stripe_key_prefixes: tuple[str, ...] = ("rk_test_", "sk_test_")
+    hubspot_key_prefixes: tuple[str, ...] = ("pat-",)
 
     # Who may connect as Claude
     claude_redirect_urls: tuple[str, ...] = (

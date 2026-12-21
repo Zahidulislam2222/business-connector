@@ -157,6 +157,14 @@ class Connections:
 
     # Connecting
 
+    def key_prefixes(self, provider: str) -> tuple[str, ...]:
+        """How a pasted key may start; empty when this tool is connected through its own sign-in page."""
+        if provider == "stripe":
+            return self._settings.stripe_key_prefixes
+        if provider == "hubspot" and not self._settings.hubspot_client_id:
+            return self._settings.hubspot_key_prefixes
+        return ()
+
     def available(self, provider: str) -> bool:
         ids = {"google": self._settings.google_client_id, "hubspot": self._settings.hubspot_client_id}
         return bool(ids.get(provider, True))
@@ -247,14 +255,19 @@ class Connections:
         await in_db(self._keep_calendar, owner.tenant_id, made)
         return made
 
-    async def connect_stripe(self, owner: Owner, key: str) -> None:
-        key, prefix = key.strip(), self._settings.stripe_key_prefix
-        if not re.fullmatch(re.escape(prefix) + r"[A-Za-z0-9_]{16,250}", key):
-            raise ProviderProblem(
-                "stripe", f"Only a restricted Stripe test key is accepted. It starts with {prefix}"
-            )
-        await Stripe(self._http, self._settings, key).check()
-        await in_db(self._save, owner.tenant_id, "stripe", {"key": key}, f"Test key ending in {key[-4:]}")
+    async def connect_with_key(self, owner: Owner, provider: str, key: str) -> None:
+        key, prefixes = key.strip(), self.key_prefixes(provider)
+        if not re.fullmatch(f"({'|'.join(map(re.escape, prefixes))})[A-Za-z0-9_-]{{16,250}}", key):
+            kind = "Stripe test key" if provider == "stripe" else "HubSpot service key"
+            raise ProviderProblem(provider, f"Only a {kind} is accepted. It starts with {' or '.join(prefixes)}")
+        if provider == "stripe":
+            await Stripe(self._http, self._settings, key).check()
+            secret, label = {"key": key}, f"Test key ending in {key[-4:]}"
+        else:
+            await HubSpot(self._http, self._settings, key).check()
+            secret, label = {"access_token": key}, f"Service key ending in {key[-4:]}"
+        async with self._locks[owner.tenant_id, provider]:
+            await in_db(self._save, owner.tenant_id, provider, secret, label)
 
     def _forget(self, tenant: UUID, provider: str) -> dict[str, Any] | None:
         with business(tenant):

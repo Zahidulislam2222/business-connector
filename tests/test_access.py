@@ -264,14 +264,46 @@ async def test_reconnecting_keeps_the_same_calendar(shop: Business) -> None:
     check(len(shop.data["calendars"]) == 1)
 
 
-async def test_only_restricted_test_keys(shop: Business) -> None:
-    for start in ("sk_test_", "rk_live_", "sk_live_", "pk_test_"):
+async def test_only_stripe_test_keys(shop: Business) -> None:
+    for start in ("rk_live_", "sk_live_", "pk_test_", "pat-na1-"):
         tried = await shop.form("/connections/stripe/key", key=start + "a" * 24)
-        check(tried.status_code == 400 and "Only a restricted Stripe test key" in tried.text, start)
+        check(tried.status_code == 400 and "Only a Stripe test key" in tried.text, start)
+    for start in ("rk_test_", "sk_test_"):
+        tried = await shop.form("/connections/stripe/key", key=start + "b" * 24)
+        check(tried.status_code == 400 and "Only a Stripe test key" not in tried.text, "refused by Stripe itself")
+    key = "sk_test_" + shop.name.ljust(20, "0")
+    shop.world.accounts[key] = shop.data
+    check((await shop.form("/connections/stripe/key", key=key)).status_code == 302)
+    check(key not in (await shop.web.get("/connections")).text and (await shop.ask("list_unpaid_customers"))[0])
+
+
+async def test_hubspot_with_a_service_key(
+    shop: Business, make_business: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    other = await make_business()
     check(
-        (await shop.form("/connections/stripe/key", key="rk_test_" + "b" * 24)).status_code == 400,
-        "refused by Stripe",
+        (await shop.form("/connections/hubspot/key", key="pat-na1-" + "a" * 30)).status_code == 404, "not offered"
     )
+    no_app = shop.settings.model_copy(update={"hubspot_client_id": ""})
+    monkeypatch.setattr(shop.parts.connections, "_settings", no_app)
+    await shop.form("/connections/hubspot/disconnect")
+    check("Service key" in (await shop.web.get("/connections")).text)
+    for wrong in ("rk_test_" + "a" * 30, "pat-short", "pat-na1-" + "a" * 30 + "\r\nX: y", "pat-na1-" + "c" * 30):
+        check((await shop.form("/connections/hubspot/key", key=wrong)).status_code == 400, wrong)
+    key = "pat-na2-" + shop.name.ljust(30, "0")
+    shop.world.accounts[key] = shop.data
+    check((await shop.form("/connections/hubspot/key", key=key)).status_code == 302)
+    shown = (await shop.web.get("/connections")).text
+    check(key not in shown and "Service key ending in" in shown)
+    shop.data["contacts"]["77"] = {"firstname": "Only", "lastname": "Here", "email": "only@example.test"}
+    worked, text = await shop.ask("find_customers", words="only")
+    check(worked and "only@example.test" in str(text), text)
+    worked, text = await other.ask("find_customers", words="only")
+    check(worked and "only@example.test" not in str(text), text)
+    del shop.world.accounts[key]  # the owner deletes the key in HubSpot
+    worked, text = await shop.ask("find_customers", words="only")
+    check(not worked and "reconnect" in text, text)
+    check("Needs connecting again" in (await shop.web.get("/connections")).text)
 
 
 async def test_provider_access_is_renewed(shop: Business, database: dict[str, str]) -> None:

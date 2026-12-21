@@ -51,6 +51,9 @@ class HubSpot:
             )
         )
 
+    async def check(self) -> None:
+        await self._search("contacts", {"limit": 1, "properties": ["email"]})
+
     async def find(self, words: str) -> tuple[list[dict[str, str]], int]:
         rows, total = await self._search(
             "contacts", {"query": words, "limit": self._settings.customer_results, "properties": PROPERTIES}

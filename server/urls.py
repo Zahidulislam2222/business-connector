@@ -6,6 +6,7 @@ from connector import views
 
 PROVIDER = r"(?P<provider>hubspot|google|stripe)"
 SIGN_IN = r"(?P<provider>hubspot|google)"
+BY_KEY = r"(?P<provider>hubspot|stripe)"
 
 urlpatterns = [
     path("", views.simple("front"), name="front"),
@@ -22,7 +23,7 @@ urlpatterns = [
     path("actions/<uuid:action_id>/close", views.close, name="close"),
     path("activity", views.activity, name="activity"),
     path("connections", views.connections, name="connections"),
-    path("connections/stripe/key", views.stripe_key, name="stripe_key"),
+    re_path(rf"^connections/{BY_KEY}/key$", views.use_key, name="use_key"),
     re_path(rf"^connections/{SIGN_IN}/connect$", views.connect, name="connect"),
     re_path(rf"^connections/{SIGN_IN}/callback$", views.connected, name="connected"),
     re_path(rf"^connections/{PROVIDER}/disconnect$", views.disconnect, name="disconnect"),
