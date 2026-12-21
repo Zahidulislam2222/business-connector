@@ -15,11 +15,19 @@ class Limits:
 
     def allow(self, group: str, who: str, per_minute: int) -> bool:
         """A bucket that holds `per_minute` requests and refills evenly over a minute."""
-        now = time.monotonic()
-        left, last = self._seen.pop((group, who), (float(per_minute), now))
-        left = min(float(per_minute), left + (now - last) * per_minute / WINDOW)
-        allowed = left >= 1
+        allowed, left, now = self._look(group, who, per_minute)
+        self._seen.pop((group, who), None)
         self._seen[group, who] = (left - 1 if allowed else left, now)
         while len(self._seen) > MAX_KEYS:
             self._seen.popitem(last=False)
         return allowed
+
+    def used_up(self, group: str, who: str, per_minute: int) -> bool:
+        """Only look; used where just the refused requests are counted."""
+        return not self._look(group, who, per_minute)[0]
+
+    def _look(self, group: str, who: str, per_minute: int) -> tuple[bool, float, float]:
+        now = time.monotonic()
+        left, last = self._seen.get((group, who), (float(per_minute), now))
+        left = min(float(per_minute), left + (now - last) * per_minute / WINDOW)
+        return left >= 1, left, now

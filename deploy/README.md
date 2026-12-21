@@ -24,6 +24,8 @@ sudo bash /srv/apps/business-connector/releases/20261221-01/install.sh
 
 Go back: run `install.sh` of the earlier release. Database changes must stay usable by the release before them.
 
+Before a release, `deploy/rehearse.sh` runs these same files on the PC under other names and ports: start, invite, backup, trial restore, real restore, restart. It removes everything it made.
+
 ## Invite an owner
 
 ```sh
@@ -41,7 +43,7 @@ sudo bash current-release/restore.sh backups/<file>          # trial, live data 
 sudo bash current-release/restore.sh backups/<file> --live   # really go back
 ```
 
-After a real restore, owners sign in again and reconnect their tools and Claude. This is on purpose: an old copy must not bring back removed access.
+After a real restore, every owner needs a new invitation link and connects the tools and Claude again. This is on purpose: an old copy must not bring back an old password or removed access.
 
 ## When something is wrong
 
@@ -50,4 +52,4 @@ After a real restore, owners sign in again and reconnect their tools and Claude.
 | `/readyz` says "not ready" | `docker logs business-connector-db-1`, free disk space |
 | A tool "needs connecting again" | the owner opens Connections; Google testing access ends after 7 days |
 | Requests stay on "Not sure yet" | the provider is not answering; they settle by themselves when it is back |
-| Encryption key may be known to others | put a new key first in `BC_ENCRYPTION_KEYS`, restart, ask owners to reconnect, then remove the old key |
+| Encryption key may be known to others | 1. Put a new key first in `BC_ENCRYPTION_KEYS` and keep the old one after it. 2. Run `install.sh` again. 3. `docker exec business-connector-app-1 python manage.py reseal`. 4. Remove the old key and run `install.sh` again. If the database was copied too, also ask owners to disconnect and connect their tools and send them new invitation links |

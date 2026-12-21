@@ -154,7 +154,7 @@ form > button { margin-top: 1.25rem; }
 .steps { padding-left: 1.4rem; }
 
 .scroll { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; }
+table { width: 100%; min-width: 34rem; border-collapse: collapse; }
 th, td { padding: 0.6rem 0.75rem 0.6rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--hairline); }
 td { overflow-wrap: anywhere; }
 td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }

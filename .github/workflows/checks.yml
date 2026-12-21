@@ -31,4 +31,4 @@ jobs:
           DJANGO_SETTINGS_MODULE: tests.typing_settings
       - run: uv run bandit -q -r connector server tests manage.py --ignore-nosec
       - run: uv run pip-audit
-      - run: docker build -q .
+      - run: bash deploy/rehearse.sh

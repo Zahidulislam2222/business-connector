@@ -1,4 +1,7 @@
-"""One process, two parts: the MCP library answers Claude, Django answers everything else."""
+"""One process, two parts: the MCP library answers Claude, Django answers everything else.
+
+Django must be set up before this file is imported (server/run.py does it).
+"""
 
 from __future__ import annotations
 
@@ -10,25 +13,24 @@ from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any, cast
 
-import django
 from django.core.asgi import get_asgi_application
 from mcp.server.auth.settings import AuthSettings, ClientRegistrationOptions, RevocationOptions
 from mcp.server.mcpserver import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import AnyHttpUrl
 from starlette.applications import Starlette
-from starlette.routing import Mount
+from starlette.requests import Request
+from starlette.responses import PlainTextResponse, Response
+from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 from starlette.types import ASGIApp
 
-django.setup()
+from connector.claude_access import READ, SCOPES
+from connector.data import in_db, ready
+from connector.parts import Parts
+from connector.tools import add_tools
 
-from connector.claude_access import READ, SCOPES  # noqa: E402 - Django must be ready first
-from connector.data import in_db  # noqa: E402
-from connector.parts import Parts  # noqa: E402
-from connector.tools import add_tools  # noqa: E402
-
-from .guard import Guard  # noqa: E402
+from .guard import Guard
 
 log = logging.getLogger("connector")
 STATIC = Path(__file__).resolve().parent.parent / "connector" / "static"
@@ -83,6 +85,18 @@ async def housekeeping(parts: Parts) -> None:
         await asyncio.sleep(parts.settings.recheck_every)
 
 
+async def healthz(request: Request) -> Response:
+    return PlainTextResponse("ok")
+
+
+async def readyz(request: Request) -> Response:
+    try:
+        good = await in_db(ready)
+    except Exception:
+        good = False
+    return PlainTextResponse("ready" if good else "not ready", 200 if good else 503)
+
+
 def build(parts: Parts) -> Starlette:
     settings = parts.settings
     app = claude_server(parts).streamable_http_app(
@@ -93,7 +107,11 @@ def build(parts: Parts) -> Starlette:
             allowed_hosts=[settings.host_header], allowed_origins=[settings.public_url, "https://claude.ai"]
         ),
     )
-    app.router.routes.append(Mount("/static", StaticFiles(directory=STATIC)))
+    app.router.routes += [
+        Route("/healthz", healthz),
+        Route("/readyz", readyz),
+        Mount("/static", StaticFiles(directory=STATIC)),
+    ]
     app.router.default = cast(ASGIApp, get_asgi_application())  # every other address is a Django page
     app.router.redirect_slashes = False
     app.add_middleware(Guard, settings=settings, limits=parts.limits)

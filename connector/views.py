@@ -13,7 +13,9 @@ from uuid import UUID
 
 import pyotp
 import segno
+from asgiref.sync import sync_to_async
 from django.contrib.auth import alogin, alogout
+from django.db import connection
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import render
 from django.urls import reverse
@@ -25,7 +27,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from .accounts import Owner, owner_of
 from .actions import NotPossible, lines, summary
 from .claude_access import REQUEST
-from .data import business, in_db, ready
+from .data import business, in_db
 from .forms import KeyForm, SignInForm, WelcomeForm
 from .models import Action, Activity
 from .parts import parts
@@ -74,6 +76,15 @@ def server_error(request: HttpRequest) -> HttpResponse:
 
 
 async def signed_in(request: HttpRequest) -> Owner | None:
+    try:
+        return await session_owner(request)
+    finally:
+        # Reading the session took a database connection. Give it back before the page does its own work, or
+        # a few slow pages would use up all connections.
+        await sync_to_async(lambda: connection.close())()  # looked up inside the thread that holds it
+
+
+async def session_owner(request: HttpRequest) -> Owner | None:
     user = await request.auser()
     if not user.is_authenticated:
         return None
@@ -114,20 +125,6 @@ def simple(name: str) -> Page:
         return page(request, name, owner=await signed_in(request))
 
     return show
-
-
-@require_GET
-async def healthz(request: HttpRequest) -> HttpResponse:
-    return HttpResponse("ok", content_type="text/plain")
-
-
-@require_GET
-async def readyz(request: HttpRequest) -> HttpResponse:
-    try:
-        good = await in_db(ready)
-    except Exception:
-        good = False
-    return HttpResponse("ready" if good else "not ready", status=200 if good else 503, content_type="text/plain")
 
 
 @sensitive_post_parameters()
@@ -210,6 +207,7 @@ def shown(row: Action, owner: Owner) -> dict[str, Any]:
         "lines": lines(row.kind, row.payload, owner.zone),
         "message": row.message,
         "exact": row.payload_hash,
+        "may_close": parts().actions.may_close(row),
         "created": row.created_at.astimezone(owner.zone).strftime("%d %b %Y, %H:%M"),
         "expires": row.expires_at.astimezone(owner.zone).strftime("%H:%M"),
     }
@@ -256,6 +254,17 @@ async def approve(request: HttpRequest, owner: Owner, action_id: UUID) -> HttpRe
 async def refuse(request: HttpRequest, owner: Owner, action_id: UUID) -> HttpResponse:
     try:
         await in_db(parts().actions.refuse, owner, action_id, request.POST.get("exact", ""))
+    except NotPossible as reason:
+        return problem(request, 409, str(reason), owner)
+    return HttpResponseRedirect(reverse("action", args=[action_id]))
+
+
+@require_POST
+@owned
+async def close(request: HttpRequest, owner: Owner, action_id: UUID) -> HttpResponse:
+    """For a change that could not be checked: the owner looked and says what happened."""
+    try:
+        await in_db(parts().actions.close_by_owner, owner, action_id, request.POST.get("happened") == "yes")
     except NotPossible as reason:
         return problem(request, 409, str(reason), owner)
     return HttpResponseRedirect(reverse("action", args=[action_id]))

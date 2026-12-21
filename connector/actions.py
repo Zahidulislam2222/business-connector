@@ -283,6 +283,29 @@ class Actions:
             text = "It did not happen. Checked afterwards. You can ask for it again."
             await in_db(self._finish, tenant, row, "failed", text, "")
 
+    def may_close(self, row: Action) -> bool:
+        old = timezone.now() - timedelta(seconds=self._settings.stuck_after)
+        return row.state == "unsure" and row.decided_at is not None and row.decided_at < old
+
+    def close_by_owner(self, owner: Owner, action_id: UUID, happened: bool) -> None:
+        """The way out when a change can no longer be checked, such as after the calendar was deleted."""
+        old = timezone.now() - timedelta(seconds=self._settings.stuck_after)
+        state = Action.State.DONE if happened else Action.State.FAILED
+        with business(owner.tenant_id):
+            rows = Action.objects.filter(pk=action_id, state="unsure", decided_at__lt=old)
+            if not rows.update(
+                state=state, message="Closed by the owner after looking.", finished_at=timezone.now()
+            ):
+                raise NotPossible("This request cannot be closed by hand now.")
+            row = Action.objects.get(pk=action_id)
+            record(
+                owner.tenant_id,
+                "owner",
+                f"Closed: {row.get_kind_display().lower()}",
+                state,
+                {"action": str(row.pk)},
+            )
+
     def _uncertain(self, tenant: UUID, *, everything: bool) -> list[Action]:
         old = timezone.now() - timedelta(seconds=self._settings.stuck_after)
         with business(tenant):
@@ -297,7 +320,10 @@ class Actions:
         """Move interrupted work to "not sure" and check uncertain work. Runs at start and every few seconds."""
         for tenant in await in_db(lambda: list(Tenant.objects.all())):
             for row in await in_db(self._uncertain, tenant.pk, everything=everything):
-                await self.check_again(tenant.pk, ZoneInfo(tenant.timezone), row)
+                try:
+                    await self.check_again(tenant.pk, ZoneInfo(tenant.timezone), row)
+                except Exception:  # one broken connection must not stop the checks for everybody else
+                    log.exception("could not check action=%s", row.pk)
 
     async def close(self) -> None:
         if self._running:

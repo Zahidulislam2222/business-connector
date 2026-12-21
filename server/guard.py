@@ -55,6 +55,8 @@ class Guard:
         except TooLarge:
             await JSONResponse({"error": "too_large"}, 413)(scope, receive, answer)
         finally:
+            if path == "/mcp" and status == 401:
+                self._limits.allow("refused", address, self._settings.page_rate)
             if path != "/healthz":
                 log.info(
                     "request id=%s method=%s path=%s status=%s ms=%.0f",
@@ -66,25 +68,22 @@ class Guard:
                 )
 
     def _refuse(self, path: str, address: str, headers: Headers) -> JSONResponse | None:
-        if path in {"/healthz", "/readyz"}:
+        if path == "/healthz":
             return None
-        if headers.get("host", "").lower() != self._settings.host_header:
+        if path != "/readyz" and headers.get("host", "").lower() != self._settings.host_header:
             return JSONResponse({"error": "unknown_host"}, 421)
         length = headers.get("content-length", "0")
         if not length.isdecimal() or int(length) > self._settings.max_body_bytes:
             return JSONResponse({"error": "too_large"}, 413)
-        group, rate = (
-            ("register", self._settings.register_rate)
-            if path == "/register"
-            else (
-                "page",
-                self._settings.page_rate,
-            )
-        )
-        # Claude's own servers share a few addresses, so tool calls are limited for each connection instead.
-        if path != "/mcp" and not self._limits.allow(group, address, rate):
-            return JSONResponse({"error": "too_many_requests"}, 429, {"Retry-After": "60"})
-        return None
+        busy = JSONResponse({"error": "too_many_requests"}, 429, {"Retry-After": "60"})
+        rate = self._settings.page_rate
+        if path == "/mcp":
+            # Claude's own servers share a few addresses, so here only refused sign-ins count for an address.
+            # Accepted calls are limited for each connection instead (connector/tools.py).
+            return busy if self._limits.used_up("refused", address, rate) else None
+        if path == "/register" and not self._limits.allow("register", address, self._settings.register_rate):
+            return busy
+        return None if self._limits.allow("page", address, rate) else busy
 
     def _bounded(self, receive: Receive) -> Receive:
         total = 0

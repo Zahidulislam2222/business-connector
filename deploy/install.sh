@@ -29,7 +29,19 @@ for name in db migrate app backup; do
 done
 
 echo "== 3/6 backup before the change"
-if docker compose -p $APP ps -q db 2>/dev/null | grep -q .; then "$REL/backup.sh"; else echo "first install, nothing to back up"; fi
+if docker volume inspect "${APP}_data" >/dev/null 2>&1; then
+  # Data exists, so the database must run and be copied before anything changes.
+  [ -n "$(docker ps -q --filter "label=com.docker.compose.project=$APP" --filter label=com.docker.compose.service=db)" ] \
+    || docker compose -p $APP -f "$REL/compose.yaml" up -d --wait --wait-timeout 90 db
+  DB="$(docker ps -q --filter "label=com.docker.compose.project=$APP" --filter label=com.docker.compose.service=db)"
+  if [ "$(docker exec "$DB" psql -U postgres -d connector -qAtc "SELECT to_regclass('connector_action') IS NOT NULL")" = "t" ]; then
+    "$REL/backup.sh"
+  else
+    echo "the database is still empty, nothing to back up"
+  fi
+else
+  echo "first install, nothing to back up"
+fi
 
 echo "== 4/6 start"
 docker load -q -i "$REL/image.tar.gz"

@@ -359,5 +359,6 @@ async def test_database_down_is_an_honest_error(shop: Business, monkeypatch: pyt
 async def test_activity_page_lists_everything(shop: Business) -> None:
     await shop.ask("find_customers", words="<b>rahim</b>")
     page = (await shop.web.get("/activity")).text
+    check('<a href="/activity" aria-current="page">' in page, "the menu shows where you are")
     for text in ("Signed in", "Connected HubSpot", "Allowed access for Claude", "Searched customers: rahim"):
         check(text in page, text)

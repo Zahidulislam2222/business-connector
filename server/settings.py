@@ -12,7 +12,6 @@ SECRET_KEY = VALUES.secret_key.get_secret_value()
 ALLOWED_HOSTS = [urlsplit(VALUES.public_url).hostname or ""]
 CSRF_TRUSTED_ORIGINS = [VALUES.public_url]
 ROOT_URLCONF = "server.urls"
-ASGI_APPLICATION = "server.asgi.application"
 USE_TZ = True
 TIME_ZONE = "UTC"
 USE_I18N = False
@@ -42,6 +41,7 @@ DATABASES = {
         "NAME": _db.path.lstrip("/"),
         "USER": unquote(_db.username or ""),
         "PASSWORD": unquote(_db.password or ""),
+        "CONN_HEALTH_CHECKS": True,  # a connection that died, such as after a database restart, is replaced
         "OPTIONS": {
             "pool": {"min_size": 1, "max_size": VALUES.database_connections, "timeout": 5},
             "options": "-c statement_timeout=15000 -c lock_timeout=10000",
@@ -77,7 +77,9 @@ TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
         "APP_DIRS": True,
-        "OPTIONS": {"context_processors": ["connector.views.shared_values"]},
+        "OPTIONS": {
+            "context_processors": ["django.template.context_processors.request", "connector.views.shared_values"]
+        },
     }
 ]
 LOGGING_CONFIG = None  # set up once in server/run.py

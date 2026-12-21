@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 import json
@@ -19,7 +20,8 @@ class World(httpx.AsyncBaseTransport):
     """`faults` maps "service:METHOD" to a list of things that go wrong, used one by one.
 
     down: no connection. lost_before: the request never arrived but the answer is lost.
-    lost_after: the work was done and then the answer was lost. A number: that status, nothing done.
+    lost_after: the work was done and then the answer was lost. A whole number: that status, nothing done.
+    A number with a point: that many seconds late.
     """
 
     def __init__(self) -> None:
@@ -50,6 +52,8 @@ class World(httpx.AsyncBaseTransport):
         kind = f"{service}:{request.method}"
         self.calls[kind] += 1
         fault = self.faults[kind].pop(0) if self.faults.get(kind) else None
+        if isinstance(fault, float):  # a slow answer, in seconds; the work itself is done at the end
+            await asyncio.sleep(fault)
         if fault == "down":
             raise httpx.ConnectError("down", request=request)
         if fault == "lost_before":

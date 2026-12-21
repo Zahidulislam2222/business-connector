@@ -19,6 +19,14 @@
 </div>
 {% else %}
 {% if action.message %}<p role="status">{{ action.message }}</p>{% endif %}
+{% if action.may_close %}
+<p>It could not be checked so far. If you looked in the tool yourself, you can close it here.</p>
+<form class="choices" method="post" action="{% url 'close' action.id %}">
+  {% csrf_token %}
+  <button name="happened" value="yes" class="quiet">It happened</button>
+  <button name="happened" value="no" class="quiet">It did not happen</button>
+</form>
+{% endif %}
 <p><a href="{% url 'home' %}">Back to requests</a></p>
 {% endif %}
 {% endblock %}

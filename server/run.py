@@ -1,21 +1,20 @@
 """Starts the server: python -m server.run"""
 
-import logging
 import os
 
+import django
 import uvicorn
 
 
 def run() -> None:
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "server.settings")
+    django.setup()  # the imports below need it
     from connector.parts import make
     from server.asgi import build
+    from server.logs import set_up
     from server.settings import VALUES
 
-    logging.basicConfig(level=VALUES.log_level, format="%(asctime)s %(levelname)s %(name)s %(message)s")
-    # These print full addresses, which can hold customer emails and one-time codes.
-    for name in ("httpx", "httpcore", "mcp"):
-        logging.getLogger(name).setLevel(logging.WARNING)
+    set_up(VALUES.log_level)
     uvicorn.run(
         build(make(VALUES)),
         host=VALUES.host,

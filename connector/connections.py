@@ -219,7 +219,8 @@ class Connections:
             label = self._settings.google_calendar_name
         else:
             label = f"HubSpot account {int(answer.get('hub_id') or 0)}"
-        await in_db(self._save, owner.tenant_id, provider, secret, label)
+        async with self._locks[owner.tenant_id, provider]:  # a renewal of the earlier access must be over first
+            await in_db(self._save, owner.tenant_id, provider, secret, label)
 
     @staticmethod
     def _known_calendar(tenant: UUID) -> str | None:
@@ -259,7 +260,8 @@ class Connections:
 
     async def disconnect(self, owner: Owner, provider: str) -> None:
         """Forget the access first, then ask Google to cancel it too."""
-        secret = await in_db(self._forget, owner.tenant_id, provider)
+        async with self._locks[owner.tenant_id, provider]:
+            secret = await in_db(self._forget, owner.tenant_id, provider)
         if secret and provider == "google":
             try:
                 await self._http.read(

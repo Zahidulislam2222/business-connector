@@ -17,13 +17,13 @@ from django.contrib.auth.backends import ModelBackend
 from django.contrib.auth.hashers import check_password, make_password
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import connection, transaction
 from django.db.models import Case, F, Q, Value, When
 from django.utils import timezone
 
 from .crypto import Box, digest, new_token
 from .data import business, record
-from .models import Invite, Tenant, User
+from .models import ClaudeToken, Grant, Invite, Tenant, User
 from .settings import Settings
 
 CODE_SECONDS = 30
@@ -84,6 +84,7 @@ class Accounts:
         return str(self._box.open(bytes(sealed), f"totp:{user.pk}")["secret"])
 
     def _matches(self, user: User | None, password: str) -> bool:
+        connection.close()  # hashing is slow, and may wait for its turn: others can use the connection meanwhile
         with self._slots:
             # An unknown address costs the same time as a known one.
             self._nobody = self._nobody or make_password(new_token())
@@ -134,6 +135,7 @@ class Accounts:
         step = matching_step(invite.secret, code, time.time())
         if step is None:
             return "The 6-digit code is not right. Check the time on your phone and try the newest code."
+        connection.close()
         with self._slots:
             hashed = make_password(password)
         with business(invite.user.tenant_id):
@@ -145,6 +147,9 @@ class Accounts:
             User.objects.filter(pk=invite.user.pk).update(
                 password=hashed, totp_sealed=invite.sealed, totp_last_step=step, failed_logins=0, locked_until=None
             )
+            # This may be an owner who lost a device, so Claude's earlier access ends too.
+            ClaudeToken.objects.filter(grant__user=invite.user).delete()
+            Grant.objects.filter(user=invite.user, revoked_at=None).update(revoked_at=now)
             record(invite.user.tenant_id, "owner", "Set a new password and code", "done")
         return ""
 

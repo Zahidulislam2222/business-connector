@@ -13,7 +13,9 @@ DB="$(docker ps -q --filter "label=com.docker.compose.project=${BC_PROJECT:-$APP
 
 seal() { gpg --homedir "$WORK" --batch --yes --quiet --pinentry-mode loopback --passphrase-file "$WORD" "$@"; }
 docker exec "$DB" pg_dump -U postgres -Fc connector | seal --symmetric --cipher-algo AES256 -o "$WORK/$NAME"
-seal --decrypt "$WORK/$NAME" | docker exec -i "$DB" pg_restore --list | grep -q "TABLE DATA public connector_action "
+# "cat" takes the rest of the file, so the whole copy is decrypted and nothing stops half way.
+LIST="$(seal --decrypt "$WORK/$NAME" | docker exec -i "$DB" sh -c 'pg_restore --list && cat >/dev/null')"
+[[ "$LIST" == *"TABLE DATA public connector_action "* ]] || { echo "the copy is not complete"; exit 1; }
 install -m 640 "$WORK/$NAME" "$OUT/.$NAME"
 chgrp deploy "$OUT/.$NAME" 2>/dev/null || true
 mv "$OUT/.$NAME" "$OUT/$NAME"
