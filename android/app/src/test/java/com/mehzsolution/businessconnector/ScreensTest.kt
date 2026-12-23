@@ -7,10 +7,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -143,7 +145,10 @@ class ScreensTest {
                 LocalServices provides services, LocalApprover provides approver, LocalEntrance provides entrance,
             ) { AppTheme { AppScreens() } }
         }
-        rule.waitForIdle()
+        // The first screen waits for the database, which "idle" does not know about.
+        waitUntil("the first screen") {
+            rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)).fetchSemanticsNodes().isNotEmpty()
+        }
         return services
     }
 
@@ -374,7 +379,12 @@ class ScreensTest {
         val check = RestoreCheck("check", "mark", "doc", "No-0001", mark, "words that no owner has to read")
         val open = RestoreState(7, checksOpen = true, checks = listOf(check))
         server.instead["GET /restore"] = ArrayDeque(List(9) { json(200, wire.encodeToString(open)) })
-        server.instead["POST /restore/checks/check"] = ArrayDeque(listOf(json(200, wire.encodeToString(RestoreState(7)))))
+        val closed = wire.encodeToString(RestoreState(7))
+        server.instead["POST /restore/checks/check"] = ArrayDeque(listOf(json(200, closed)))
+        // From the answer on the server says "closed" to everybody, also to the sync that follows.
+        server.meanwhile["POST /restore/checks/check"] = {
+            server.instead["GET /restore"] = ArrayDeque(List(9) { json(200, closed) })
+        }
         show(true, own, ready.copy(id = "doc", kind = kind, state = there, number = "No-0001", pdfId = "pdf"))
         waitFor("The server was put back from a backup.")
         rule.onNodeWithText("Look at it").performClick()
