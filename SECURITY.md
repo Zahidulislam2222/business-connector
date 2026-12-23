@@ -30,11 +30,11 @@ Good-faith research inside these rules is welcome. Only the newest release is su
 | A stranger's app asks for access | only Claude's own return addresses may register, or a program on the owner's own computer, which the permission page warns about; PKCE is required |
 | Database copy is stolen | saved access and authenticator keys encrypted with AES-256-GCM, bound to their place; keys are not in the database |
 | Leaks through logs | the app writes no tokens, search words, internet addresses or invitation links; the web server keeps no access log and answers failed requests without logging them. Only an answer cut off halfway by a crash can leave its address and link in the web server's log |
-| Stolen token of an app (not released yet) | works only together with a key that cannot leave the device; each request is signed and counts once |
-| Somebody holds the unlocked phone (not released yet) | issuing, approving and changing payment details need the screen lock or Windows Hello again; the server checks that signature over the exact content |
-| A tricked or wrong AI draft (not released yet) | the AI fills a form without a price, has no tools and cannot issue or send; messages with a web address, a phone number or a foreign figure are thrown away |
-| Harmful uploads (not released yet) | only JPEG and M4A, checked by content and size; stored encrypted under random names and given only to the same business; photos that say where they were taken are refused |
-| An issued invoice is altered (not released yet) | the database refuses it, also from the app's own account |
+| Stolen token of an app | works only together with a key that cannot leave the device; each request is signed and counts once |
+| Somebody holds the unlocked phone | issuing, approving and changing payment details need the screen lock or Windows Hello again; the server checks that signature over the exact content |
+| A tricked or wrong AI draft | the AI fills a form without a price, has no tools and cannot issue or send; messages with a web address, a phone number or a foreign figure are thrown away |
+| Harmful uploads | only JPEG and M4A, checked by content and size; stored encrypted under random names and given only to the same business; photos that say where they were taken are refused |
+| An issued invoice is altered | the database refuses it, also from the app's own account |
 | Server break-in through the app | runs without root, read-only files, no extra rights, no route to the database from outside |
 | Bad dependency | exact versions with hashes, scanners on every push to `main` and every pull request |
 

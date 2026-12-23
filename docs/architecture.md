@@ -1,6 +1,6 @@
 # Architecture
 
-This page describes what runs today. The last part, [Job paperwork and own apps](#job-paperwork-and-own-apps), describes work that is built and tested on a PC but not released yet.
+This page describes what runs today. The last part, [Job paperwork and own apps](#job-paperwork-and-own-apps), describes the part for quotes, invoices and apps: its server side is live since 23 December 2026 for test accounts, the apps are not in a store yet.
 
 ```mermaid
 flowchart LR
@@ -76,7 +76,7 @@ One server and one app process. Request limits are counted in memory. Bookings l
 
 ## Job paperwork and own apps
 
-Built on 23 December 2026 and not released: the live site does not have it yet. It can still change when business owners have tried it. What comes next is in the [roadmap](roadmap.md). How the apps behave: [apps](apps.md). Every address: [`contract/openapi.json`](../contract/openapi.json).
+Built and put on the server on 23 December 2026, for test accounts only; the apps are not in a store yet. It can still change when business owners have tried it. What comes next is in the [roadmap](roadmap.md). How the apps behave: [apps](apps.md). Every address: [`contract/openapi.json`](../contract/openapi.json).
 
 The connector keeps its own records: customers, a price list, quotes, invoices and reminders. A business without a CRM can use it. On the phone the owner speaks a job note and takes photos. AI drafts the quote from the owner's own price list. The owner corrects it and approves it. Claude stays the place for open questions.
 

@@ -1,8 +1,10 @@
 # Changes
 
-Newest first. Each release is built from one commit; for earlier releases it is named here.
+Newest first. Each release is built from one commit; for earlier releases it is named here. 20261223-01 is commit 70c62bc.
 
-## Not released
+## 20261223-01
+
+The apps themselves are not in a store yet.
 
 | | Before | Now |
 |---|---|---|

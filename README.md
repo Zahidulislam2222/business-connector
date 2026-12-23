@@ -20,7 +20,7 @@ No tool can approve a request, move money or message a customer.
 
 ## Quotes and invoices, with apps for Android and Windows
 
-Built and tested on a PC, not released yet. Speak or type a job note; AI turns it into a quote draft with items from your own price list; you check it, issue it with your screen lock and share the PDF. Then it becomes an invoice. Works without signal up to the point of issuing.
+The server part is live since 23 December 2026, for test accounts. The apps are built and tested but not in a store yet. Speak or type a job note; AI turns it into a quote draft with items from your own price list; you check it, issue it with your screen lock and share the PDF. Then it becomes an invoice. Works without signal up to the point of issuing.
 
 - Prices, tax, totals and numbers come from fixed rules on the server. AI has no place to put a price, and it can neither issue nor send.
 - An issued document cannot be changed, not even by the app's own database account.
