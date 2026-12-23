@@ -1,6 +1,8 @@
 # Business Connector for Windows
 
-The office app: customers, price list, drafts, quotes, invoices, credit notes, reminders and requests. It works without a connection and sends the work when there is one. Independent build by Mehz Solution.
+The office app: customers, price list, drafts, quotes, invoices, credit notes, reminders and requests. It works without a connection and sends the work when there is one. Independent build by MehZ Solution. Built and tested, not in the Microsoft Store yet.
+
+![The list of quotes and invoices](../docs/img/windows.png)
 
 What the app must do is written in [docs/apps.md](../docs/apps.md), what the server answers in [contract/](../contract/README.md). An API change starts there.
 
@@ -37,7 +39,7 @@ The end-to-end tests use the real server on this PC. Start it in the folder abov
 
 How an edit travels: a page calls `Edits`, which writes the new record and an outbox entry in one transaction. The page shows the copy at once. `Engine` reads the server's changes, sends the outbox in order, and reads again. An entry that the server refused is parked and shown under "Needs you". Nothing is dropped silently.
 
-- **Colors** come only from `Themes/Tokens.xaml`, which `design/export.py` makes. Never edit it. `Themes/Controls.xaml` gives the standard controls these colors, `Themes/Styles.xaml` holds sizes and shapes.
+- **Colors** come only from `Themes/Tokens.xaml`, which `design/export.py` makes. Never edit it. `Themes/Controls.xaml` gives the standard controls these colors, `Themes/Styles.xaml` holds sizes and shapes. The look and its parts: [`DESIGN.md`](../DESIGN.md#android-and-windows-apps).
 - **Keys:** the request key is a Windows key that cannot be exported. Approvals are signed with Windows Hello. Without Windows Hello the owner approves on the web page.
 - **Data on the PC:** `%LocalAppData%\BusinessConnector` holds `copy.db`, opened PDFs, `session.bin` (encrypted for the Windows user) and `problems.log`. The log has only kinds of errors and places in the code. The copy itself is not encrypted by the app; use BitLocker or device encryption.
 - **`Testing/Hooks.cs`** lets a script look at the real window. It works only when `BC_TEST_FOLDER` is set, and the project file leaves it out of every build that is not Debug.

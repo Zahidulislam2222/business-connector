@@ -41,7 +41,26 @@ jobs:
           persist-credentials: false
       - run: pipx install uv
       - run: uv sync --frozen
-      - run: uv run pip-audit
+      # One exception, agreed by the owner on 23 December 2026: Pillow has no repaired version yet.
+      # The fault needs ImageMath and a TIFF. We open only JPEG. The next step turns red when the exception is no longer needed.
+      - run: uv run pip-audit --ignore-vuln CVE-2026-137940
+      - name: The exception still holds
+        run: |
+          if grep -rn "ImageMath" --include="*.py" api connector intake paperwork server; then
+            echo "The code uses the faulty part: remove the exception."; exit 1
+          fi
+          uv run pip-audit -f json > audit.json || true
+          python3 - <<'PY'
+          import json
+          found = [
+              fault
+              for package in json.load(open("audit.json"))["dependencies"]
+              for fault in package.get("vulns", [])
+              if "CVE-2026-137940" in [fault["id"], *fault["aliases"]]
+          ]
+          if not found or any(fault["fix_versions"] for fault in found):
+              raise SystemExit("Pillow is repaired or the fault is gone: update it and remove the exception.")
+          PY
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 40

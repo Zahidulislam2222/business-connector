@@ -1,8 +1,10 @@
 # Business Connector for Android
 
-Speak a job note on site, check the draft, issue the quote with the phone's unlock and share the PDF. An independent build in Kotlin and Jetpack Compose.
+Speak a job note on site, check the draft, issue the quote with the phone's unlock and share the PDF. An independent build in Kotlin and Jetpack Compose. Built and tested, not in Google Play yet.
 
-How the app must behave is written in [`docs/apps.md`](../docs/apps.md), every address in [`contract/openapi.json`](../contract/openapi.json), and the colors in [`design/tokens.json`](../design/tokens.json). A change of any of these starts there.
+![The list of documents, an issued invoice, and an example of an AI draft that still needs a price](../docs/img/android.png)
+
+How the app must behave is written in [`docs/apps.md`](../docs/apps.md), every address in [`contract/openapi.json`](../contract/openapi.json), the colors in [`design/tokens.json`](../design/tokens.json), and the look in [`DESIGN.md`](../DESIGN.md#android-and-windows-apps). A change of any of these starts there.
 
 ## Build and test
 

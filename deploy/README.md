@@ -81,7 +81,7 @@ Ask the owner to disconnect Google first, because that also ends the permission 
 
 ## Outside check
 
-`.github/workflows/uptime.yml` looks at the live site about twice an hour. GitHub can start it late, and stops it after 60 days without a change in the repository; then switch it on again under Actions.
+`.github/workflows/uptime.yml` is planned twice an hour, but GitHub starts it far less often: 7 times in the first 42 hours. So a stop can go unnoticed for hours; a pilot with customers needs a second checker outside GitHub. GitHub also stops it after 60 days without a change in the repository; then switch it on again under Actions.
 
 ## When something is wrong
 

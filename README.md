@@ -6,6 +6,14 @@ Ask Claude about your own customers, bookings and payments. It reads what you al
 
 [Architecture](docs/architecture.md) · [Apps](docs/apps.md) · [Tools](docs/tools.md) · [Security](SECURITY.md) · [Law and privacy](docs/legal.md) · [Scale and uptime](docs/scale-and-uptime.md) · [Roadmap](docs/roadmap.md) · [Testing](docs/testing.md) · [Changes](CHANGELOG.md)
 
+| Part | State on 23 December 2026 |
+|---|---|
+| Claude connection, approval pages, HubSpot, Google Calendar, Stripe test mode | live since 21 December, used from Claude with test accounts |
+| Customers, price list, quotes, invoices, AI drafts on the server | live since 23 December, one full job done with made-up data |
+| Android and Windows apps | built, tested and used with the live server (Android on an emulator, not yet on a real phone); not in a store yet |
+| Real customer data | not accepted yet; [what must be done first](docs/legal.md) |
+| iPhone app, more people in one business, larger scale | planned, see the [roadmap](docs/roadmap.md) |
+
 ## What it does
 
 | Ask Claude | It uses | Changes something? |
@@ -20,11 +28,17 @@ No tool can approve a request, move money or message a customer.
 
 ## Quotes and invoices, with apps for Android and Windows
 
-The server part is live since 23 December 2026, for test accounts. The apps are built and tested but not in a store yet. Speak or type a job note; AI turns it into a quote draft with items from your own price list; you check it, issue it with your screen lock and share the PDF. Then it becomes an invoice. Works without signal up to the point of issuing.
+The server part is live since 23 December 2026, for test accounts. The apps are built and tested but not in a store yet. Speak or type a job note; AI turns it into a quote draft with items from your own price list; you check it, issue it with your screen lock and share the PDF. Then it becomes an invoice. Without signal you can record notes and write quotes by hand; the AI draft and issuing need a connection.
 
 - Prices, tax, totals and numbers come from fixed rules on the server. AI has no place to put a price, and it can neither issue nor send.
 - An issued document cannot be changed, not even by the app's own database account.
-- Everything can be downloaded at any time, as CSV files and PDFs.
+- Your records can be downloaded at any time: tables as CSV files, PDFs, photos and voice notes.
+
+![The Windows app: a list of one quote and one invoice, each with a stub that shows its state](docs/img/windows.png)
+
+![The Android app: the list of documents, an issued invoice, and an example of how an AI draft looks that still needs a price](docs/img/android.png)
+
+The names, addresses and amounts in the pictures are made up.
 
 How it is built: [architecture](docs/architecture.md#job-paperwork-and-own-apps). How well the AI does: [scored test](evals/README.md).
 
@@ -57,7 +71,7 @@ How it is built: [architecture](docs/architecture.md#job-paperwork-and-own-apps)
 
 ## How it runs
 
-One Python process and one PostgreSQL database. `server/asgi.py` sends `/mcp` and the OAuth addresses to the official MCP library and everything else to Django 5.2 LTS. Both use the same code for tools and approvals.
+One Python process and one PostgreSQL database on a server in the EU. The apps and Claude use the same server; no app holds a secret or an AI key. `server/asgi.py` sends `/mcp` and the OAuth addresses to the official MCP library and everything else to Django 5.2 LTS. Both use the same code for tools and approvals.
 
 ## Run it on your computer
 
@@ -73,6 +87,7 @@ Then `uv run pytest`. All checks: [testing](docs/testing.md). Rules for changes:
 
 ## Limits
 
+- Test accounts only. No customer uses it yet, and no outside security test has been done.
 - One app process. Request limits are kept in memory and reset on restart.
 - Bookings live in one calendar that the app makes. Other calendars are not visible, so a clash with them is not seen.
 - Lists have limits, see [tools](docs/tools.md).

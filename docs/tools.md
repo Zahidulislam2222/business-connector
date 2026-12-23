@@ -19,7 +19,7 @@ Address: `https://connect.mehzsolution.com/mcp` (Streamable HTTP, OAuth 2.0 with
 | `list_invoices` | invoices and their state | unpaid only, or all | 50, newest first |
 | `get_document` | one quote, invoice or credit note with its lines | document id | - |
 | `list_follow_ups` | quotes without an answer and invoices past their date | - | - |
-| `request_quote_draft` | **asks** to make a quote draft | customer, price-list items or named lines with amounts, title | no price can be given; the draft is never issued by Claude |
+| `request_quote_draft` | **asks** to make a quote draft | customer, price-list items or named lines with quantities, title | no price can be given; the draft is never issued by Claude |
 
 - A business chooses in the app where its customers live: in HubSpot, or in its own list here. `find_customers`, `get_customer`, bookings and new customers follow that choice.
 - A `request_...` tool changes nothing. It returns a link for the owner.

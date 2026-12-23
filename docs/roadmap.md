@@ -1,14 +1,14 @@
 # Roadmap
 
-Everything on this page is planned work. What exists today is in the [change list](../CHANGELOG.md). Order matters more than dates; no date is promised.
+Steps 3 to 7 are built but not finished, as explained below. Everything else on this page is planned. What exists today is in the [change list](../CHANGELOG.md). Order matters more than dates; no date is promised.
 
 The plan changed on 22 December 2026. The connector gets its own records and its own apps, so that a business without a CRM can use it: customers, a price list, quotes, invoices and reminders, with an Android app and a Windows app. How it works: [architecture](architecture.md#job-paperwork-and-own-apps).
 
-On 23 December 2026 the owner chose to build steps 3 to 7 at once, before the talks of step 2. So they are built and tested on a PC, but none of them counts as done: the talks can still change them, and the last column still has to be met.
+On 23 December 2026 the owner chose to build steps 3 to 7 at once, before the talks of step 2. So they are built and tested, and the server part is live for test accounts. None of them counts as done: the talks can still change them, and the last column still has to be met.
 
 | Step | What | Why | Done when |
 |---|---|---|---|
-| 1 | Ready for a first customer: processor agreement, legal review, backups copied off the server, Google's app review. New: the companies that process voice, text and, if a trial shows that they help, photos for the AI drafts are named, and the privacy and terms pages cover the new records | real customer data needs it | each row in [law and privacy](legal.md) that names a duty before real customer data has proof |
+| 1 | Ready for a first customer: processor agreement, legal review, backups copied off the server, Google's app review. A second outside check that really looks every few minutes. The privacy and terms pages already name the new records and the companies that process voice and text for the AI drafts; a lawyer still has to review both pages | real customer data needs it | each row in [law and privacy](legal.md) that names a duty before real customer data has proof |
 | 2 | Design with business owners: talks with owners of small service businesses, then a clickable design of the main flow tried by five of them | build what owners need, the way they work: one hand, no signal, in a hurry | the pass mark written before the talks is met, and every main screen has all its states |
 | 3 | Own records on the server: customers, price list, quotes, invoices, credit notes, reminders and export, behind one written contract for the apps | a business without a CRM can use the product, and several apps cannot disagree about an invoice | every rule has a test that fails when the rule is removed; two invoices issued at the same moment get two numbers |
 | 4 | AI drafts: a spoken job note becomes a draft quote, with prices only from the owner's own price list. Photos are used for the draft only if a trial shows that they help | the paperwork gets done on site, not at night | a fixed test set is passed with pass marks written before the test; hostile words in a note change nothing but a draft |

@@ -53,7 +53,7 @@ stateDiagram-v2
 ## Keeping businesses apart
 
 1. Every tool and page takes the business from the signed-in owner or the token, never from the question.
-2. PostgreSQL row security guards the four tables with business data: connections, booking calendar, requests and activity. A transaction sees only the rows of one business. It is forced, so it also holds for the table owner.
+2. PostgreSQL row security guards the tables with business data: connections, booking calendar, requests, activity, and the records of the [own paperwork](#job-paperwork-and-own-apps). A transaction sees only the rows of one business. It is forced, so it also holds for the table owner.
 3. The app's database account cannot change or remove lines in the activity list, and does not own the tables.
 4. Saved access is encrypted (AES-256-GCM) and tied to one business and one tool; a copied row cannot be opened anywhere else.
 

@@ -2,6 +2,21 @@
 
 Newest first. Each release is built from one commit; for earlier releases it is named here. 20261223-01 is commit 70c62bc.
 
+## Look of the apps, 23 December 2026
+
+Android and Windows only. What the apps do and the server are unchanged.
+
+| | Before | Now |
+|---|---|---|
+| Lists of documents, and notes on the phone | plain outlined boxes | slips with a colored stub for the state |
+| Draft on Windows | a stack of fields for each line | one paper with the lines as a table and the total |
+| Finding documents on Windows | a list box | tabs: open, drafts, unpaid, all |
+| First screen | text and a button | an example of a quote beside the sign-in |
+| Narrow windows and dark mode | plain | the same new look |
+| Opening a draft on Windows | the first button had the focus, so a stray Enter pressed it | the page itself has the focus |
+
+Public documents, the same day: what is live is now said the same way on every page, the speed of the paperwork part is published, and the plan for growth covers files and AI.
+
 ## 20261223-01
 
 The apps themselves are not in a store yet.
@@ -13,18 +28,18 @@ The apps themselves are not in a store yet.
 | Job notes | none | spoken or typed, with photos; AI makes a draft |
 | Apps | none | Android and Windows |
 | Claude | 10 tools | 16: prices, quotes, invoices, follow-ups, and asking for a quote draft |
-| Taking your data out | on request | a download with everything, at any time |
+| Taking your data out | on request | a download with all business records, at any time |
 | Deleting a business | the operator runs a command | the owner asks on a page; done after 7 days |
 | A lost phone | a new link by email | recovery codes and a second contact |
 
-## 20261221-04
+## 20261221-04 (233bd5c), live 21 December 2026
 
 | | Before | After |
 |---|---|---|
 | Terms | none | [terms page](https://connect.mehzsolution.com/terms) in plain words |
 | Privacy page | what is kept | what is kept, why, how long, who receives it, and your rights |
 | Deleting a business | by hand in the database | one command that first counts and then removes everything |
-| Outside check of the live site | none | about twice an hour, with an email when it fails |
+| Outside check of the live site | none | planned twice an hour; GitHub really runs it about every six hours |
 | Server log | no size limit set | limited to 50 MB each for app and database |
 | Failed requests while the app restarts | the web server could log their full address | answered with a short message, not logged |
 | Internet addresses for the request limits | kept in memory until restart | forgotten after about a minute |

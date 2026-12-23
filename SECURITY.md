@@ -36,7 +36,7 @@ Good-faith research inside these rules is welcome. Only the newest release is su
 | Harmful uploads | only JPEG and M4A, checked by content and size; stored encrypted under random names and given only to the same business; photos that say where they were taken are refused |
 | An issued invoice is altered | the database refuses it, also from the app's own account |
 | Server break-in through the app | runs without root, read-only files, no extra rights, no route to the database from outside |
-| Bad dependency | exact versions with hashes, scanners on every push to `main` and every pull request |
+| Bad dependency | exact versions with hashes, scanners on every push to `main` and every pull request. One published fault without a repaired version is skipped for now, with the [reason](docs/testing.md#also-checked) |
 
 ## Keys
 

@@ -1,6 +1,6 @@
 # Law and privacy
 
-Written for clients and developers. Checked on 21 December 2026 against the sources below. It describes engineering and responsibilities. It is not legal advice, and no certification or legal approval is claimed.
+Written for clients and developers. Checked on 21 and 22 December 2026 against the sources below; what the service does was updated on 23 December 2026. It describes engineering and responsibilities. It is not legal advice, and no certification or legal approval is claimed.
 
 The live service is a free pilot, by invitation, for test accounts and test data. That keeps personal data of customers out of it. The table says what is in place now and what must be done before real customer data is used.
 
@@ -13,7 +13,7 @@ When a business connects its own tools, the business normally decides why custom
 | Rule | When it matters | In place now | Before real customer data |
 |---|---|---|---|
 | EU GDPR ([text](https://eur-lex.europa.eu/eli/reg/2016/679/oj)) | people in the EU, or a business there | data kept to the minimum; encryption; list of all lookups; [privacy page](https://connect.mehzsolution.com/privacy); full removal command; EU server | written processor agreement; list of sub-processors; transfer terms for access from outside the EU; risk assessment; request procedure practised once |
-| EU AI Act, Article 50 ([text](https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50)) | people talk to an AI system | the help and [terms](https://connect.mehzsolution.com/terms) say that Claude is an AI and can be wrong; the owner decides every change | check the role again if an own AI chat is ever added |
+| EU AI Act, Article 50 ([text](https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50)) | people talk to an AI system | the help and [terms](https://connect.mehzsolution.com/terms) say that Claude is an AI and can be wrong; the owner decides every change; drafts made by our own AI part are marked, see [below](#own-records-ai-drafts-and-apps) | check the role again if an own AI chat is ever added |
 | California CCPA ([thresholds](https://privacy.ca.gov/laws-and-regulations/monetary-thresholds-in-the-ccpa/), [guide](https://oag.ca.gov/privacy/ccpa)) | a customer above the limits, such as USD 26,625,000 yearly revenue (USD 28,488,750 from 1 January 2027) or data of 100,000 residents or households | nothing is sold or shared for advertising | service-provider terms in the contract |
 | EU Cyber Resilience Act ([page](https://digital-strategy.ec.europa.eu/en/policies/cyber-resilience-act)) | products with digital elements sold in the EU; reporting since 11 September 2026, main duties from 11 December 2027 | private reporting, supported release, dependency checks | decide with a lawyer whether this hosted service is covered |
 | Bangladesh Personal Data Protection Act 2026 ([register](https://bdlaws.minlaw.gov.bd/act-1692/act-chapter-print-2693.html)) | MehZ Solution works from Bangladesh | same protections | check the duties and rules then in force |
@@ -26,9 +26,9 @@ Health, children's and government data are outside the scope of this service.
 
 | A person asks to | What happens |
 |---|---|
-| see or receive their data | the owner sees requests and activity in the app; a full copy is prepared on request, within one month |
-| correct it | the owner corrects customers and bookings in their own tools |
-| delete it | [`remove-business.sh`](../deploy/remove-business.sh) removes the business, its access, requests and activity; backups lose it within 14 days |
+| see or receive their data | the owner sees requests and activity on the pages and can download the business records under Account at any time: tables as CSV files, PDFs, photos and voice notes. What the download does not hold, such as message texts, request details and devices, is sent on request within one month |
+| correct it | the owner corrects customers and bookings in their own tools, and own records in the apps; an issued document is corrected by a credit note or a new quote |
+| delete it | the owner asks for it on the page `/account/remove`; access ends at once, everything is removed 7 days later unless the owner cancels, and backups lose it within 14 days after that. The operator can also run [`remove-business.sh`](../deploy/remove-business.sh) |
 | stop the use | disconnecting a tool deletes its saved access at once |
 
 After a backup is restored, removals made since that backup are repeated before owners return.
@@ -46,9 +46,9 @@ The pages are built and tested against WCAG 2.2 AA with automatic checks and by 
 
 ## Own records, AI drafts and apps
 
-Built and not in use: not on the live site yet. Read on 22 December 2026 to see what [this part](architecture.md#job-paperwork-and-own-apps) must allow for. The first country is not chosen yet; the rules were read for the United Kingdom, the EU and the United States. The limits from the top of this page apply here too: this is engineering, not legal advice.
+Live on the server since 23 December 2026, for test accounts and made-up data only; the apps are in no store. The rules were read on 22 December 2026 to see what [this part](architecture.md#job-paperwork-and-own-apps) must allow for. The first country is not chosen yet; they were read for the United Kingdom, the EU and the United States. The limits from the top of this page apply here too: this is engineering, not legal advice.
 
-What changes: today the service only passes data from the owner's own tools. The new part stores customers, quotes and invoices itself, receives voice notes and photos, has the voice turned into text by Mistral AI through OpenRouter and sends the text to Anthropic, whose model drafts the quote. Photos go to no AI company. That adds duties.
+What changed: the first part of the service only passes data from the owner's own tools. This part stores customers, quotes and invoices itself, receives voice notes and photos, has the voice turned into text by Mistral AI through OpenRouter and sends the text to Anthropic, whose model drafts the quote. Photos go to no AI company. That adds duties.
 
 | Point | What the rule asks | Answer | Before real customer data |
 |---|---|---|---|
