@@ -27,6 +27,8 @@ internal data class StateColors(
     val goodSoft: Color,
     val badSoft: Color,
     val waitSoft: Color,
+    val plain: Color,
+    val plainSoft: Color,
 )
 
 /** The band with the title, the one yellow button, and the quiet grounds. */
@@ -42,8 +44,8 @@ internal data class LiveryColors(
     val plainSoft: Color,
 )
 
-private val lightStates = with(LightTokens) { StateColors(good, bad, wait, goodSoft, badSoft, waitSoft) }
-private val darkStates = with(DarkTokens) { StateColors(good, bad, wait, goodSoft, badSoft, waitSoft) }
+private val lightStates = with(LightTokens) { StateColors(good, bad, wait, goodSoft, badSoft, waitSoft, softInk, plainSoft) }
+private val darkStates = with(DarkTokens) { StateColors(good, bad, wait, goodSoft, badSoft, waitSoft, softInk, plainSoft) }
 private val lightLivery = with(LightTokens) {
     LiveryColors(mast, onMast, onMastSoft, mastLight, signal, signalDark, onSignal, brandSoft, plainSoft)
 }

@@ -472,7 +472,7 @@
     <string name="contact_set">Second contact is set</string>
     <string name="contact_missing">No second contact yet</string>
     <string name="export">Take everything out</string>
-    <string name="export_text">A ZIP file with tables and PDFs</string>
+    <string name="export_text">A ZIP file with tables, PDFs, photos and voice notes</string>
     <string name="export_working">The file is being made.</string>
     <string name="export_done">The file is saved.</string>
     <string name="account_page">Account page</string>

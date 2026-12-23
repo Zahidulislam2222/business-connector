@@ -374,11 +374,12 @@ fun Soft(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-enum class Tone { GOOD, WAIT, BAD }
+typealias Tone = com.mehzsolution.businessconnector.rules.Tone
 
 @Composable
 fun toneColor(tone: Tone): Color = with(LocalStateColors.current) {
     when (tone) {
+        Tone.PLAIN -> plain
         Tone.GOOD -> good
         Tone.WAIT -> wait
         Tone.BAD -> bad
@@ -388,6 +389,7 @@ fun toneColor(tone: Tone): Color = with(LocalStateColors.current) {
 @Composable
 fun softColor(tone: Tone): Color = with(LocalStateColors.current) {
     when (tone) {
+        Tone.PLAIN -> plainSoft
         Tone.GOOD -> goodSoft
         Tone.WAIT -> waitSoft
         Tone.BAD -> badSoft
@@ -398,6 +400,7 @@ fun softColor(tone: Tone): Color = with(LocalStateColors.current) {
 @Composable
 private fun ToneIcon(tone: Tone, modifier: Modifier = Modifier) {
     val icon = when (tone) {
+        Tone.PLAIN -> return // nothing to do and nothing to celebrate
         Tone.GOOD -> Icons.Filled.CheckCircle
         Tone.WAIT -> Icons.Filled.Info
         Tone.BAD -> Icons.Filled.Warning

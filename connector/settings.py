@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     # Deployment
     product_name: str = "Business Connector"
     maker_name: str = "MehZ Solution"
-    terms_date: str = "23 December 2026"  # of the privacy and terms pages; change it with their text
+    terms_date: str = "24 December 2026"  # of the privacy and terms pages; change it with their text
     code_url: str = "https://github.com/Zahidulislam2222/business-connector"
     public_url: str = "http://localhost:8400"
     host: str = "127.0.0.1"

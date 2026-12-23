@@ -26,7 +26,7 @@ Health, children's and government data are outside the scope of this service.
 
 | A person asks to | What happens |
 |---|---|
-| see or receive their data | the owner sees requests and activity on the pages and can download the business records under Account at any time: tables as CSV files, PDFs, photos and voice notes. What the download does not hold, such as message texts, request details and devices, is sent on request within one month |
+| see or receive their data | the owner sees requests and activity on the pages and can download everything under Account at any time: records, messages, Claude's requests, activity, devices and connections as CSV files, with PDFs, photos and voice notes. Passwords, keys, codes, the second contact and records that were removed are left out; details of a removed customer can still stand in issued documents, in Claude's requests and in checks after a restore. A test holds the download against every stored column |
 | correct it | the owner corrects customers and bookings in their own tools, and own records in the apps; an issued document is corrected by a credit note or a new quote |
 | delete it | the owner asks for it on the page `/account/remove`; access ends at once, everything is removed 7 days later unless the owner cancels, and backups lose it within 14 days after that. The operator can also run [`remove-business.sh`](../deploy/remove-business.sh) |
 | stop the use | disconnecting a tool deletes its saved access at once |

@@ -29,6 +29,6 @@
   <button>Save</button></form></section>
 <section aria-labelledby="yours"><h2 id="yours">Your records</h2>
 <p><a href="{% url 'details' %}">Business details</a></p>
-<form class="card" method="post" action="/account/export">{% csrf_token %}<h3>Take everything out</h3><p>One ZIP with all your records as tables, and every PDF.</p><button class="quiet">Download</button></form>
+<form class="card" method="post" action="/account/export">{% csrf_token %}<h3>Take everything out</h3><p>One ZIP with everything kept about your business: records, messages, Claude's requests, activity and devices as tables, and every PDF, photo and voice note. Passwords, keys, codes, your second contact and records you removed are left out.</p><button class="quiet">Download</button></form>
 <p><a href="{% url 'remove_all' %}">Remove this business and everything kept about it</a></p></section>
 {% endblock %}

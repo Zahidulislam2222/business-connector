@@ -1,6 +1,6 @@
 # Testing
 
-293 automated tests run against a real PostgreSQL 18. HubSpot, Google and Stripe are replaced by stand-ins that can be slow, be down, lose answers or send rubbish on purpose, because the real services cannot be asked to fail.
+298 automated tests run against a real PostgreSQL 18. HubSpot, Google and Stripe are replaced by stand-ins that can be slow, be down, lose answers or send rubbish on purpose, because the real services cannot be asked to fail.
 
 | Area | Examples |
 |---|---|
@@ -23,8 +23,8 @@ A safety test counts only after it has been seen to fail: 20 rules of the live v
 
 | App | Automated tests | Looked at |
 |---|---|---|
-| Android | 146: 44 for the rules, 102 for data, sync, sign-in, screens and accessibility checks | light, dark, text at 200%, wide window; an emulator with Android 16, also without signal, with the app killed and after a power cut |
-| Windows | 237 for rules, data and sync, among them 11 against a running server | light, dark, 376 pixels wide, enlarged text |
+| Android | 147: 45 for the rules, 102 for data, sync, sign-in, screens and accessibility checks | light, dark, text at 200%, wide window; an emulator with Android 16, also without signal, with the app killed and after a power cut |
+| Windows | 238 for rules, data and sync, among them 11 against a running server | light, dark, 376 pixels wide, enlarged text |
 
 Both apps did one full job against the live server on 23 December 2026, with made-up data: a typed note became an AI draft, the owner issued the quote and then the invoice with the device lock, and the PC and the phone emulator showed the same documents. After the new look of the same evening, the 11 tests against a running server were not repeated, because nothing in that part had changed.
 

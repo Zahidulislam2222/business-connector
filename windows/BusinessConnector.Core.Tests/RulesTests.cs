@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using BusinessConnector.Core.Screens;
 using BusinessConnector.Core.Tests.Help;
 
 namespace BusinessConnector.Core.Tests;
@@ -53,6 +54,20 @@ public sealed class RulesTests
             CollectionAssert.AreEquivalent(Json.Read<List<string>>(one.GetProperty("can")), Can.Do(kind, state).ToList(), $"{kind} {state}");
         }
         Assert.IsEmpty(Can.Do("quote", "something new"));
+    }
+
+    [TestMethod]
+    public void EveryStateHasTheSameColor()
+    {
+        var names = new Dictionary<Tone, string> { [Tone.Good] = "good", [Tone.Wait] = "waiting", [Tone.Plain] = "plain", [Tone.Bad] = "bad" };
+        foreach (var one in Cases("tones").EnumerateArray())
+        {
+            var document = Samples.Quote() with
+            {
+                Kind = one.GetProperty("kind").GetString()!, State = one.GetProperty("state").GetString()!, Expired = one.GetProperty("expired").GetBoolean(),
+            };
+            Assert.AreEqual(one.GetProperty("tone").GetString(), names[DocumentsScreen.ToneOf(document)], $"{document.Kind} {document.State} {document.Expired}");
+        }
     }
 
     [TestMethod]

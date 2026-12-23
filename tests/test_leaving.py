@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import functools
 import io
+import json
 import zipfile
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -16,13 +17,14 @@ import psycopg
 import pytest
 from apps import ORIGIN, App, photo, voice
 from checks import WRONG, check
-from conftest import Business, in_thread, soon
+from conftest import PASSWORD, Business, in_thread, soon
 from django.core.management import CommandError, call_command
 from django.db import connections
 from test_apps import shop_prove
 from test_rules import tenant
 
-from paperwork.leaving import RemovalLog
+from paperwork import export
+from paperwork.leaving import RemovalLog, everything_of
 
 
 @pytest.fixture
@@ -71,6 +73,183 @@ async def test_everything_can_be_taken_out(phone: App) -> None:
             check(b"a note" in made.read("notes.csv") and issued["number"].encode() in made.read("activity.csv"))
     check((await phone.send("GET", "/export")).status_code == 200)
     check((await phone.send("GET", "/export")).status_code == 429)
+
+
+def tables_of(content: bytes) -> dict[str, list[dict[str, str]]]:
+    with zipfile.ZipFile(io.BytesIO(content)) as made:
+        return {
+            name: list(csv.DictReader(io.StringIO(made.read(name).decode("utf-8-sig"))))
+            for name in made.namelist()
+            if name.endswith(".csv")
+        }
+
+
+async def test_the_download_holds_what_the_privacy_page_names(phone: App, make_business: Any) -> None:
+    shop, other = phone.shop, await (await App(await make_business(connected=False)).sign_in()).ready()
+    issued = await phone.issue(await phone.draft(notes="Ring the bell", about="New tap"))
+    waiting = await phone.draft(about="Later job")
+    await phone.do("POST", f"/documents/{issued['id']}/message", {"id": str(uuid4()), "purpose": "send_quote"})
+    await other.issue(await other.draft(about="Of somebody else"))
+    _, asked = await shop.ask(
+        "request_new_customer", first_name="Nadia", email="nadia@example.test", phone="0123 456"
+    )
+    await shop.decide(asked, "refuse")
+    await shop.ask("find_customers", words="Leaking roof")
+    await shop_prove(shop, "/account/contact", contact="0113 496 0123")
+    await shop_prove(shop, "/account/codes")
+    content = (await phone.send("GET", "/export")).content
+    found = tables_of(content)
+    documents = {row["about"]: row for row in found["documents.csv"]}
+    check(
+        set(documents) == {"New tap", "Later job"} and documents["New tap"]["notes"] == "Ring the bell", documents
+    )
+    check(documents["Later job"]["customer"] == "Anna Cole" and not documents["Later job"]["number"], documents)
+    check(documents["Later job"]["id"] == waiting["id"])
+    check([(m["number"], m["purpose"]) for m in found["messages.csv"]] == [("Q-0001", "send_quote")], found)
+    check("Q-0001" in found["messages.csv"][0]["text"], found["messages.csv"])
+    (request,) = found["requests.csv"]
+    check("nadia@example.test" in request["details"] and "0123 456" in request["details"], request)
+    check(request["state"] == "Refused by the owner" and request["decided"] and request["asked by"], request)
+    check(any("Leaking roof" in row["details"] for row in found["activity.csv"]), found["activity.csv"])
+    account = {row["what"]: row["value"] for row in found["account.csv"]}
+    check(account["email"] == shop.email and account["second contact since"] and account["last sign-in"], account)
+    check(int(account["recovery codes left"]) > 0, account)
+    check(account["booking calendar"], account)
+    check(found["lines.csv"][0]["position"] == "1", found["lines.csv"])
+    check([row["app"] for row in found["devices.csv"]] == ["android"], found["devices.csv"])
+    check(
+        {row["tool"] for row in found["connections.csv"]} == {"hubspot", "google", "stripe"},
+        found["connections.csv"],
+    )
+    check(len(found["claude.csv"]) == 1 and found["claude.csv"][0]["may"], found["claude.csv"])
+    business = {row["what"]: row["value"] for row in found["business.csv"]}
+    check(business["quote valid days"] == "30" and business["written"], business)
+    check({"kind": "quote", "prefix": "Q-", "next": "2"} in found["numbers.csv"], found["numbers.csv"])
+    # Nothing of another business, and nothing that would open the account.
+    whole = json.dumps(found) + zipfile.ZipFile(io.BytesIO(content)).read("README.txt").decode()
+    secrets = [
+        other.shop.email,
+        "Of somebody else",
+        "496 0123",
+        PASSWORD,
+        "argon2",
+        shop.token,
+        shop.refresh,
+        shop.secret,
+    ]
+    secrets += [phone.access, phone.refresh, phone.thumbprint()]
+    check(not [word for word in secrets if word in whole])
+
+
+OPENS_THE_ACCOUNT = "would let a finder of the file in"
+INSIDE = "how the service works inside; the README names what is personal"
+REMOVED = "removed records are left out, so it is always empty"
+OWNER = "there is one owner, and the file is theirs"
+SYNCED = {"version": INSIDE, "change": INSIDE, "removed_at": REMOVED}
+LEFT_OUT: dict[str, dict[str, str]] = {
+    "Tenant": {"id": INSIDE},
+    "User": {"password": OPENS_THE_ACCOUNT, "totp_sealed": OPENS_THE_ACCOUNT, "id": OWNER}
+    | dict.fromkeys(("totp_last_step", "failed_logins", "locked_until", "session_epoch"), INSIDE),
+    "Grant": {"id": INSIDE, "client_id": INSIDE, "user_id": OWNER},
+    "Connection": {"id": INSIDE, "sealed": OPENS_THE_ACCOUNT},
+    "BookingCalendar": {},
+    "Action": {"payload_hash": INSIDE, "decided_by_id": OWNER, "requested_by_id": "its name is there"},
+    "Activity": {"id": INSIDE},
+    "Device": {"key_thumbprint": OPENS_THE_ACCOUNT, "approval_key": OPENS_THE_ACCOUNT, "user_id": OWNER},
+    "Profile": SYNCED | {"id": INSIDE, "details_changed": INSIDE},
+    "Customer": SYNCED,
+    "TaxRate": SYNCED,
+    "PriceItem": SYNCED,
+    "Document": SYNCED
+    | dict.fromkeys(("lost_quote_id", "sequence", "fingerprint", "paper_version"), INSIDE)
+    | {"issued_by_id": OWNER},
+    "DocumentLine": {"id": INSIDE, "item_id": INSIDE, "tax_rate_id": "its name and percent are there"},
+    "NumberCounter": {"id": INSIDE, "confirmed": INSIDE},
+    "Message": SYNCED,
+    "File": {"stored_as": INSIDE, "key_sealed": OPENS_THE_ACCOUNT},
+    "Capture": SYNCED,
+    "RestoreCheck": {},
+    "AiUse": {"id": INSIDE, "microdollars": "what it cost the service; the README names it"},
+}
+WHOLE_TABLES_LEFT_OUT = {
+    **dict.fromkeys(
+        ("ClaudeToken", "ClaudeCode", "ClaudeClient", "Invite", "AppToken", "AppCode"), OPENS_THE_ACCOUNT
+    ),
+    "AppRequest": OPENS_THE_ACCOUNT,
+    "RecoveryCode": "how many are left is in account.csv",
+    "SecondContact": "since when is in account.csv; what it is would help a finder of the file",
+    "CommandKey": "answers kept for a repeated request; the README names them",
+    **dict.fromkeys(("PurgedId", "SyncState", "Job"), INSIDE),
+    "RemovalRequest": "asking and cancelling are in the activity list",
+}
+
+
+async def test_every_stored_column_is_in_the_download_or_left_out_on_purpose(phone: App) -> None:
+    """A new column that nobody thought of is found here. See the list of what is kept on the privacy page."""
+    models = {rows.model.__name__: rows.model for rows in await in_thread(everything_of, uuid4())}
+    known = set(LEFT_OUT) | set(WHOLE_TABLES_LEFT_OUT)
+    check(set(models) == known, set(models) ^ known)
+    check({model.__name__ for model in export.SHEETS} == set(LEFT_OUT), "a sheet that nobody lists")
+    wrong = {}
+    for model, columns in export.SHEETS.items():
+        stored = {field.attname for field in model._meta.concrete_fields} - {"tenant_id"}
+        shown = {source.removeprefix("get_").removesuffix("_display") for source in columns.values()}
+        left_out = set(LEFT_OUT[model.__name__])
+        if stored != shown | left_out or shown & left_out:
+            wrong[model.__name__] = (stored ^ (shown | left_out)) | (shown & left_out)
+    check(not wrong, wrong)
+    # And every sheet is really written, each into its own file.
+    heads = {}
+    with zipfile.ZipFile(io.BytesIO((await phone.send("GET", "/export")).content)) as made:
+        for name in [name for name in made.namelist() if name.endswith(".csv")]:
+            rows = list(csv.reader(io.StringIO(made.read(name).decode("utf-8-sig"))))
+            heads[name] = {row[0] for row in rows} if rows[0] == ["what", "value"] else set(rows[0])
+    upright = {"Tenant": "account.csv", "User": "account.csv", "Profile": "business.csv"}
+    for model, columns in export.SHEETS.items():
+        if model.__name__ == "BookingCalendar":
+            continue  # only there when a calendar is chosen; the test above looks at it
+        fits = {name for name, words in heads.items() if set(columns) <= words}
+        check(len(fits) == 1, model, fits)
+        check(upright.get(model.__name__) in (None, *fits), model, fits)
+
+
+async def test_the_download_says_what_is_missing(phone: App) -> None:
+    """A PDF that is not made yet, and that words of removed records can still stand somewhere else."""
+    issued = await phone.issue(await phone.draft(about="No PDF yet"))
+    await phone.shop.parts.jobs.idle()
+    await in_thread(forget_the_pdf, phone.shop, issued["id"])
+    removed = await phone.draft(about="Thrown away")
+    await phone.do("POST", f"/documents/{removed['id']}/remove")
+    content = (await phone.send("GET", "/export")).content
+    with zipfile.ZipFile(io.BytesIO(content)) as made:
+        check(f"pdf/{issued['number']}.missing.txt" in made.namelist(), made.namelist())
+        readme = " ".join(made.read("README.txt").decode().split())
+    check("Their words can still stand in documents you issued" in readme, readme)
+    check([row["about"] for row in tables_of(content)["documents.csv"]] == ["No PDF yet"])
+
+
+async def test_a_lost_file_leaves_no_empty_one_in_the_download(phone: App) -> None:
+    await phone.upload(photo(), "image/jpeg", picture := str(uuid4()))
+    note = {"text": "a note", "recorded_at": datetime.now(UTC).isoformat(), "photo_ids": [picture]}
+    await phone.do("PUT", f"/captures/{uuid4()}", note)
+    folder = phone.shop.settings.files_dir
+    lost = [path for path in folder.rglob("*") if path.is_file()]
+    check(lost)
+    for path in lost:
+        path.unlink()
+    with zipfile.ZipFile(io.BytesIO((await phone.send("GET", "/export")).content)) as made:
+        names = [name for name in made.namelist() if "/" in name]
+    check(names == [f"photos/{picture}.jpg.missing.txt"], names)
+
+
+def forget_the_pdf(shop: Business, document_id: str) -> None:
+    from connector.data import business
+    from connector.models import User
+    from paperwork.models import Document
+
+    tenant = User.objects.get(email=shop.email).tenant_id
+    with business(tenant):
+        Document.objects.filter(pk=document_id).update(pdf_id=None)
 
 
 # Removing the business

@@ -5,6 +5,7 @@
   - `totals.json`: sums and tax. The expected results were worked out with exact fractions, apart from the server's code.
   - `money.json`: how an amount is written.
   - `states.json`: what the owner can do with a document in each state.
+  - `tones.json`: the color of each state, in the apps and on the web page.
   - `approval.json`: the exact text that the approval key of a device signs.
 
 Changes start here. Inside v1 fields and codes are only added, never removed or given another meaning, because an installed app may be months old.

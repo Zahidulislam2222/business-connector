@@ -1,0 +1,83 @@
+{
+ "about": "The color of a document's state, the same in both apps and on the web page. good: green, it went as hoped. waiting: amber, somebody still has to do something. plain: grey, it is over and nothing is open; also a state that this version does not know. The words say the state too; color is never the only sign.",
+ "cases": [
+  {
+   "kind": "quote",
+   "state": "draft",
+   "expired": false,
+   "tone": "waiting"
+  },
+  {
+   "kind": "invoice",
+   "state": "draft",
+   "expired": false,
+   "tone": "waiting"
+  },
+  {
+   "kind": "credit_note",
+   "state": "draft",
+   "expired": false,
+   "tone": "waiting"
+  },
+  {
+   "kind": "quote",
+   "state": "issued",
+   "expired": false,
+   "tone": "waiting"
+  },
+  {
+   "kind": "quote",
+   "state": "issued",
+   "expired": true,
+   "tone": "waiting"
+  },
+  {
+   "kind": "quote",
+   "state": "accepted",
+   "expired": false,
+   "tone": "good"
+  },
+  {
+   "kind": "quote",
+   "state": "declined",
+   "expired": false,
+   "tone": "plain"
+  },
+  {
+   "kind": "quote",
+   "state": "invoiced",
+   "expired": false,
+   "tone": "good"
+  },
+  {
+   "kind": "invoice",
+   "state": "issued",
+   "expired": false,
+   "tone": "waiting"
+  },
+  {
+   "kind": "invoice",
+   "state": "paid",
+   "expired": false,
+   "tone": "good"
+  },
+  {
+   "kind": "invoice",
+   "state": "credited",
+   "expired": false,
+   "tone": "plain"
+  },
+  {
+   "kind": "credit_note",
+   "state": "issued",
+   "expired": false,
+   "tone": "good"
+  },
+  {
+   "kind": "quote",
+   "state": "something new",
+   "expired": false,
+   "tone": "plain"
+  }
+ ]
+}

@@ -64,7 +64,7 @@ def file_paths() -> dict[str, Any]:
         "/export": {
             "get": {
                 "operationId": "getExport",
-                "summary": "Everything the business keeps here, as a ZIP with CSV files and PDFs.",
+                "summary": "Everything kept about the business, as a ZIP. README.txt in it says what is left out.",
                 "responses": answers(None)
                 | {"200": {"description": "The ZIP", "content": {"application/zip": whole}}},
             }

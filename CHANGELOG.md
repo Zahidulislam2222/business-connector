@@ -2,6 +2,15 @@
 
 Newest first. Each release is built from one commit; for earlier releases it is named here. 20261223-01 is commit 70c62bc.
 
+## 20261223-02
+
+| | Before | Now |
+|---|---|---|
+| Download of your data | business records; message texts, notes on documents, details of Claude's requests, search words, devices and connections were missing | everything that is kept, except passwords, keys, codes, the second contact and removed records |
+| A new kind of data | could be forgotten in the download | a test compares every stored column with the download, and fails until a new one is in it or left out for a written reason |
+| Files and columns in the download | `business.csv`: `legal_name`; times: `when (UTC)` | `business.csv`: `legal name`; times: `when`, always UTC; new files for messages, requests, devices, connections, numbers and more |
+| Color of a document's state | "Invoiced", "Declined", "Credited", an expired quote and an issued credit note differed between the apps | one shared rule for both apps and the web page |
+
 ## Look of the apps, 23 December 2026
 
 Android and Windows only. What the apps do and the server are unchanged.

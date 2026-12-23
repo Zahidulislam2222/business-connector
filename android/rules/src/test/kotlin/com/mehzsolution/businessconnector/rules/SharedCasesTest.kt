@@ -100,6 +100,18 @@ class SharedCasesTest {
     }
 
     @Serializable
+    private data class ToneCase(val kind: String, val state: String, val expired: Boolean, val tone: String)
+
+    @Test
+    fun `the color of a state`() {
+        val names = mapOf(Tone.GOOD to "good", Tone.WAIT to "waiting", Tone.PLAIN to "plain", Tone.BAD to "bad")
+        for (case in cases<ToneCase>("tones.json")) {
+            val document = Document(id = "", kind = case.kind, state = case.state, expired = case.expired)
+            assertEquals(case.toString(), case.tone, names[document.tone])
+        }
+    }
+
+    @Serializable
     private data class ApprovalCase(
         val command: String,
         val target: String,

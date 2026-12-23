@@ -55,7 +55,7 @@
             <Border Style="{StaticResource BcCard}">
                 <StackPanel Spacing="8">
                     <TextBlock Style="{StaticResource BcHeading}" Text="Your data" />
-                    <TextBlock Style="{StaticResource BcText}" Text="The export has everything as lists for Excel, and all PDFs, in one ZIP file." />
+                    <TextBlock Style="{StaticResource BcText}" Text="The export has everything as lists for Excel, with PDFs, photos and voice notes, in one ZIP file." />
                     <controls:WrapPanel>
                         <Button Content="Save an export" Command="{x:Bind ViewModel.ExportCommand}" />
                         <Button Content="Remove my business" Command="{x:Bind ViewModel.OpenRemovalCommand}" />

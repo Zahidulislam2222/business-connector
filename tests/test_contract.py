@@ -117,3 +117,10 @@ async def test_what_can_be_done_in_each_state(shop: Business, monkeypatch: pytes
             document = await make(case["kind"], case["state"])
             check(document["state"] == case["state"], document)
             check(await works(document, word) == (word in case["can"]), case, word)
+
+
+def test_the_web_page_colors_a_state_like_the_apps() -> None:
+    from api.pages import tone_of
+
+    for case in cases("tones.json"):
+        check(tone_of(case["kind"], case["state"]) == case["tone"], case)

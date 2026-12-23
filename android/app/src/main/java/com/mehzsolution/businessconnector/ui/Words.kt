@@ -8,6 +8,7 @@ import com.mehzsolution.businessconnector.rules.CaptureState
 import com.mehzsolution.businessconnector.rules.Document
 import com.mehzsolution.businessconnector.rules.Kinds
 import com.mehzsolution.businessconnector.rules.States
+import com.mehzsolution.businessconnector.rules.tone
 import java.time.Instant
 import java.time.LocalDate
 import java.time.OffsetDateTime
@@ -100,20 +101,22 @@ fun titleOf(document: Document): String =
         ?: stringResource(R.string.draft_of, kindWords(document.kind))
 
 @Composable
-fun stateWords(document: Document): Pair<String, Tone> = when {
-    document.state == States.DRAFT && document.madeBy == "ai" -> R.string.state_ai_draft to Tone.WAIT
-    document.state == States.DRAFT && document.madeBy == "claude" -> R.string.state_claude_draft to Tone.WAIT
-    document.state == States.DRAFT -> R.string.state_draft to Tone.WAIT
-    document.expired -> R.string.state_expired to Tone.WAIT
-    document.state == States.ACCEPTED -> R.string.state_accepted to Tone.GOOD
-    document.state == States.DECLINED -> R.string.state_declined to Tone.WAIT
-    document.state == States.INVOICED -> R.string.state_invoiced to Tone.GOOD
-    document.state == States.PAID -> R.string.state_paid to Tone.GOOD
-    document.state == States.CREDITED -> R.string.state_credited to Tone.WAIT
-    document.kind == Kinds.QUOTE -> R.string.state_waiting_for_answer to Tone.WAIT
-    document.kind == Kinds.INVOICE -> R.string.state_unpaid to Tone.WAIT
-    else -> R.string.state_issued to Tone.GOOD
-}.let { (words, tone) -> stringResource(words) to tone }
+fun stateWords(document: Document): Pair<String, Tone> = stringResource(
+    when {
+        document.state == States.DRAFT && document.madeBy == "ai" -> R.string.state_ai_draft
+        document.state == States.DRAFT && document.madeBy == "claude" -> R.string.state_claude_draft
+        document.state == States.DRAFT -> R.string.state_draft
+        document.expired -> R.string.state_expired
+        document.state == States.ACCEPTED -> R.string.state_accepted
+        document.state == States.DECLINED -> R.string.state_declined
+        document.state == States.INVOICED -> R.string.state_invoiced
+        document.state == States.PAID -> R.string.state_paid
+        document.state == States.CREDITED -> R.string.state_credited
+        document.kind == Kinds.QUOTE -> R.string.state_waiting_for_answer
+        document.kind == Kinds.INVOICE -> R.string.state_unpaid
+        else -> R.string.state_issued
+    },
+) to document.tone
 
 @Composable
 fun captureWords(state: String, problem: String): Pair<String, Tone> = when (state) {

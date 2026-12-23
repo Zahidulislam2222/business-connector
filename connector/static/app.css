@@ -144,10 +144,10 @@ form > button { margin-top: 1.25rem; }
 .note.good { border-color: var(--good); color: var(--good); }
 
 .state { font-weight: 600; }
-.done, .connected { color: var(--good); }
+.done, .connected, .state.good { color: var(--good); }
 .failed, .refused, .needs_reconnect { color: var(--bad); }
 .waiting, .unsure, .sending { color: var(--wait); }
-.expired, .not_connected { color: var(--soft-ink); }
+.expired, .not_connected, .state.plain { color: var(--soft-ink); }
 
 .list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--hairline); }
 .list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem; margin: 0; padding: 0.75rem 0; border-bottom: 1px solid var(--hairline); }

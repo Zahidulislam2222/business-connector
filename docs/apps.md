@@ -76,7 +76,7 @@ Empty, loading, no signal ("saved on this device"), sending, uploads paused, sto
 
 - A sum that the device worked out is marked "not final" until the server confirms it. The device's rule passes `contract/rules/totals.json`.
 - Typed numbers are read as `contract/rules/typed.json` says, also with a decimal comma. What cannot be read for certain is refused with a word about it, never guessed.
-- Buttons for a document follow `contract/rules/states.json`.
+- Buttons for a document follow `contract/rules/states.json`, the color of its state `contract/rules/tones.json`: green went well, amber waits for somebody, grey is over. The web page follows the same cases.
 - AI is asked for only after the owner read what is sent to which company (from `/config`) and agreed. Without it everything else works.
 - An AI draft is marked as made by AI until it is issued.
 - Nothing is sent to a customer by the app itself. The share function of the device opens, and the owner sends.

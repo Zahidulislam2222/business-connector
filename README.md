@@ -32,7 +32,7 @@ The server part is live since 23 December 2026, for test accounts. The apps are 
 
 - Prices, tax, totals and numbers come from fixed rules on the server. AI has no place to put a price, and it can neither issue nor send.
 - An issued document cannot be changed, not even by the app's own database account.
-- Your records can be downloaded at any time: tables as CSV files, PDFs, photos and voice notes.
+- Everything kept about your business can be downloaded at any time: tables as CSV files, PDFs, photos and voice notes. Passwords, keys, codes, your second contact and records you removed are left out.
 
 ![The Windows app: a list of one quote and one invoice, each with a stub that shows its state](docs/img/windows.png)
 

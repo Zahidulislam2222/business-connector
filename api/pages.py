@@ -140,12 +140,20 @@ def load(owner: Owner, document_id: UUID) -> wire.DocumentOut | None:
         return shapes.document(row, settings, today_in(owner.zone)) if row else None
 
 
+def tone_of(kind: str, state: str) -> str:
+    """The color of a state, as in both apps: contract/rules/tones.json."""
+    if state in ("accepted", "invoiced", "paid") or (kind, state) == ("credit_note", "issued"):
+        return "good"
+    return "waiting" if state in ("draft", "issued") else "plain"
+
+
 def document_values(row: wire.DocumentOut) -> dict[str, Any]:
     def money(value: int | None) -> str:
         return "" if value is None else written(value, row.currency)
 
     return {
         "row": row,
+        "tone": tone_of(row.kind, row.state),
         "title": TITLES[row.kind],
         "lines": [
             {
@@ -204,6 +212,7 @@ def load_lost(owner: Owner, check_id: UUID) -> tuple[RestoreCheck, dict[str, Any
             "due_on": restoring.day(claimed, "due_on"),
             "supply_on": restoring.day(claimed, "supply_on"),
         },
+        "tone": "waiting",
         "title": TITLES[claimed["kind"]],
         "lines": [
             {

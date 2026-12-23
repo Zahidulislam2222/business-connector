@@ -87,11 +87,11 @@ public sealed partial class DocumentsScreen(Parts parts, string filter) : Screen
             Amounts.Write(d.Total, d.Currency), words, tone, DayOf(d));
     }
 
+    /// <summary>The cases are in <c>contract/rules/tones.json</c>, so that both apps show the same color.</summary>
     internal static Tone ToneOf(DocumentOut d) => d.State switch
     {
-        States.Paid or States.Accepted => Tone.Good,
-        States.Issued when d.Kind == DocumentKinds.CreditNote => Tone.Plain,
-        States.Issued when d.Expired => Tone.Bad,
+        States.Paid or States.Accepted or States.Invoiced => Tone.Good,
+        States.Issued when d.Kind == DocumentKinds.CreditNote => Tone.Good,
         States.Issued or States.Draft => Tone.Wait,
         _ => Tone.Plain,
     };
