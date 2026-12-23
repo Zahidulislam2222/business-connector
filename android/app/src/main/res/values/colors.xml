@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only what Android draws before the app's own theme is there. The same values as "paper" and "brand" in
+     design/tokens.json; ThemeTest compares them. -->
+<resources>
+    <color name="paper">#F4F7F6</color>
+    <color name="brand">#0B5D4B</color>
+</resources>

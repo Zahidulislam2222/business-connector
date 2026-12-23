@@ -1,0 +1,30 @@
+{% extends "connector/base.html" %}
+{% block title %}Remove your business - {{ product }}{% endblock %}
+{% block main %}
+{% if leaving %}
+<h1>This business will be removed</h1>
+<p>On {{ due }} everything is deleted. Until then you can take your records out or change your mind. Everything else is closed.</p>
+<div class="choices">
+<form method="post" action="/account/export">{% csrf_token %}<button>Download everything</button></form>
+<form method="post" action="{% url 'remove_all' %}">{% csrf_token %}<button class="quiet" name="choice" value="cancel">Do not remove it</button></form>
+</div>
+{% else %}
+<h1>Remove your business</h1>
+<p>You can delete your {{ product }} account and everything kept in it: customers, prices, notes with voice and photos, quotes, invoices, messages, the activity list, your connections and your sign-in.</p>
+<ul><li>All devices and Claude are signed out at once.</li>
+<li>After {{ days }} days everything is deleted. Until then you can change your mind.</li>
+<li>Copies in backups are gone at most 14 days later.</li>
+<li>Bookings and customers in your own Google and HubSpot accounts stay there.</li>
+<li>You may have to keep invoices for your tax office. Download them first.</li></ul>
+{% if owner %}
+<form class="card" method="post" action="/account/export">{% csrf_token %}<h2>First, take your records out</h2><button class="quiet">Download everything</button></form>
+<form class="card" method="post" action="{% url 'remove_all' %}">{% csrf_token %}<h2>Remove {{ owner.business }}</h2>
+  <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="200">
+  <label for="code">6-digit code</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="7">
+  <button name="choice" value="remove">Remove this business</button></form>
+{% else %}
+<p><a class="button" href="{% url 'signin' %}?next=/account/remove">Sign in to remove it</a></p>
+<p>If you can no longer sign in, write to us through {% include "connector/maker.html" %}. We check that it is really you.</p>
+{% endif %}
+{% endif %}
+{% endblock %}

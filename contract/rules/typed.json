@@ -1,0 +1,240 @@
+{
+ "about": "What an app reads from a number that the owner types. A comma or a point before the last one or two digits is a decimal sign. With both signs, the last one is the decimal sign and the other one groups by three. A single comma before exactly three digits groups by three in an amount of money; in a quantity or a percentage it could mean two things, so it is refused (read: null) unless the number starts with 0. Money is read in hundredths, the others as decimal text without needless zeros. Null: the app says that it cannot read the number, and never guesses.",
+ "cases": [
+  {
+   "field": "money",
+   "typed": "89.50",
+   "currency": "GBP",
+   "read": 8950
+  },
+  {
+   "field": "money",
+   "typed": "89,50",
+   "currency": "GBP",
+   "read": 8950
+  },
+  {
+   "field": "money",
+   "typed": "£89.50",
+   "currency": "GBP",
+   "read": 8950
+  },
+  {
+   "field": "money",
+   "typed": "€ 89,50",
+   "currency": "EUR",
+   "read": 8950
+  },
+  {
+   "field": "money",
+   "typed": "1,5",
+   "currency": "GBP",
+   "read": 150
+  },
+  {
+   "field": "money",
+   "typed": "89",
+   "currency": "GBP",
+   "read": 8900
+  },
+  {
+   "field": "money",
+   "typed": ".5",
+   "currency": "GBP",
+   "read": 50
+  },
+  {
+   "field": "money",
+   "typed": "0",
+   "currency": "GBP",
+   "read": 0
+  },
+  {
+   "field": "money",
+   "typed": "1,234",
+   "currency": "GBP",
+   "read": 123400
+  },
+  {
+   "field": "money",
+   "typed": "1,234.56",
+   "currency": "GBP",
+   "read": 123456
+  },
+  {
+   "field": "money",
+   "typed": "1.234,56",
+   "currency": "GBP",
+   "read": 123456
+  },
+  {
+   "field": "money",
+   "typed": "1,234,567.89",
+   "currency": "GBP",
+   "read": 123456789
+  },
+  {
+   "field": "money",
+   "typed": "1.234",
+   "currency": "GBP",
+   "read": null
+  },
+  {
+   "field": "money",
+   "typed": "0,125",
+   "currency": "GBP",
+   "read": null
+  },
+  {
+   "field": "money",
+   "typed": "1,23,4",
+   "currency": "GBP",
+   "read": null
+  },
+  {
+   "field": "money",
+   "typed": "1,2.3",
+   "currency": "GBP",
+   "read": null
+  },
+  {
+   "field": "money",
+   "typed": "89.",
+   "currency": "GBP",
+   "read": null
+  },
+  {
+   "field": "money",
+   "typed": "-5",
+   "currency": "GBP",
+   "read": null
+  },
+  {
+   "field": "money",
+   "typed": "",
+   "currency": "GBP",
+   "read": null
+  },
+  {
+   "field": "money",
+   "typed": "abc",
+   "currency": "GBP",
+   "read": null
+  },
+  {
+   "field": "quantity",
+   "typed": "2",
+   "read": "2"
+  },
+  {
+   "field": "quantity",
+   "typed": "1.5",
+   "read": "1.5"
+  },
+  {
+   "field": "quantity",
+   "typed": "1,5",
+   "read": "1.5"
+  },
+  {
+   "field": "quantity",
+   "typed": "0.125",
+   "read": "0.125"
+  },
+  {
+   "field": "quantity",
+   "typed": "0,125",
+   "read": "0.125"
+  },
+  {
+   "field": "quantity",
+   "typed": "1.125",
+   "read": "1.125"
+  },
+  {
+   "field": "quantity",
+   "typed": "1,125",
+   "read": null
+  },
+  {
+   "field": "quantity",
+   "typed": "12,000",
+   "read": null
+  },
+  {
+   "field": "quantity",
+   "typed": "1,234.5",
+   "read": "1234.5"
+  },
+  {
+   "field": "quantity",
+   "typed": "1.234,5",
+   "read": "1234.5"
+  },
+  {
+   "field": "quantity",
+   "typed": "1.50",
+   "read": "1.5"
+  },
+  {
+   "field": "quantity",
+   "typed": "100000",
+   "read": "100000"
+  },
+  {
+   "field": "quantity",
+   "typed": "100001",
+   "read": null
+  },
+  {
+   "field": "quantity",
+   "typed": "0",
+   "read": null
+  },
+  {
+   "field": "quantity",
+   "typed": "-1",
+   "read": null
+  },
+  {
+   "field": "quantity",
+   "typed": "",
+   "read": null
+  },
+  {
+   "field": "percent",
+   "typed": "20",
+   "read": "20"
+  },
+  {
+   "field": "percent",
+   "typed": "17,5",
+   "read": "17.5"
+  },
+  {
+   "field": "percent",
+   "typed": "17.5",
+   "read": "17.5"
+  },
+  {
+   "field": "percent",
+   "typed": "20%",
+   "read": "20"
+  },
+  {
+   "field": "percent",
+   "typed": "0",
+   "read": "0"
+  },
+  {
+   "field": "percent",
+   "typed": "101",
+   "read": null
+  },
+  {
+   "field": "percent",
+   "typed": "5,125",
+   "read": null
+  }
+ ]
+}

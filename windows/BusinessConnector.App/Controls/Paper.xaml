@@ -1,0 +1,59 @@
+<UserControl x:Class="BusinessConnector.App.Controls.Paper"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:BusinessConnector.App.Controls"
+    xmlns:screens="using:BusinessConnector.Core.Screens"
+    IsTabStop="False">
+    <Border Style="{StaticResource BcSlip}">
+        <StackPanel Spacing="{StaticResource BcSpaceMedium}">
+            <TextBlock Style="{StaticResource BcHeading}" Text="{x:Bind View.Title, Mode=OneWay}" />
+            <controls:WrapPanel Spacing="24">
+                <StackPanel MaxWidth="380">
+                    <TextBlock Style="{StaticResource BcSoft}" Text="From" />
+                    <TextBlock Style="{StaticResource BcText}" Text="{x:Bind View.From, Mode=OneWay}" IsTextSelectionEnabled="True" />
+                </StackPanel>
+                <StackPanel MaxWidth="380">
+                    <TextBlock Style="{StaticResource BcSoft}" Text="To" />
+                    <TextBlock Style="{StaticResource BcText}" Text="{x:Bind View.To, Mode=OneWay}" IsTextSelectionEnabled="True" />
+                </StackPanel>
+            </controls:WrapPanel>
+            <TextBlock Style="{StaticResource BcText}" Text="{x:Bind View.Dates, Mode=OneWay}" />
+            <TextBlock Style="{StaticResource BcStrong}" Text="{x:Bind View.About, Mode=OneWay}" Visibility="{x:Bind View.HasAbout, Mode=OneWay}" />
+            <StackPanel Visibility="{x:Bind View.HasReason, Mode=OneWay}">
+                <TextBlock Style="{StaticResource BcSoft}" Text="Reason" />
+                <TextBlock Style="{StaticResource BcText}" Text="{x:Bind View.Reason, Mode=OneWay}" />
+            </StackPanel>
+            <ItemsControl ItemsSource="{x:Bind View.Lines, Mode=OneWay}" IsTabStop="False" AutomationProperties.Name="Lines">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="screens:PaperLine">
+                        <Grid ColumnSpacing="16" Padding="0,8" BorderBrush="{ThemeResource BcHairlineBrush}" BorderThickness="0,1,0,0" AutomationProperties.Name="{x:Bind Spoken}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource BcText}" Text="{x:Bind Name}" />
+                                <TextBlock Style="{StaticResource BcSoft}" Text="{x:Bind How}" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="1" Style="{StaticResource BcText}" Text="{x:Bind Amount}" TextWrapping="NoWrap" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Style="{StaticResource BcSoft}" Text="{x:Bind View.Basis, Mode=OneWay}" Visibility="{x:Bind View.HasBasis, Mode=OneWay}" />
+            <controls:SumList Rows="{x:Bind View.Sums, Mode=OneWay}" Total="{x:Bind View.Total, Mode=OneWay}" />
+            <StackPanel Visibility="{x:Bind View.HasPayment, Mode=OneWay}">
+                <TextBlock Style="{StaticResource BcSoft}" Text="How to pay" />
+                <TextBlock Style="{StaticResource BcText}" Text="{x:Bind View.Payment, Mode=OneWay}" IsTextSelectionEnabled="True" />
+            </StackPanel>
+            <StackPanel Visibility="{x:Bind View.HasNotes, Mode=OneWay}">
+                <TextBlock Style="{StaticResource BcSoft}" Text="Notes" />
+                <TextBlock Style="{StaticResource BcText}" Text="{x:Bind View.Notes, Mode=OneWay}" />
+            </StackPanel>
+            <StackPanel Visibility="{x:Bind View.HasTerms, Mode=OneWay}">
+                <TextBlock Style="{StaticResource BcSoft}" Text="Terms" />
+                <TextBlock Style="{StaticResource BcText}" Text="{x:Bind View.Terms, Mode=OneWay}" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

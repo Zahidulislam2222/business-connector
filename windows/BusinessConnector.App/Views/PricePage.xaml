@@ -1,0 +1,27 @@
+<views:ScreenPage x:Class="BusinessConnector.App.Views.PricePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:BusinessConnector.App.Controls"
+    xmlns:rules="using:BusinessConnector.Core.Rules"
+    xmlns:screens="using:BusinessConnector.Core.Screens"
+    xmlns:views="using:BusinessConnector.App.Views">
+    <controls:PageBody Title="{x:Bind ViewModel.Title, Mode=OneWay}" Notice="{x:Bind ViewModel.Notice, Mode=OneWay}" NoticeTone="{x:Bind ViewModel.NoticeTone, Mode=OneWay}" IsBusy="{x:Bind ViewModel.IsBusy, Mode=OneWay}">
+        <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition MaxWidth="{StaticResource BcFieldWidth}" /></Grid.ColumnDefinitions>
+        <StackPanel Spacing="16">
+            <TextBox Header="Name" Text="{x:Bind ViewModel.Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="{x:Bind rules:Limits.Name}" />
+            <TextBox Header="Unit, for example each or hour" Text="{x:Bind ViewModel.Unit, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="{x:Bind rules:Limits.Unit}" />
+            <TextBox Header="Price" Text="{x:Bind ViewModel.Price, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="20" InputScope="Number" />
+            <ComboBox Header="Tax" ItemsSource="{x:Bind ViewModel.Rates}" SelectedItem="{x:Bind ViewModel.Rate, Mode=TwoWay}" />
+            <TextBox Header="Also called (helps to match notes)" Text="{x:Bind ViewModel.AlsoCalled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="{x:Bind rules:Limits.AlsoCalled}" />
+            <controls:Notice Text="{x:Bind ViewModel.Problem, Mode=OneWay}" Tone="Bad" />
+            <controls:WrapPanel>
+                <Button Style="{StaticResource BcMain}" Content="Save" Command="{x:Bind ViewModel.SaveCommand}" ToolTipService.ToolTip="Ctrl+S">
+                    <Button.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="S" /></Button.KeyboardAccelerators>
+                </Button>
+                <Button Content="Remove this price" Command="{x:Bind ViewModel.RemoveThisCommand}" Visibility="{x:Bind views:Ui.Not(ViewModel.IsNew), Mode=OneWay}" />
+            </controls:WrapPanel>
+        </StackPanel>
+        </Grid>
+    </controls:PageBody>
+</views:ScreenPage>

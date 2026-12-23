@@ -1,0 +1,54 @@
+<views:ScreenPage x:Class="BusinessConnector.App.Views.DocumentsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:BusinessConnector.App.Controls"
+    xmlns:rules="using:BusinessConnector.Core.Rules"
+    xmlns:screens="using:BusinessConnector.Core.Screens"
+    xmlns:views="using:BusinessConnector.App.Views">
+    <ListView Style="{StaticResource BcList}" ItemsSource="{x:Bind ViewModel.Items}" ItemClick="OnOpen" AutomationProperties.Name="Quotes and invoices">
+        <ListView.Header>
+            <StackPanel Spacing="12" Margin="0,0,0,8">
+                <controls:PageHead Title="Quotes and invoices" Notice="{x:Bind ViewModel.Notice, Mode=OneWay}" NoticeTone="{x:Bind ViewModel.NoticeTone, Mode=OneWay}" IsBusy="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
+                <controls:WrapPanel>
+                    <Button Style="{StaticResource BcMain}" Content="New quote" Command="{x:Bind ViewModel.NewQuoteCommand}" AccessKey="Q" ToolTipService.ToolTip="Ctrl+N">
+                        <Button.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="N" /></Button.KeyboardAccelerators>
+                    </Button>
+                    <Button Content="New invoice" Command="{x:Bind ViewModel.NewInvoiceCommand}" AccessKey="I" ToolTipService.ToolTip="Ctrl+Shift+N">
+                        <Button.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control,Shift" Key="N" /></Button.KeyboardAccelerators>
+                    </Button>
+                </controls:WrapPanel>
+                <controls:WrapPanel>
+                    <ComboBox x:Name="Filter" Header="Show" MinWidth="160" SelectedValuePath="Tag" SelectedValue="{x:Bind ViewModel.Filter, Mode=TwoWay}">
+                        <ComboBoxItem Tag="open" Content="Open" />
+                        <ComboBoxItem Tag="drafts" Content="Drafts" />
+                        <ComboBoxItem Tag="unpaid" Content="Unpaid invoices" />
+                        <ComboBoxItem Tag="all" Content="All" />
+                    </ComboBox>
+                    <TextBox x:Name="SearchBox" Header="Search" MinWidth="240" PlaceholderText="Number, customer or work" Text="{x:Bind ViewModel.Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                </controls:WrapPanel>
+                <TextBlock Style="{StaticResource BcStrong}" Text="{x:Bind ViewModel.Sum, Mode=OneWay}" Visibility="{x:Bind views:Ui.Has(ViewModel.Sum), Mode=OneWay}" />
+                <TextBlock Style="{StaticResource BcSoft}" Text="{x:Bind ViewModel.Empty, Mode=OneWay}" Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}" />
+            </StackPanel>
+        </ListView.Header>
+        <ListView.ItemTemplate>
+            <DataTemplate x:DataType="screens:DocumentItem">
+                <Border Style="{StaticResource BcCard}" AutomationProperties.Name="{x:Bind Spoken}">
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource BcStrong}" Text="{x:Bind Title}" />
+                            <TextBlock Style="{StaticResource BcText}" Text="{x:Bind Customer}" />
+                            <TextBlock Style="{StaticResource BcSoft}" Text="{x:Bind About}" Visibility="{x:Bind views:Ui.Has(About)}" />
+                            <controls:StateText Text="{x:Bind State}" Tone="{x:Bind Tone}" />
+                            <TextBlock Style="{StaticResource BcSoft}" Text="{x:Bind Day}" Visibility="{x:Bind views:Ui.Has(Day)}" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Style="{StaticResource BcStrong}" Text="{x:Bind Total}" TextWrapping="NoWrap" />
+                    </Grid>
+                </Border>
+            </DataTemplate>
+        </ListView.ItemTemplate>
+    </ListView>
+</views:ScreenPage>

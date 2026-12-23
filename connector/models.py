@@ -10,6 +10,7 @@ from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.db.models import Q
 from django.db.models.functions import Lower
+from django.utils.crypto import salted_hmac
 from django.utils.timezone import now
 
 
@@ -38,9 +39,18 @@ class User(AbstractBaseUser):
     failed_logins = models.IntegerField(default=0)
     locked_until = models.DateTimeField(null=True)
     created_at = models.DateTimeField(default=now)
+    session_epoch = models.IntegerField(default=0, db_default=0)  # raising it ends every web session of this owner
 
     USERNAME_FIELD = "email"
     objects: ClassVar[UserManager] = UserManager()
+
+    def get_session_auth_hash(self) -> str:
+        """Django compares this value on every page. At 0 it is Django's own, so older sessions stay valid."""
+        own = super().get_session_auth_hash()
+        if not self.session_epoch:
+            return own
+        text = f"{own}:{self.session_epoch}"
+        return salted_hmac("connector.session_epoch", text, algorithm="sha256").hexdigest()
 
     class Meta:
         constraints: ClassVar = [models.CheckConstraint(condition=Q(email=Lower("email")), name="email_is_lower")]
@@ -155,6 +165,7 @@ class Action(models.Model):
         BOOKING = "booking", "Add a booking"
         CANCEL_BOOKING = "cancel_booking", "Cancel a booking"
         NEW_CUSTOMER = "new_customer", "Add a customer"
+        QUOTE_DRAFT = "quote_draft", "Make a quote draft"
 
     class State(models.TextChoices):
         WAITING = "waiting", "Waiting for the owner"
@@ -203,6 +214,7 @@ class Activity(models.Model):
 
     class Actor(models.TextChoices):
         CLAUDE = "claude", "Claude"
+        AI = "ai", "AI"
         OWNER = "owner", "You"
         SYSTEM = "system", "System"
 

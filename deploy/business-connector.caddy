@@ -2,7 +2,12 @@
 # Addresses on this site can hold one-time codes, so there is no access log, and errors are answered here:
 # without handle_errors, Caddy would write the full address of a failed request to its own log.
 connect.mehzsolution.com {
-	request_body {
+	@files path /api/v1/files/*
+	request_body @files {
+		max_size 9MB
+	}
+	@others not path /api/v1/files/*
+	request_body @others {
 		max_size 1MB
 	}
 	header -Server

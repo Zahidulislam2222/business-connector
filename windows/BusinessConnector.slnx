@@ -1,0 +1,16 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="ARM64" />
+  </Configurations>
+  <Project Path="BusinessConnector.App/BusinessConnector.App.csproj">
+    <Platform Solution="*|x64" Project="x64" />
+    <Platform Solution="*|ARM64" Project="ARM64" />
+  </Project>
+  <Project Path="BusinessConnector.Core/BusinessConnector.Core.csproj">
+    <Platform Project="AnyCPU" />
+  </Project>
+  <Project Path="BusinessConnector.Core.Tests/BusinessConnector.Core.Tests.csproj">
+    <Platform Project="AnyCPU" />
+  </Project>
+</Solution>

@@ -10,7 +10,7 @@ export BC_BASE="$HERE" BC_SHARED="$(native "$HERE/shared")"
 mkdir -p "$HERE/shared" "$HERE/backups"
 word() { openssl rand -hex 24; }
 compose() { docker compose -p $BC_PROJECT -f "$(native "$HERE/compose.yaml")" "$@"; }
-clean() { compose down -v --timeout 5 >/dev/null 2>&1 || true; docker image rm -f business-connector:rehearsal >/dev/null 2>&1 || true; rm -rf "$HERE"; }
+clean() { compose down -v --timeout 5 >/dev/null 2>&1 || true; docker volume rm -f ${BC_PROJECT}_copies >/dev/null 2>&1 || true; docker image rm -f business-connector:rehearsal >/dev/null 2>&1 || true; rm -rf "$HERE"; }
 trap clean EXIT
 sql() { docker exec -i $BC_PROJECT-db-1 psql -v ON_ERROR_STOP=1 -U postgres -qAt "$@"; }
 same() { [ "$1" = "$2" ] || { echo "FAILED: $3 (wanted '$2', got '$1')"; exit 1; }; echo "ok: $3"; }
@@ -25,7 +25,7 @@ printf 'BC_DATABASE_URL=postgresql://connector_owner:%s@db:5432/connector\n' "$O
 printf 'BC_PUBLIC_URL=http://localhost:%s\nBC_DATABASE_URL=postgresql://connector_app:%s@db:5432/connector\nBC_SECRET_KEY=%s\nBC_ENCRYPTION_KEYS=k1:%s\n' \
   "$BC_PORT" "$APP" "$(word)" "$(openssl rand -base64 32)" > "$HERE/shared/app.env"
 word > "$HERE/shared/backup.env"
-for file in compose.yaml roles.sh backup.sh restore.sh remove-business.sh; do tr -d '\r' < "deploy/$file" > "$HERE/$file"; done
+for file in compose.yaml roles.sh backup.sh restore.sh remove-business.sh remove-due.sh; do tr -d '\r' < "deploy/$file" > "$HERE/$file"; done
 
 docker build -q -t business-connector:rehearsal . >/dev/null
 compose up -d --wait --wait-timeout 90 >/dev/null 2>&1 || { compose logs --tail 40; exit 1; }
@@ -43,6 +43,32 @@ same "$(curl -s -o /dev/null -w '%{http_code}' "$LINK")" "200" "invitation link 
 same "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$LINK")" "403" "a form without its key is refused"
 docker logs $BC_PROJECT-app-1 2>&1 | grep -q 'Forbidden.*welcome/-' || { echo "FAILED: the refused form is not in the log"; exit 1; }
 no_links
+# A stored file and a PDF made inside the container, with its read-only disk and its fonts
+inside() { docker exec -i $BC_PROJECT-app-1 python manage.py shell --no-imports; }
+START='
+from uuid import UUID
+from django.utils import timezone
+from connector.crypto import Box
+from connector.data import business
+from connector.models import User
+from intake.files import Store
+from intake.models import File
+from server.settings import VALUES
+store, first = Store(Box(VALUES.encryption_keys.get_secret_value()), VALUES), UUID(int=1)
+tenant = User.objects.get(email="first@example.test").tenant_id
+'
+READ="$START
+with business(tenant):
+    row = File.objects.get(pk=first)
+print(b''.join(store.read(tenant, first, row.stored_as, row.key_sealed)).decode())"
+printf '%s\n' "$START
+kept = store.keep(tenant, first, b'kept safe')
+with business(tenant):
+    File.objects.create(id=first, tenant_id=tenant, kind='pdf', media_type='application/pdf', size=kept.size,
+                        sha256=kept.sha256, stored_as=kept.stored_as, key_sealed=kept.key_sealed)" | inside
+same "$(printf '%s\n' "$READ" | inside)" "kept safe" "a stored file is written and read"
+same "$(docker exec $BC_PROJECT-app-1 sh -c 'grep -rl "kept safe" /files | wc -l')" "0" "stored files are encrypted"
+same "$(docker exec -i $BC_PROJECT-app-1 python -c 'import typst; print(typst.compile(b"= Quote", ignore_system_fonts=True)[:5].decode())')" "%PDF-" "a PDF is made inside the container"
 # About 25 MB that does not shrink, so the backup is tested at a realistic size.
 sql -d connector -c "CREATE TABLE filler AS SELECT gen_random_uuid() a, gen_random_uuid() b, gen_random_uuid() c FROM generate_series(1, 300000)"
 sql -c "CREATE DATABASE connector_before_20200101000000"
@@ -54,6 +80,7 @@ rm "$HERE/backups/connector-recent.dump.gpg"
 FILE="$(ls "$HERE"/backups/*.gpg)"
 same "$(grep -c 'first@example.test' "$FILE" || true)" "0" "backup is not readable without its password"
 invite Second second@example.test >/dev/null
+docker exec $BC_PROJECT-app-1 sh -c 'rm /files/??/*'  # the disk loses the file after the copy was made
 bash "$HERE/restore.sh" "$FILE"
 same "$(sql -d connector -c 'SELECT count(*) FROM connector_user')" "2" "trial restore leaves live data alone"
 bash "$HERE/restore.sh" "$FILE" --live
@@ -63,6 +90,8 @@ same "$(sql -d connector -c 'SELECT email FROM connector_user')" "first@example.
 same "$(curl -s -o /dev/null -w '%{http_code}' "$LINK")" "404" "old invitation links do not come back"
 same "$(sql -d connector -c 'SELECT count(*) FROM filler')" "300000" "every row came back"
 same "$(sql -d connector -c 'SELECT password FROM connector_user')" "!" "old passwords do not come back"
+same "$(printf '%s\n' "$READ" | inside)" "kept safe" "a lost file came back from its copy"
+same "$(docker exec $BC_PROJECT-app-1 python manage.py ai show | grep -c '^on: False')" "1" "AI is off after a restore"
 invite Third third@example.test >/dev/null
 docker restart $BC_PROJECT-db-1 >/dev/null
 for _ in $(seq 40); do curl -fs "$WEB/readyz" >/dev/null 2>&1 && break; sleep 0.5; done
@@ -82,5 +111,12 @@ same "$(sql -d connector -c 'SELECT count(*) FROM connector_user')" "2" "countin
 bash "$HERE/remove-business.sh" third@example.test --confirm >/dev/null
 same "$(sql -d connector -c 'SELECT email FROM connector_user')" "first@example.test" "removing a business leaves the others"
 same "$(curl -s -o /dev/null -w '%{http_code}' "$THIRD")" "404" "the removed owner's link is gone"
+same "$(bash "$HERE/remove-due.sh" | grep -c '^removed' || true)" "0" "nobody is removed without asking"
+sql -d connector -c "INSERT INTO paperwork_removalrequest (id, tenant_id, asked_by_id, asked_at, due_at)
+  SELECT gen_random_uuid(), tenant_id, id, now(), now() FROM connector_user"
+same "$(bash "$HERE/remove-due.sh" | grep -c '^removed')" "1" "a removal that is due is carried out"
+same "$(sql -d connector -c 'SELECT count(*) FROM connector_user')" "0" "the business is gone"
+same "$(docker exec $BC_PROJECT-app-1 sh -c 'ls /files/??/* 2>/dev/null | wc -l')" "0" "its files are gone"
 no_links
+docker stats --no-stream --format 'memory of the app: {{.MemUsage}}' $BC_PROJECT-app-1
 echo "rehearsal passed"

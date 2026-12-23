@@ -1,0 +1,25 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["about", "customer", "lines", "doubts"],
+  "properties": {
+    "about": {"type": "string"},
+    "customer": {"type": "string"},
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["item", "name", "quantity", "said", "unsure"],
+        "properties": {
+          "item": {"type": "string", "description": "Reference such as p3, or empty"},
+          "name": {"type": "string"},
+          "quantity": {"type": "string", "description": "A number such as 2 or 1.5"},
+          "said": {"type": "string"},
+          "unsure": {"type": "boolean"}
+        }
+      }
+    },
+    "doubts": {"type": "array", "items": {"type": "string"}}
+  }
+}

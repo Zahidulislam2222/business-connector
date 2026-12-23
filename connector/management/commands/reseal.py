@@ -5,9 +5,11 @@ from typing import Any
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
+from api.models import SecondContact
 from connector.crypto import Box, CannotOpen
 from connector.data import business
 from connector.models import ClaudeClient, Connection, Invite, Tenant, User
+from intake.models import File
 from server.settings import VALUES
 
 
@@ -36,10 +38,16 @@ class Command(BaseCommand):
                 again(invite, "totp_sealed", f"totp:{invite.user_id}")
             for client in ClaudeClient.objects.select_for_update():
                 again(client, "sealed", f"client:{client.pk}")
+            for contact in SecondContact.objects.select_for_update():
+                again(contact, "sealed", f"contact:{contact.pk}")
         for tenant in Tenant.objects.all():
             with business(tenant.pk):
                 for row in Connection.objects.select_for_update():
                     again(row, "sealed", f"{tenant.pk}:{row.provider}")
+            with business(tenant.pk):
+                # A file whose content is gone needs no key any more.
+                for file in File.objects.select_for_update().filter(gone_at=None):
+                    again(file, "key_sealed", f"file:{tenant.pk}:{file.pk}")
         self.stdout.write(f"{count} values are sealed with the first key now")
         if failed:
             raise CommandError("Keep the old keys. These could not be opened: " + "; ".join(failed))

@@ -1,0 +1,11 @@
+<UserControl x:Class="BusinessConnector.App.Controls.PageHead"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:BusinessConnector.App.Controls"
+    IsTabStop="False">
+    <StackPanel Spacing="{StaticResource BcSpaceSmall}">
+        <TextBlock Style="{StaticResource BcTitle}" Text="{x:Bind Title, Mode=OneWay}" />
+        <ProgressBar IsIndeterminate="True" Visibility="{x:Bind IsBusy, Mode=OneWay}" AutomationProperties.Name="Working" />
+        <controls:Notice Text="{x:Bind Notice, Mode=OneWay}" Tone="{x:Bind NoticeTone, Mode=OneWay}" />
+    </StackPanel>
+</UserControl>

@@ -6,12 +6,19 @@ Someone who reads the table or a backup cannot use what they find to act as an o
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Container
 from typing import Any
 
+from django.conf import settings
 from django.contrib.sessions.backends.db import SessionStore as DbSessions
 from django.contrib.sessions.base_session import AbstractBaseSession
 from django.contrib.sessions.models import Session
 from django.utils import timezone
+
+
+def brings_session(cookies: Container[str]) -> bool:
+    """A browser with a web sign-in sent this. Our own apps have no cookies."""
+    return settings.SESSION_COOKIE_NAME in cookies
 
 
 def hashed(key: str | None) -> str:

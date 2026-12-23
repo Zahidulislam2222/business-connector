@@ -3,22 +3,19 @@ from __future__ import annotations
 from typing import Any
 
 from django.core.management.base import BaseCommand, CommandError, CommandParser
-from django.db import ProgrammingError
+from django.db import DatabaseError
 
-from connector.data import business
-from connector.models import (
-    Action,
-    Activity,
-    BookingCalendar,
-    ClaudeClient,
-    ClaudeCode,
-    ClaudeToken,
-    Connection,
-    Grant,
-    Invite,
-    Tenant,
-    User,
-)
+from connector.crypto import Box
+from connector.models import User
+from intake.files import Store
+from paperwork.leaving import RemovalLog, remove_everything
+from server.settings import VALUES
+
+
+def store_only_for_deleting() -> Store:
+    """The table owner's container has no encryption keys, and deleting a file needs none."""
+    keys = VALUES.encryption_keys.get_secret_value()
+    return Store(Box(keys) if keys else None, VALUES)  # type: ignore[arg-type]
 
 
 class Command(BaseCommand):
@@ -35,36 +32,16 @@ class Command(BaseCommand):
         user = User.objects.filter(email=options["email"].strip().lower()).first()
         if user is None:
             raise CommandError("There is no owner with this email.")
-        tenant = user.tenant_id
-        clients = list(Grant.objects.filter(tenant_id=tenant).values_list("client_id", flat=True))
-        everything = [
-            Activity.objects.filter(tenant_id=tenant),
-            Action.objects.filter(tenant_id=tenant),
-            BookingCalendar.objects.filter(tenant_id=tenant),
-            Connection.objects.filter(tenant_id=tenant),
-            ClaudeToken.objects.filter(grant__tenant_id=tenant),
-            ClaudeCode.objects.filter(grant__tenant_id=tenant),
-            Grant.objects.filter(tenant_id=tenant),
-            Invite.objects.filter(user__tenant_id=tenant),
-            User.objects.filter(tenant_id=tenant),
-            Tenant.objects.filter(pk=tenant),
-            ClaudeClient.objects.filter(pk__in=clients).exclude(
-                pk__in=Grant.objects.exclude(tenant_id=tenant).values("client_id")
-            ),
-        ]
-        with business(tenant):
-            for rows in everything:
-                self.stdout.write(f"{rows.model.__name__}: {rows.count()}")
-                if options["confirm"]:
-                    try:
-                        rows.delete()
-                    except ProgrammingError as problem:
-                        raise CommandError(
-                            "Use the table owner's database account. Nothing was removed."
-                        ) from problem
+        log = RemovalLog(VALUES.files_dir)
+        try:
+            counts = remove_everything(user.tenant_id, store_only_for_deleting(), log, really=options["confirm"])
+        except DatabaseError as problem:
+            raise CommandError("Use the table owner's database account. Nothing was removed.") from problem
+        for name, count in counts.items():
+            self.stdout.write(f"{name}: {count}")
         if options["confirm"]:
             self.stdout.write("Removed. Sign-in sessions stop working now and are deleted within hours.")
-            self.stdout.write("Backups lose it within 14 days. After a restore, run this again.")
+            self.stdout.write("Backups lose it within 14 days. A restore repeats this removal by itself.")
             self.stdout.write("Bookings and customers stay in the owner's own Google and HubSpot accounts.")
         else:
             self.stdout.write("Nothing was removed. Add --confirm to remove all of this.")

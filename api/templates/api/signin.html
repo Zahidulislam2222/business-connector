@@ -1,0 +1,17 @@
+{% extends "connector/base.html" %}
+{% block title %}Sign in on {{ waiting.device_name }} - {{ product }}{% endblock %}
+{% block main %}
+<h1>Sign in to {{ waiting.app }}</h1>
+<p>Go on only if you just started this in the app yourself. The device calls itself <strong>{{ waiting.device_name }}</strong>.</p>
+<form class="card narrow" method="post" action="{% url 'app_signin' %}">
+  {% csrf_token %}<input type="hidden" name="request" value="{{ token }}">
+  <label for="email">Email</label>
+  <input id="email" name="email" type="email" autocomplete="username" required maxlength="254">
+  <label for="password">Password</label>
+  <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="200">
+  <label for="code">6-digit code from your authenticator app</label>
+  <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" required maxlength="7">
+  <button>Continue</button>
+</form>
+<p class="small">Accounts are by invitation. Lost your phone? See <a href="{% url 'help' %}">Help</a>.</p>
+{% endblock %}

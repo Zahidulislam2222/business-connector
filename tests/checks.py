@@ -4,3 +4,6 @@
 def check(right: object, *shown: object) -> None:
     if not right:
         raise AssertionError(" | ".join(repr(value)[:2000] for value in shown) or "not true")
+
+
+WRONG = "not what the owner typed"

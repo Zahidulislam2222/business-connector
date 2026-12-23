@@ -7,5 +7,7 @@
   <li><strong>Ask in Claude.</strong> It reads only what you allowed.</li>
   <li><strong>Approve each change.</strong> You see the exact change on a page here and choose yes or no. Every step is listed.</li>
 </ol>
+<h2>From a job note to a paid invoice</h2>
+<p>{% if not apps_released %}<strong>In preparation.</strong> The apps cannot be installed yet. {% endif %}With the apps for Android and Windows you speak or type a note on site. It becomes a quote draft with your own price list. You check it, issue it and send the PDF from your phone. The sums and numbers are made by fixed rules, never by AI.</p>
 <p><a class="button" href="{% if owner %}{% url 'home' %}{% else %}{% url 'signin' %}{% endif %}">{% if owner %}Open your requests{% else %}Sign in{% endif %}</a> <a class="button quiet" href="{% url 'help' %}">How to set it up</a></p>
 {% endblock %}

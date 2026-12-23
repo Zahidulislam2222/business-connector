@@ -1,0 +1,76 @@
+<views:ScreenPage x:Class="BusinessConnector.App.Views.BusinessPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:BusinessConnector.App.Controls"
+    xmlns:rules="using:BusinessConnector.Core.Rules"
+    xmlns:screens="using:BusinessConnector.Core.Screens"
+    xmlns:views="using:BusinessConnector.App.Views">
+    <controls:PageBody Title="{x:Bind ViewModel.Title, Mode=OneWay}" Notice="{x:Bind ViewModel.Notice, Mode=OneWay}" NoticeTone="{x:Bind ViewModel.NoticeTone, Mode=OneWay}" IsBusy="{x:Bind ViewModel.IsBusy, Mode=OneWay}">
+        <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition MaxWidth="{StaticResource BcFieldWidth}" /></Grid.ColumnDefinitions>
+        <StackPanel Spacing="16">
+            <Border x:Name="Approval" Style="{StaticResource BcSlip}" Visibility="{x:Bind ViewModel.AsksApproval, Mode=OneWay}">
+                <StackPanel Spacing="12">
+                    <TextBlock Style="{StaticResource BcHeading}" Text="Approve exactly this change" />
+                    <TextBlock Style="{StaticResource BcSoft}" Text="Somebody who changes these could lead your customers' money elsewhere. That is why it needs you." />
+                    <ItemsControl ItemsSource="{x:Bind ViewModel.Changes}" IsTabStop="False" AutomationProperties.Name="Changes to approve">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="screens:Difference">
+                                <StackPanel Padding="0,8" BorderBrush="{ThemeResource BcHairlineBrush}" BorderThickness="0,1,0,0">
+                                    <TextBlock Style="{StaticResource BcStrong}" Text="{x:Bind Name}" />
+                                    <TextBlock Style="{StaticResource BcSoft}" Text="New" />
+                                    <TextBlock Style="{StaticResource BcText}" Text="{x:Bind Mine}" />
+                                    <TextBlock Style="{StaticResource BcSoft}" Text="Before" />
+                                    <TextBlock Style="{StaticResource BcText}" Text="{x:Bind Theirs}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <controls:WrapPanel>
+                        <Button x:Name="ApproveButton" Style="{StaticResource BcMain}" Content="{x:Bind ViewModel.ApproveWords}" Visibility="{x:Bind views:Ui.Not(ViewModel.CanRepeat), Mode=OneWay}" Command="{x:Bind ViewModel.ApproveCommand}" />
+                        <Button Style="{StaticResource BcMain}" Content="Send the same again" Visibility="{x:Bind ViewModel.CanRepeat, Mode=OneWay}" Command="{x:Bind ViewModel.RepeatCommand}" />
+                        <Button Content="Not now" Command="{x:Bind ViewModel.DoNotApproveCommand}" />
+                    </controls:WrapPanel>
+                </StackPanel>
+            </Border>
+            <TextBlock Style="{StaticResource BcSoft}" Text="Your details have not arrived yet. Connect once to load them." Visibility="{x:Bind views:Ui.Not(ViewModel.IsLoaded), Mode=OneWay}" />
+            <StackPanel Spacing="16" Visibility="{x:Bind ViewModel.IsLoaded, Mode=OneWay}">
+            <TextBlock Style="{StaticResource BcHeading}" Text="On every paper" />
+            <TextBox Header="Legal name" Text="{x:Bind ViewModel.LegalName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="{x:Bind rules:Limits.LegalName}" />
+            <TextBox Header="Trading name (when it is another one)" Text="{x:Bind ViewModel.TradingName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="{x:Bind rules:Limits.LegalName}" />
+            <TextBox Header="Address" Text="{x:Bind ViewModel.Address, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="{x:Bind rules:Limits.Address}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="96" MaxHeight="320" />
+            <TextBox Header="Registered address (when it is another one)" Text="{x:Bind ViewModel.LegalAddress, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="{x:Bind rules:Limits.Address}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="96" MaxHeight="320" />
+            <TextBox Header="Email" Text="{x:Bind ViewModel.Email, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="{x:Bind rules:Limits.Email}" />
+            <TextBox Header="Phone" Text="{x:Bind ViewModel.Phone, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="{x:Bind rules:Limits.Phone}" />
+            <TextBlock Style="{StaticResource BcHeading}" Text="Money" />
+            <TextBox Header="How to pay" Text="{x:Bind ViewModel.PaymentWords, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="{x:Bind rules:Limits.PaymentWords}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="96" MaxHeight="320" />
+            <ComboBox Header="Currency" ItemsSource="{x:Bind ViewModel.Currencies}" SelectedItem="{x:Bind ViewModel.Currency, Mode=TwoWay}" />
+            <CheckBox IsChecked="{x:Bind ViewModel.PricesIncludeTax, Mode=TwoWay}"><TextBlock Style="{StaticResource BcText}" Text="My prices include tax" /></CheckBox>
+            <TextBox Header="Name of the tax number" Text="{x:Bind ViewModel.TaxLabel, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="{x:Bind rules:Limits.TaxLabel}" />
+            <TextBox Header="Tax number (empty when you have none)" Text="{x:Bind ViewModel.TaxNumber, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="{x:Bind rules:Limits.TaxNumber}" />
+            <TextBlock Style="{StaticResource BcHeading}" Text="Usual days" />
+            <TextBox Header="Quotes are valid for (days)" Text="{x:Bind ViewModel.QuoteValidDays, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="3" />
+            <TextBox Header="Invoices are to be paid within (days)" Text="{x:Bind ViewModel.InvoiceDueDays, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="3" />
+            <TextBlock Style="{StaticResource BcHeading}" Text="Reminders" />
+            <TextBlock Style="{StaticResource BcSoft}" Text="0 switches a reminder off. The app reminds only you, never the customer." />
+            <TextBox Header="Quote without an answer after (days)" Text="{x:Bind ViewModel.RemindQuoteDays, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="2" />
+            <TextBox Header="Invoice late by (days)" Text="{x:Bind ViewModel.RemindInvoiceDays, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="2" />
+            <TextBlock Style="{StaticResource BcHeading}" Text="Texts" />
+            <TextBox Header="Terms under every paper" Text="{x:Bind ViewModel.Terms, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="{x:Bind rules:Limits.Terms}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="96" MaxHeight="320" />
+            <TextBox Header="Greeting under messages" Text="{x:Bind ViewModel.SignOff, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="{x:Bind rules:Limits.SignOff}" />
+            <TextBlock Style="{StaticResource BcSoft}" Text="Your own message texts. Leave one empty to use the usual text. These words are filled in: {customer} {number} {about} {total} {until}" />
+            <TextBox Header="Send a quote" Text="{x:Bind ViewModel.SendQuote, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="{x:Bind rules:Limits.MessageWords}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="96" MaxHeight="320" />
+            <TextBox Header="Send an invoice" Text="{x:Bind ViewModel.SendInvoice, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="{x:Bind rules:Limits.MessageWords}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="96" MaxHeight="320" />
+            <TextBox Header="Ask about a quote" Text="{x:Bind ViewModel.ChaseQuote, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="{x:Bind rules:Limits.MessageWords}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="96" MaxHeight="320" />
+            <TextBox Header="Remind of an invoice" Text="{x:Bind ViewModel.ChaseInvoice, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="{x:Bind rules:Limits.MessageWords}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="96" MaxHeight="320" />
+            <TextBlock Style="{StaticResource BcHeading}" Text="Customers" />
+            <CheckBox IsChecked="{x:Bind ViewModel.FromHubSpot, Mode=TwoWay}"><TextBlock Style="{StaticResource BcText}" Text="My customers are kept in HubSpot" /></CheckBox>
+            <controls:Notice Text="{x:Bind ViewModel.Problem, Mode=OneWay}" Tone="Bad" />
+                <Button Style="{StaticResource BcMain}" Content="Save" IsEnabled="{x:Bind ViewModel.IsFree, Mode=OneWay}" Command="{x:Bind ViewModel.SaveCommand}" ToolTipService.ToolTip="Ctrl+S">
+                    <Button.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="S" /></Button.KeyboardAccelerators>
+                </Button>
+            </StackPanel>
+        </StackPanel>
+        </Grid>
+    </controls:PageBody>
+</views:ScreenPage>

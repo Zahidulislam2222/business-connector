@@ -1,0 +1,4135 @@
+{
+ "rule": "paperwork/totals.py. Amounts are whole pence. Rounding is half up.",
+ "cases": [
+  {
+   "name": "nothing",
+   "prices_include_tax": false,
+   "lines": [],
+   "result": {
+    "amounts": [],
+    "nets": [],
+    "taxes": [],
+    "net": 0,
+    "tax": 0,
+    "total": 0,
+    "complete": true
+   }
+  },
+  {
+   "name": "one tap at 20%",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "1",
+     "price": 8950,
+     "tax_percent": "20"
+    }
+   ],
+   "result": {
+    "amounts": [
+     8950
+    ],
+    "nets": [
+     8950
+    ],
+    "taxes": [
+     {
+      "percent": "20",
+      "net": 8950,
+      "tax": 1790
+     }
+    ],
+    "net": 8950,
+    "tax": 1790,
+    "total": 10740,
+    "complete": true
+   }
+  },
+  {
+   "name": "half a penny goes up",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "0.5",
+     "price": 1,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "0.5",
+     "price": 3,
+     "tax_percent": null
+    }
+   ],
+   "result": {
+    "amounts": [
+     1,
+     2
+    ],
+    "nets": [
+     1,
+     2
+    ],
+    "taxes": [
+     {
+      "percent": "20",
+      "net": 1,
+      "tax": 0
+     }
+    ],
+    "net": 3,
+    "tax": 0,
+    "total": 3,
+    "complete": true
+   }
+  },
+  {
+   "name": "tax once for each rate, not for each line",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "1",
+     "price": 3,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "1",
+     "price": 3,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "1",
+     "price": 3,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "1",
+     "price": 3,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "1",
+     "price": 3,
+     "tax_percent": "20"
+    }
+   ],
+   "result": {
+    "amounts": [
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "nets": [
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "taxes": [
+     {
+      "percent": "20",
+      "net": 15,
+      "tax": 3
+     }
+    ],
+    "net": 15,
+    "tax": 3,
+    "total": 18,
+    "complete": true
+   }
+  },
+  {
+   "name": "three rates and none",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "2",
+     "price": 1250,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "1.5",
+     "price": 4500,
+     "tax_percent": "5"
+    },
+    {
+     "quantity": "3",
+     "price": 999,
+     "tax_percent": "0"
+    },
+    {
+     "quantity": "1",
+     "price": 700,
+     "tax_percent": null
+    }
+   ],
+   "result": {
+    "amounts": [
+     2500,
+     6750,
+     2997,
+     700
+    ],
+    "nets": [
+     2500,
+     6750,
+     2997,
+     700
+    ],
+    "taxes": [
+     {
+      "percent": "0",
+      "net": 2997,
+      "tax": 0
+     },
+     {
+      "percent": "5",
+      "net": 6750,
+      "tax": 338
+     },
+     {
+      "percent": "20",
+      "net": 2500,
+      "tax": 500
+     }
+    ],
+    "net": 12947,
+    "tax": 838,
+    "total": 13785,
+    "complete": true
+   }
+  },
+  {
+   "name": "price with tax inside",
+   "prices_include_tax": true,
+   "lines": [
+    {
+     "quantity": "1",
+     "price": 100,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "1",
+     "price": 100,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "1",
+     "price": 100,
+     "tax_percent": "20"
+    }
+   ],
+   "result": {
+    "amounts": [
+     100,
+     100,
+     100
+    ],
+    "nets": [
+     83,
+     84,
+     83
+    ],
+    "taxes": [
+     {
+      "percent": "20",
+      "net": 250,
+      "tax": 50
+     }
+    ],
+    "net": 250,
+    "tax": 50,
+    "total": 300,
+    "complete": true
+   }
+  },
+  {
+   "name": "price with tax inside, two rates",
+   "prices_include_tax": true,
+   "lines": [
+    {
+     "quantity": "3",
+     "price": 333,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "1",
+     "price": 105,
+     "tax_percent": "5"
+    },
+    {
+     "quantity": "2",
+     "price": 50,
+     "tax_percent": null
+    }
+   ],
+   "result": {
+    "amounts": [
+     999,
+     105,
+     100
+    ],
+    "nets": [
+     833,
+     100,
+     100
+    ],
+    "taxes": [
+     {
+      "percent": "5",
+      "net": 100,
+      "tax": 5
+     },
+     {
+      "percent": "20",
+      "net": 833,
+      "tax": 166
+     }
+    ],
+    "net": 1033,
+    "tax": 171,
+    "total": 1204,
+    "complete": true
+   }
+  },
+  {
+   "name": "a line that still needs a price",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "1",
+     "price": null,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "2",
+     "price": 500,
+     "tax_percent": "20"
+    }
+   ],
+   "result": {
+    "amounts": [
+     null,
+     1000
+    ],
+    "nets": [
+     null,
+     1000
+    ],
+    "taxes": [
+     {
+      "percent": "20",
+      "net": 1000,
+      "tax": 200
+     }
+    ],
+    "net": 1000,
+    "tax": 200,
+    "total": 1200,
+    "complete": false
+   }
+  },
+  {
+   "name": "three decimals",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "1.125",
+     "price": 1999,
+     "tax_percent": "17.5"
+    },
+    {
+     "quantity": "0.001",
+     "price": 100000,
+     "tax_percent": "17.5"
+    }
+   ],
+   "result": {
+    "amounts": [
+     2249,
+     100
+    ],
+    "nets": [
+     2249,
+     100
+    ],
+    "taxes": [
+     {
+      "percent": "17.5",
+      "net": 2349,
+      "tax": 411
+     }
+    ],
+    "net": 2349,
+    "tax": 411,
+    "total": 2760,
+    "complete": true
+   }
+  },
+  {
+   "name": "large",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "100000",
+     "price": 10000000,
+     "tax_percent": "20"
+    }
+   ],
+   "result": {
+    "amounts": [
+     1000000000000
+    ],
+    "nets": [
+     1000000000000
+    ],
+    "taxes": [
+     {
+      "percent": "20",
+      "net": 1000000000000,
+      "tax": 200000000000
+     }
+    ],
+    "net": 1000000000000,
+    "tax": 200000000000,
+    "total": 1200000000000,
+    "complete": true
+   }
+  },
+  {
+   "name": "free of charge",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "1",
+     "price": 0,
+     "tax_percent": "20"
+    }
+   ],
+   "result": {
+    "amounts": [
+     0
+    ],
+    "nets": [
+     0
+    ],
+    "taxes": [
+     {
+      "percent": "20",
+      "net": 0,
+      "tax": 0
+     }
+    ],
+    "net": 0,
+    "tax": 0,
+    "total": 0,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 1",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "0.01",
+     "price": 145837,
+     "tax_percent": "0"
+    },
+    {
+     "quantity": "2",
+     "price": 144968,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "0.01",
+     "price": null,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "1",
+     "price": 133142,
+     "tax_percent": null
+    },
+    {
+     "quantity": "2",
+     "price": 248138,
+     "tax_percent": null
+    },
+    {
+     "quantity": "0.333",
+     "price": 19494,
+     "tax_percent": "5"
+    },
+    {
+     "quantity": "0.333",
+     "price": 80737,
+     "tax_percent": null
+    },
+    {
+     "quantity": "2",
+     "price": 195467,
+     "tax_percent": "23"
+    },
+    {
+     "quantity": "2",
+     "price": 719,
+     "tax_percent": null
+    }
+   ],
+   "result": {
+    "amounts": [
+     1458,
+     289936,
+     null,
+     133142,
+     496276,
+     6492,
+     26885,
+     390934,
+     1438
+    ],
+    "nets": [
+     1458,
+     289936,
+     null,
+     133142,
+     496276,
+     6492,
+     26885,
+     390934,
+     1438
+    ],
+    "taxes": [
+     {
+      "percent": "0",
+      "net": 1458,
+      "tax": 0
+     },
+     {
+      "percent": "5",
+      "net": 6492,
+      "tax": 325
+     },
+     {
+      "percent": "20",
+      "net": 289936,
+      "tax": 57987
+     },
+     {
+      "percent": "23",
+      "net": 390934,
+      "tax": 89915
+     }
+    ],
+    "net": 1346561,
+    "tax": 148227,
+    "total": 1494788,
+    "complete": false
+   }
+  },
+  {
+   "name": "mixed 2",
+   "prices_include_tax": true,
+   "lines": [
+    {
+     "quantity": "0.25",
+     "price": 169313,
+     "tax_percent": "17.5"
+    },
+    {
+     "quantity": "0.333",
+     "price": 66830,
+     "tax_percent": "0"
+    },
+    {
+     "quantity": "1",
+     "price": null,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "2",
+     "price": 200384,
+     "tax_percent": "0"
+    },
+    {
+     "quantity": "99.999",
+     "price": 179864,
+     "tax_percent": "23"
+    },
+    {
+     "quantity": "7.125",
+     "price": 146350,
+     "tax_percent": "12.5"
+    },
+    {
+     "quantity": "7.125",
+     "price": 106010,
+     "tax_percent": "5"
+    },
+    {
+     "quantity": "0.333",
+     "price": 207900,
+     "tax_percent": "23"
+    }
+   ],
+   "result": {
+    "amounts": [
+     42328,
+     22254,
+     null,
+     400768,
+     17986220,
+     1042744,
+     755321,
+     69231
+    ],
+    "nets": [
+     36024,
+     22254,
+     null,
+     400768,
+     14622943,
+     926884,
+     719353,
+     56285
+    ],
+    "taxes": [
+     {
+      "percent": "0",
+      "net": 423022,
+      "tax": 0
+     },
+     {
+      "percent": "5",
+      "net": 719353,
+      "tax": 35968
+     },
+     {
+      "percent": "12.5",
+      "net": 926884,
+      "tax": 115860
+     },
+     {
+      "percent": "17.5",
+      "net": 36024,
+      "tax": 6304
+     },
+     {
+      "percent": "23",
+      "net": 14679228,
+      "tax": 3376223
+     }
+    ],
+    "net": 16784511,
+    "tax": 3534355,
+    "total": 20318866,
+    "complete": false
+   }
+  },
+  {
+   "name": "mixed 3",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "7.125",
+     "price": 2782,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "7.125",
+     "price": 13631,
+     "tax_percent": "23"
+    },
+    {
+     "quantity": "3",
+     "price": 181251,
+     "tax_percent": null
+    }
+   ],
+   "result": {
+    "amounts": [
+     19822,
+     97121,
+     543753
+    ],
+    "nets": [
+     19822,
+     97121,
+     543753
+    ],
+    "taxes": [
+     {
+      "percent": "20",
+      "net": 19822,
+      "tax": 3964
+     },
+     {
+      "percent": "23",
+      "net": 97121,
+      "tax": 22338
+     }
+    ],
+    "net": 660696,
+    "tax": 26302,
+    "total": 686998,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 4",
+   "prices_include_tax": true,
+   "lines": [
+    {
+     "quantity": "12",
+     "price": 231716,
+     "tax_percent": "12.5"
+    },
+    {
+     "quantity": "3",
+     "price": 183750,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "1.5",
+     "price": 116150,
+     "tax_percent": "17.5"
+    }
+   ],
+   "result": {
+    "amounts": [
+     2780592,
+     551250,
+     174225
+    ],
+    "nets": [
+     2471637,
+     459375,
+     148277
+    ],
+    "taxes": [
+     {
+      "percent": "12.5",
+      "net": 2471637,
+      "tax": 308955
+     },
+     {
+      "percent": "17.5",
+      "net": 148277,
+      "tax": 25948
+     },
+     {
+      "percent": "20",
+      "net": 459375,
+      "tax": 91875
+     }
+    ],
+    "net": 3079289,
+    "tax": 426778,
+    "total": 3506067,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 5",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "0.01",
+     "price": 17233,
+     "tax_percent": "23"
+    },
+    {
+     "quantity": "3",
+     "price": 132874,
+     "tax_percent": "5"
+    },
+    {
+     "quantity": "0.01",
+     "price": 146618,
+     "tax_percent": "23"
+    },
+    {
+     "quantity": "0.01",
+     "price": 32615,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "0.333",
+     "price": 44471,
+     "tax_percent": null
+    },
+    {
+     "quantity": "1",
+     "price": 15207,
+     "tax_percent": "23"
+    },
+    {
+     "quantity": "1.5",
+     "price": 36741,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "2",
+     "price": 67793,
+     "tax_percent": null
+    }
+   ],
+   "result": {
+    "amounts": [
+     172,
+     398622,
+     1466,
+     326,
+     14809,
+     15207,
+     55112,
+     135586
+    ],
+    "nets": [
+     172,
+     398622,
+     1466,
+     326,
+     14809,
+     15207,
+     55112,
+     135586
+    ],
+    "taxes": [
+     {
+      "percent": "5",
+      "net": 398622,
+      "tax": 19931
+     },
+     {
+      "percent": "20",
+      "net": 55438,
+      "tax": 11088
+     },
+     {
+      "percent": "23",
+      "net": 16845,
+      "tax": 3874
+     }
+    ],
+    "net": 621300,
+    "tax": 34893,
+    "total": 656193,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 6",
+   "prices_include_tax": true,
+   "lines": [
+    {
+     "quantity": "1",
+     "price": 84558,
+     "tax_percent": "12.5"
+    },
+    {
+     "quantity": "1",
+     "price": 119962,
+     "tax_percent": "17.5"
+    },
+    {
+     "quantity": "1.5",
+     "price": null,
+     "tax_percent": "17.5"
+    },
+    {
+     "quantity": "1",
+     "price": 102739,
+     "tax_percent": "0"
+    },
+    {
+     "quantity": "99.999",
+     "price": 34736,
+     "tax_percent": "12.5"
+    }
+   ],
+   "result": {
+    "amounts": [
+     84558,
+     119962,
+     null,
+     102739,
+     3473565
+    ],
+    "nets": [
+     75163,
+     102095,
+     null,
+     102739,
+     3087613
+    ],
+    "taxes": [
+     {
+      "percent": "0",
+      "net": 102739,
+      "tax": 0
+     },
+     {
+      "percent": "12.5",
+      "net": 3162776,
+      "tax": 395347
+     },
+     {
+      "percent": "17.5",
+      "net": 102095,
+      "tax": 17867
+     }
+    ],
+    "net": 3367610,
+    "tax": 413214,
+    "total": 3780824,
+    "complete": false
+   }
+  },
+  {
+   "name": "mixed 7",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "3",
+     "price": 51703,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "99.999",
+     "price": 180812,
+     "tax_percent": "23"
+    },
+    {
+     "quantity": "7.125",
+     "price": 48265,
+     "tax_percent": "20"
+    }
+   ],
+   "result": {
+    "amounts": [
+     155109,
+     18081019,
+     343888
+    ],
+    "nets": [
+     155109,
+     18081019,
+     343888
+    ],
+    "taxes": [
+     {
+      "percent": "20",
+      "net": 498997,
+      "tax": 99799
+     },
+     {
+      "percent": "23",
+      "net": 18081019,
+      "tax": 4158634
+     }
+    ],
+    "net": 18580016,
+    "tax": 4258433,
+    "total": 22838449,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 8",
+   "prices_include_tax": true,
+   "lines": [
+    {
+     "quantity": "3",
+     "price": 188363,
+     "tax_percent": "5"
+    },
+    {
+     "quantity": "2",
+     "price": 111098,
+     "tax_percent": "17.5"
+    },
+    {
+     "quantity": "3",
+     "price": 25568,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "0.25",
+     "price": 142608,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "0.25",
+     "price": 102532,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "99.999",
+     "price": 184192,
+     "tax_percent": "0"
+    },
+    {
+     "quantity": "0.25",
+     "price": 144655,
+     "tax_percent": "12.5"
+    },
+    {
+     "quantity": "0.333",
+     "price": 9416,
+     "tax_percent": "0"
+    },
+    {
+     "quantity": "12",
+     "price": 6642,
+     "tax_percent": "20"
+    }
+   ],
+   "result": {
+    "amounts": [
+     565089,
+     222196,
+     76704,
+     35652,
+     25633,
+     18419016,
+     36164,
+     3136,
+     79704
+    ],
+    "nets": [
+     538180,
+     189103,
+     63920,
+     29710,
+     21361,
+     18419016,
+     32146,
+     3136,
+     66420
+    ],
+    "taxes": [
+     {
+      "percent": "0",
+      "net": 18422152,
+      "tax": 0
+     },
+     {
+      "percent": "5",
+      "net": 538180,
+      "tax": 26909
+     },
+     {
+      "percent": "12.5",
+      "net": 32146,
+      "tax": 4018
+     },
+     {
+      "percent": "17.5",
+      "net": 189103,
+      "tax": 33093
+     },
+     {
+      "percent": "20",
+      "net": 181411,
+      "tax": 36282
+     }
+    ],
+    "net": 19362992,
+    "tax": 100302,
+    "total": 19463294,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 9",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "1",
+     "price": 56403,
+     "tax_percent": "23"
+    },
+    {
+     "quantity": "1",
+     "price": 107390,
+     "tax_percent": "0"
+    },
+    {
+     "quantity": "1.5",
+     "price": 87252,
+     "tax_percent": "0"
+    },
+    {
+     "quantity": "99.999",
+     "price": 159463,
+     "tax_percent": "5"
+    },
+    {
+     "quantity": "0.333",
+     "price": 159575,
+     "tax_percent": "20"
+    }
+   ],
+   "result": {
+    "amounts": [
+     56403,
+     107390,
+     130878,
+     15946141,
+     53138
+    ],
+    "nets": [
+     56403,
+     107390,
+     130878,
+     15946141,
+     53138
+    ],
+    "taxes": [
+     {
+      "percent": "0",
+      "net": 238268,
+      "tax": 0
+     },
+     {
+      "percent": "5",
+      "net": 15946141,
+      "tax": 797307
+     },
+     {
+      "percent": "20",
+      "net": 53138,
+      "tax": 10628
+     },
+     {
+      "percent": "23",
+      "net": 56403,
+      "tax": 12973
+     }
+    ],
+    "net": 16293950,
+    "tax": 820908,
+    "total": 17114858,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 10",
+   "prices_include_tax": true,
+   "lines": [
+    {
+     "quantity": "3",
+     "price": 246069,
+     "tax_percent": "20"
+    }
+   ],
+   "result": {
+    "amounts": [
+     738207
+    ],
+    "nets": [
+     615173
+    ],
+    "taxes": [
+     {
+      "percent": "20",
+      "net": 615173,
+      "tax": 123034
+     }
+    ],
+    "net": 615173,
+    "tax": 123034,
+    "total": 738207,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 11",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "3",
+     "price": 17803,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "2",
+     "price": 245962,
+     "tax_percent": "0"
+    },
+    {
+     "quantity": "7.125",
+     "price": 235922,
+     "tax_percent": "23"
+    },
+    {
+     "quantity": "3",
+     "price": 56866,
+     "tax_percent": "20"
+    }
+   ],
+   "result": {
+    "amounts": [
+     53409,
+     491924,
+     1680944,
+     170598
+    ],
+    "nets": [
+     53409,
+     491924,
+     1680944,
+     170598
+    ],
+    "taxes": [
+     {
+      "percent": "0",
+      "net": 491924,
+      "tax": 0
+     },
+     {
+      "percent": "20",
+      "net": 224007,
+      "tax": 44801
+     },
+     {
+      "percent": "23",
+      "net": 1680944,
+      "tax": 386617
+     }
+    ],
+    "net": 2396875,
+    "tax": 431418,
+    "total": 2828293,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 12",
+   "prices_include_tax": true,
+   "lines": [
+    {
+     "quantity": "1.5",
+     "price": 70957,
+     "tax_percent": "12.5"
+    },
+    {
+     "quantity": "1.5",
+     "price": 17461,
+     "tax_percent": "5"
+    },
+    {
+     "quantity": "3",
+     "price": null,
+     "tax_percent": "12.5"
+    },
+    {
+     "quantity": "0.25",
+     "price": 51215,
+     "tax_percent": "23"
+    }
+   ],
+   "result": {
+    "amounts": [
+     106436,
+     26192,
+     null,
+     12804
+    ],
+    "nets": [
+     94610,
+     24945,
+     null,
+     10410
+    ],
+    "taxes": [
+     {
+      "percent": "5",
+      "net": 24945,
+      "tax": 1247
+     },
+     {
+      "percent": "12.5",
+      "net": 94610,
+      "tax": 11826
+     },
+     {
+      "percent": "23",
+      "net": 10410,
+      "tax": 2394
+     }
+    ],
+    "net": 129965,
+    "tax": 15467,
+    "total": 145432,
+    "complete": false
+   }
+  },
+  {
+   "name": "mixed 13",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "3",
+     "price": 42152,
+     "tax_percent": "17.5"
+    },
+    {
+     "quantity": "0.333",
+     "price": 85608,
+     "tax_percent": "17.5"
+    },
+    {
+     "quantity": "1.5",
+     "price": 79579,
+     "tax_percent": null
+    },
+    {
+     "quantity": "1.5",
+     "price": 113468,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "0.01",
+     "price": 193691,
+     "tax_percent": null
+    },
+    {
+     "quantity": "12",
+     "price": null,
+     "tax_percent": "23"
+    }
+   ],
+   "result": {
+    "amounts": [
+     126456,
+     28507,
+     119369,
+     170202,
+     1937,
+     null
+    ],
+    "nets": [
+     126456,
+     28507,
+     119369,
+     170202,
+     1937,
+     null
+    ],
+    "taxes": [
+     {
+      "percent": "17.5",
+      "net": 154963,
+      "tax": 27119
+     },
+     {
+      "percent": "20",
+      "net": 170202,
+      "tax": 34040
+     }
+    ],
+    "net": 446471,
+    "tax": 61159,
+    "total": 507630,
+    "complete": false
+   }
+  },
+  {
+   "name": "mixed 14",
+   "prices_include_tax": true,
+   "lines": [
+    {
+     "quantity": "7.125",
+     "price": null,
+     "tax_percent": "12.5"
+    },
+    {
+     "quantity": "0.333",
+     "price": 117097,
+     "tax_percent": "5"
+    },
+    {
+     "quantity": "7.125",
+     "price": 178985,
+     "tax_percent": "0"
+    },
+    {
+     "quantity": "3",
+     "price": 205307,
+     "tax_percent": "5"
+    }
+   ],
+   "result": {
+    "amounts": [
+     null,
+     38993,
+     1275268,
+     615921
+    ],
+    "nets": [
+     null,
+     37136,
+     1275268,
+     586592
+    ],
+    "taxes": [
+     {
+      "percent": "0",
+      "net": 1275268,
+      "tax": 0
+     },
+     {
+      "percent": "5",
+      "net": 623728,
+      "tax": 31186
+     }
+    ],
+    "net": 1898996,
+    "tax": 31186,
+    "total": 1930182,
+    "complete": false
+   }
+  },
+  {
+   "name": "mixed 15",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "2",
+     "price": 240116,
+     "tax_percent": "5"
+    },
+    {
+     "quantity": "1",
+     "price": 187333,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "12",
+     "price": 16543,
+     "tax_percent": null
+    },
+    {
+     "quantity": "0.01",
+     "price": 20112,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "99.999",
+     "price": 159659,
+     "tax_percent": "12.5"
+    }
+   ],
+   "result": {
+    "amounts": [
+     480232,
+     187333,
+     198516,
+     201,
+     15965740
+    ],
+    "nets": [
+     480232,
+     187333,
+     198516,
+     201,
+     15965740
+    ],
+    "taxes": [
+     {
+      "percent": "5",
+      "net": 480232,
+      "tax": 24012
+     },
+     {
+      "percent": "12.5",
+      "net": 15965740,
+      "tax": 1995718
+     },
+     {
+      "percent": "20",
+      "net": 187534,
+      "tax": 37507
+     }
+    ],
+    "net": 16832022,
+    "tax": 2057237,
+    "total": 18889259,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 16",
+   "prices_include_tax": true,
+   "lines": [
+    {
+     "quantity": "99.999",
+     "price": 101126,
+     "tax_percent": "12.5"
+    },
+    {
+     "quantity": "0.25",
+     "price": 54898,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "3",
+     "price": 75243,
+     "tax_percent": null
+    },
+    {
+     "quantity": "99.999",
+     "price": 121032,
+     "tax_percent": "0"
+    }
+   ],
+   "result": {
+    "amounts": [
+     10112499,
+     13725,
+     225729,
+     12103079
+    ],
+    "nets": [
+     8988888,
+     11438,
+     225729,
+     12103079
+    ],
+    "taxes": [
+     {
+      "percent": "0",
+      "net": 12103079,
+      "tax": 0
+     },
+     {
+      "percent": "12.5",
+      "net": 8988888,
+      "tax": 1123611
+     },
+     {
+      "percent": "20",
+      "net": 11438,
+      "tax": 2287
+     }
+    ],
+    "net": 21329134,
+    "tax": 1125898,
+    "total": 22455032,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 17",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "0.333",
+     "price": 134046,
+     "tax_percent": "20"
+    }
+   ],
+   "result": {
+    "amounts": [
+     44637
+    ],
+    "nets": [
+     44637
+    ],
+    "taxes": [
+     {
+      "percent": "20",
+      "net": 44637,
+      "tax": 8927
+     }
+    ],
+    "net": 44637,
+    "tax": 8927,
+    "total": 53564,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 18",
+   "prices_include_tax": true,
+   "lines": [
+    {
+     "quantity": "12",
+     "price": 219501,
+     "tax_percent": "12.5"
+    },
+    {
+     "quantity": "3",
+     "price": 37932,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "2",
+     "price": 102910,
+     "tax_percent": null
+    }
+   ],
+   "result": {
+    "amounts": [
+     2634012,
+     113796,
+     205820
+    ],
+    "nets": [
+     2341344,
+     94830,
+     205820
+    ],
+    "taxes": [
+     {
+      "percent": "12.5",
+      "net": 2341344,
+      "tax": 292668
+     },
+     {
+      "percent": "20",
+      "net": 94830,
+      "tax": 18966
+     }
+    ],
+    "net": 2641994,
+    "tax": 311634,
+    "total": 2953628,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 19",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "0.01",
+     "price": 57610,
+     "tax_percent": "0"
+    }
+   ],
+   "result": {
+    "amounts": [
+     576
+    ],
+    "nets": [
+     576
+    ],
+    "taxes": [
+     {
+      "percent": "0",
+      "net": 576,
+      "tax": 0
+     }
+    ],
+    "net": 576,
+    "tax": 0,
+    "total": 576,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 20",
+   "prices_include_tax": true,
+   "lines": [
+    {
+     "quantity": "0.25",
+     "price": null,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "99.999",
+     "price": 42602,
+     "tax_percent": "17.5"
+    }
+   ],
+   "result": {
+    "amounts": [
+     null,
+     4260157
+    ],
+    "nets": [
+     null,
+     3625666
+    ],
+    "taxes": [
+     {
+      "percent": "17.5",
+      "net": 3625666,
+      "tax": 634491
+     }
+    ],
+    "net": 3625666,
+    "tax": 634491,
+    "total": 4260157,
+    "complete": false
+   }
+  },
+  {
+   "name": "mixed 21",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "3",
+     "price": 88729,
+     "tax_percent": "12.5"
+    },
+    {
+     "quantity": "2",
+     "price": 209272,
+     "tax_percent": "23"
+    },
+    {
+     "quantity": "1",
+     "price": 225366,
+     "tax_percent": "17.5"
+    },
+    {
+     "quantity": "7.125",
+     "price": 53941,
+     "tax_percent": "12.5"
+    },
+    {
+     "quantity": "0.01",
+     "price": 129771,
+     "tax_percent": "0"
+    }
+   ],
+   "result": {
+    "amounts": [
+     266187,
+     418544,
+     225366,
+     384330,
+     1298
+    ],
+    "nets": [
+     266187,
+     418544,
+     225366,
+     384330,
+     1298
+    ],
+    "taxes": [
+     {
+      "percent": "0",
+      "net": 1298,
+      "tax": 0
+     },
+     {
+      "percent": "12.5",
+      "net": 650517,
+      "tax": 81315
+     },
+     {
+      "percent": "17.5",
+      "net": 225366,
+      "tax": 39439
+     },
+     {
+      "percent": "23",
+      "net": 418544,
+      "tax": 96265
+     }
+    ],
+    "net": 1295725,
+    "tax": 217019,
+    "total": 1512744,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 22",
+   "prices_include_tax": true,
+   "lines": [
+    {
+     "quantity": "99.999",
+     "price": 230132,
+     "tax_percent": "5"
+    },
+    {
+     "quantity": "3",
+     "price": 230823,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "99.999",
+     "price": 18819,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "1",
+     "price": 198137,
+     "tax_percent": "23"
+    }
+   ],
+   "result": {
+    "amounts": [
+     23012970,
+     692469,
+     1881881,
+     198137
+    ],
+    "nets": [
+     21917114,
+     577058,
+     1568234,
+     161087
+    ],
+    "taxes": [
+     {
+      "percent": "5",
+      "net": 21917114,
+      "tax": 1095856
+     },
+     {
+      "percent": "20",
+      "net": 2145292,
+      "tax": 429058
+     },
+     {
+      "percent": "23",
+      "net": 161087,
+      "tax": 37050
+     }
+    ],
+    "net": 24223493,
+    "tax": 1561964,
+    "total": 25785457,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 23",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "3",
+     "price": 186391,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "1",
+     "price": 236584,
+     "tax_percent": "0"
+    },
+    {
+     "quantity": "2",
+     "price": 85129,
+     "tax_percent": null
+    },
+    {
+     "quantity": "0.25",
+     "price": 134882,
+     "tax_percent": "5"
+    },
+    {
+     "quantity": "0.01",
+     "price": 176933,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "0.333",
+     "price": 57582,
+     "tax_percent": "5"
+    },
+    {
+     "quantity": "99.999",
+     "price": 113165,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "3",
+     "price": 60068,
+     "tax_percent": "0"
+    }
+   ],
+   "result": {
+    "amounts": [
+     559173,
+     236584,
+     170258,
+     33721,
+     1769,
+     19175,
+     11316387,
+     180204
+    ],
+    "nets": [
+     559173,
+     236584,
+     170258,
+     33721,
+     1769,
+     19175,
+     11316387,
+     180204
+    ],
+    "taxes": [
+     {
+      "percent": "0",
+      "net": 416788,
+      "tax": 0
+     },
+     {
+      "percent": "5",
+      "net": 52896,
+      "tax": 2645
+     },
+     {
+      "percent": "20",
+      "net": 11877329,
+      "tax": 2375466
+     }
+    ],
+    "net": 12517271,
+    "tax": 2378111,
+    "total": 14895382,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 24",
+   "prices_include_tax": true,
+   "lines": [
+    {
+     "quantity": "1",
+     "price": 10382,
+     "tax_percent": "5"
+    },
+    {
+     "quantity": "7.125",
+     "price": null,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "2",
+     "price": 54722,
+     "tax_percent": "5"
+    },
+    {
+     "quantity": "1.5",
+     "price": 92183,
+     "tax_percent": "23"
+    }
+   ],
+   "result": {
+    "amounts": [
+     10382,
+     null,
+     109444,
+     138275
+    ],
+    "nets": [
+     9888,
+     null,
+     104232,
+     112419
+    ],
+    "taxes": [
+     {
+      "percent": "5",
+      "net": 114120,
+      "tax": 5706
+     },
+     {
+      "percent": "23",
+      "net": 112419,
+      "tax": 25856
+     }
+    ],
+    "net": 226539,
+    "tax": 31562,
+    "total": 258101,
+    "complete": false
+   }
+  },
+  {
+   "name": "mixed 25",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "0.333",
+     "price": 150864,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "0.25",
+     "price": 1234,
+     "tax_percent": "23"
+    },
+    {
+     "quantity": "1.5",
+     "price": 208938,
+     "tax_percent": "0"
+    }
+   ],
+   "result": {
+    "amounts": [
+     50238,
+     309,
+     313407
+    ],
+    "nets": [
+     50238,
+     309,
+     313407
+    ],
+    "taxes": [
+     {
+      "percent": "0",
+      "net": 313407,
+      "tax": 0
+     },
+     {
+      "percent": "20",
+      "net": 50238,
+      "tax": 10048
+     },
+     {
+      "percent": "23",
+      "net": 309,
+      "tax": 71
+     }
+    ],
+    "net": 363954,
+    "tax": 10119,
+    "total": 374073,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 26",
+   "prices_include_tax": true,
+   "lines": [
+    {
+     "quantity": "1.5",
+     "price": null,
+     "tax_percent": "12.5"
+    },
+    {
+     "quantity": "99.999",
+     "price": 71124,
+     "tax_percent": "23"
+    },
+    {
+     "quantity": "12",
+     "price": 93663,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "99.999",
+     "price": 139422,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "1.5",
+     "price": 204243,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "12",
+     "price": 162461,
+     "tax_percent": "23"
+    },
+    {
+     "quantity": "0.01",
+     "price": 216931,
+     "tax_percent": "0"
+    }
+   ],
+   "result": {
+    "amounts": [
+     null,
+     7112329,
+     1123956,
+     13942061,
+     306365,
+     1949532,
+     2169
+    ],
+    "nets": [
+     null,
+     5782381,
+     936630,
+     11618384,
+     255304,
+     1584986,
+     2169
+    ],
+    "taxes": [
+     {
+      "percent": "0",
+      "net": 2169,
+      "tax": 0
+     },
+     {
+      "percent": "20",
+      "net": 12810318,
+      "tax": 2562064
+     },
+     {
+      "percent": "23",
+      "net": 7367367,
+      "tax": 1694494
+     }
+    ],
+    "net": 20179854,
+    "tax": 4256558,
+    "total": 24436412,
+    "complete": false
+   }
+  },
+  {
+   "name": "mixed 27",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "0.01",
+     "price": 131086,
+     "tax_percent": "0"
+    },
+    {
+     "quantity": "99.999",
+     "price": 165733,
+     "tax_percent": "12.5"
+    },
+    {
+     "quantity": "12",
+     "price": null,
+     "tax_percent": "0"
+    }
+   ],
+   "result": {
+    "amounts": [
+     1311,
+     16573134,
+     null
+    ],
+    "nets": [
+     1311,
+     16573134,
+     null
+    ],
+    "taxes": [
+     {
+      "percent": "0",
+      "net": 1311,
+      "tax": 0
+     },
+     {
+      "percent": "12.5",
+      "net": 16573134,
+      "tax": 2071642
+     }
+    ],
+    "net": 16574445,
+    "tax": 2071642,
+    "total": 18646087,
+    "complete": false
+   }
+  },
+  {
+   "name": "mixed 28",
+   "prices_include_tax": true,
+   "lines": [
+    {
+     "quantity": "0.25",
+     "price": 103943,
+     "tax_percent": "23"
+    }
+   ],
+   "result": {
+    "amounts": [
+     25986
+    ],
+    "nets": [
+     21127
+    ],
+    "taxes": [
+     {
+      "percent": "23",
+      "net": 21127,
+      "tax": 4859
+     }
+    ],
+    "net": 21127,
+    "tax": 4859,
+    "total": 25986,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 29",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "7.125",
+     "price": 51687,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "0.01",
+     "price": 231765,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "7.125",
+     "price": 51753,
+     "tax_percent": "5"
+    }
+   ],
+   "result": {
+    "amounts": [
+     368270,
+     2318,
+     368740
+    ],
+    "nets": [
+     368270,
+     2318,
+     368740
+    ],
+    "taxes": [
+     {
+      "percent": "5",
+      "net": 368740,
+      "tax": 18437
+     },
+     {
+      "percent": "20",
+      "net": 370588,
+      "tax": 74118
+     }
+    ],
+    "net": 739328,
+    "tax": 92555,
+    "total": 831883,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 30",
+   "prices_include_tax": true,
+   "lines": [
+    {
+     "quantity": "0.333",
+     "price": 181317,
+     "tax_percent": null
+    },
+    {
+     "quantity": "12",
+     "price": 234283,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "2",
+     "price": 120113,
+     "tax_percent": "17.5"
+    },
+    {
+     "quantity": "1.5",
+     "price": 200838,
+     "tax_percent": "0"
+    },
+    {
+     "quantity": "1.5",
+     "price": 142889,
+     "tax_percent": "0"
+    }
+   ],
+   "result": {
+    "amounts": [
+     60379,
+     2811396,
+     240226,
+     301257,
+     214334
+    ],
+    "nets": [
+     60379,
+     2342830,
+     204448,
+     301257,
+     214334
+    ],
+    "taxes": [
+     {
+      "percent": "0",
+      "net": 515591,
+      "tax": 0
+     },
+     {
+      "percent": "17.5",
+      "net": 204448,
+      "tax": 35778
+     },
+     {
+      "percent": "20",
+      "net": 2342830,
+      "tax": 468566
+     }
+    ],
+    "net": 3123248,
+    "tax": 504344,
+    "total": 3627592,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 31",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "1.5",
+     "price": 13304,
+     "tax_percent": "17.5"
+    },
+    {
+     "quantity": "0.25",
+     "price": 100109,
+     "tax_percent": "0"
+    },
+    {
+     "quantity": "2",
+     "price": 66027,
+     "tax_percent": "23"
+    },
+    {
+     "quantity": "0.01",
+     "price": 99464,
+     "tax_percent": null
+    },
+    {
+     "quantity": "12",
+     "price": 57330,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "2",
+     "price": 246382,
+     "tax_percent": "0"
+    },
+    {
+     "quantity": "1",
+     "price": 38909,
+     "tax_percent": null
+    }
+   ],
+   "result": {
+    "amounts": [
+     19956,
+     25027,
+     132054,
+     995,
+     687960,
+     492764,
+     38909
+    ],
+    "nets": [
+     19956,
+     25027,
+     132054,
+     995,
+     687960,
+     492764,
+     38909
+    ],
+    "taxes": [
+     {
+      "percent": "0",
+      "net": 517791,
+      "tax": 0
+     },
+     {
+      "percent": "17.5",
+      "net": 19956,
+      "tax": 3492
+     },
+     {
+      "percent": "20",
+      "net": 687960,
+      "tax": 137592
+     },
+     {
+      "percent": "23",
+      "net": 132054,
+      "tax": 30372
+     }
+    ],
+    "net": 1397665,
+    "tax": 171456,
+    "total": 1569121,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 32",
+   "prices_include_tax": true,
+   "lines": [
+    {
+     "quantity": "7.125",
+     "price": 67990,
+     "tax_percent": null
+    }
+   ],
+   "result": {
+    "amounts": [
+     484429
+    ],
+    "nets": [
+     484429
+    ],
+    "taxes": [],
+    "net": 484429,
+    "tax": 0,
+    "total": 484429,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 33",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "1.5",
+     "price": 74380,
+     "tax_percent": "23"
+    },
+    {
+     "quantity": "7.125",
+     "price": 169524,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "3",
+     "price": 86243,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "0.333",
+     "price": 216517,
+     "tax_percent": "23"
+    },
+    {
+     "quantity": "1",
+     "price": 157768,
+     "tax_percent": "20"
+    }
+   ],
+   "result": {
+    "amounts": [
+     111570,
+     1207859,
+     258729,
+     72100,
+     157768
+    ],
+    "nets": [
+     111570,
+     1207859,
+     258729,
+     72100,
+     157768
+    ],
+    "taxes": [
+     {
+      "percent": "20",
+      "net": 1624356,
+      "tax": 324871
+     },
+     {
+      "percent": "23",
+      "net": 183670,
+      "tax": 42244
+     }
+    ],
+    "net": 1808026,
+    "tax": 367115,
+    "total": 2175141,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 34",
+   "prices_include_tax": true,
+   "lines": [
+    {
+     "quantity": "99.999",
+     "price": 143367,
+     "tax_percent": "17.5"
+    }
+   ],
+   "result": {
+    "amounts": [
+     14336557
+    ],
+    "nets": [
+     12201325
+    ],
+    "taxes": [
+     {
+      "percent": "17.5",
+      "net": 12201325,
+      "tax": 2135232
+     }
+    ],
+    "net": 12201325,
+    "tax": 2135232,
+    "total": 14336557,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 35",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "3",
+     "price": 76316,
+     "tax_percent": "0"
+    },
+    {
+     "quantity": "1.5",
+     "price": 185537,
+     "tax_percent": "5"
+    },
+    {
+     "quantity": "1.5",
+     "price": 157173,
+     "tax_percent": null
+    },
+    {
+     "quantity": "99.999",
+     "price": 98650,
+     "tax_percent": "5"
+    },
+    {
+     "quantity": "1",
+     "price": 88869,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "2",
+     "price": 174851,
+     "tax_percent": "12.5"
+    }
+   ],
+   "result": {
+    "amounts": [
+     228948,
+     278306,
+     235760,
+     9864901,
+     88869,
+     349702
+    ],
+    "nets": [
+     228948,
+     278306,
+     235760,
+     9864901,
+     88869,
+     349702
+    ],
+    "taxes": [
+     {
+      "percent": "0",
+      "net": 228948,
+      "tax": 0
+     },
+     {
+      "percent": "5",
+      "net": 10143207,
+      "tax": 507160
+     },
+     {
+      "percent": "12.5",
+      "net": 349702,
+      "tax": 43713
+     },
+     {
+      "percent": "20",
+      "net": 88869,
+      "tax": 17774
+     }
+    ],
+    "net": 11046486,
+    "tax": 568647,
+    "total": 11615133,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 36",
+   "prices_include_tax": true,
+   "lines": [
+    {
+     "quantity": "0.25",
+     "price": 88459,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "0.333",
+     "price": 165716,
+     "tax_percent": "23"
+    },
+    {
+     "quantity": "12",
+     "price": 59443,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "99.999",
+     "price": null,
+     "tax_percent": "12.5"
+    },
+    {
+     "quantity": "12",
+     "price": 183559,
+     "tax_percent": "12.5"
+    }
+   ],
+   "result": {
+    "amounts": [
+     22115,
+     55183,
+     713316,
+     null,
+     2202708
+    ],
+    "nets": [
+     18429,
+     44864,
+     594430,
+     null,
+     1957963
+    ],
+    "taxes": [
+     {
+      "percent": "12.5",
+      "net": 1957963,
+      "tax": 244745
+     },
+     {
+      "percent": "20",
+      "net": 612859,
+      "tax": 122572
+     },
+     {
+      "percent": "23",
+      "net": 44864,
+      "tax": 10319
+     }
+    ],
+    "net": 2615686,
+    "tax": 377636,
+    "total": 2993322,
+    "complete": false
+   }
+  },
+  {
+   "name": "mixed 37",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "0.01",
+     "price": 182226,
+     "tax_percent": "5"
+    },
+    {
+     "quantity": "1.5",
+     "price": null,
+     "tax_percent": null
+    },
+    {
+     "quantity": "0.333",
+     "price": 80609,
+     "tax_percent": "23"
+    }
+   ],
+   "result": {
+    "amounts": [
+     1822,
+     null,
+     26843
+    ],
+    "nets": [
+     1822,
+     null,
+     26843
+    ],
+    "taxes": [
+     {
+      "percent": "5",
+      "net": 1822,
+      "tax": 91
+     },
+     {
+      "percent": "23",
+      "net": 26843,
+      "tax": 6174
+     }
+    ],
+    "net": 28665,
+    "tax": 6265,
+    "total": 34930,
+    "complete": false
+   }
+  },
+  {
+   "name": "mixed 38",
+   "prices_include_tax": true,
+   "lines": [
+    {
+     "quantity": "2",
+     "price": 117247,
+     "tax_percent": "12.5"
+    },
+    {
+     "quantity": "99.999",
+     "price": 91196,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "2",
+     "price": 188066,
+     "tax_percent": "12.5"
+    }
+   ],
+   "result": {
+    "amounts": [
+     234494,
+     9119509,
+     376132
+    ],
+    "nets": [
+     208439,
+     7599591,
+     334340
+    ],
+    "taxes": [
+     {
+      "percent": "12.5",
+      "net": 542779,
+      "tax": 67847
+     },
+     {
+      "percent": "20",
+      "net": 7599591,
+      "tax": 1519918
+     }
+    ],
+    "net": 8142370,
+    "tax": 1587765,
+    "total": 9730135,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 39",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "99.999",
+     "price": 77389,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "0.01",
+     "price": 151876,
+     "tax_percent": "23"
+    },
+    {
+     "quantity": "7.125",
+     "price": 102428,
+     "tax_percent": "0"
+    },
+    {
+     "quantity": "0.25",
+     "price": 56722,
+     "tax_percent": "17.5"
+    },
+    {
+     "quantity": "12",
+     "price": 115998,
+     "tax_percent": "23"
+    }
+   ],
+   "result": {
+    "amounts": [
+     7738823,
+     1519,
+     729800,
+     14181,
+     1391976
+    ],
+    "nets": [
+     7738823,
+     1519,
+     729800,
+     14181,
+     1391976
+    ],
+    "taxes": [
+     {
+      "percent": "0",
+      "net": 729800,
+      "tax": 0
+     },
+     {
+      "percent": "17.5",
+      "net": 14181,
+      "tax": 2482
+     },
+     {
+      "percent": "20",
+      "net": 7738823,
+      "tax": 1547765
+     },
+     {
+      "percent": "23",
+      "net": 1393495,
+      "tax": 320504
+     }
+    ],
+    "net": 9876299,
+    "tax": 1870751,
+    "total": 11747050,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 40",
+   "prices_include_tax": true,
+   "lines": [
+    {
+     "quantity": "1",
+     "price": 233296,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "1.5",
+     "price": 37585,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "99.999",
+     "price": 247504,
+     "tax_percent": "23"
+    },
+    {
+     "quantity": "0.25",
+     "price": 30351,
+     "tax_percent": "17.5"
+    },
+    {
+     "quantity": "1.5",
+     "price": 232545,
+     "tax_percent": "17.5"
+    },
+    {
+     "quantity": "0.25",
+     "price": 63320,
+     "tax_percent": "17.5"
+    }
+   ],
+   "result": {
+    "amounts": [
+     233296,
+     56378,
+     24750152,
+     7588,
+     348818,
+     15830
+    ],
+    "nets": [
+     194413,
+     46982,
+     20122075,
+     6458,
+     296866,
+     13473
+    ],
+    "taxes": [
+     {
+      "percent": "17.5",
+      "net": 316797,
+      "tax": 55439
+     },
+     {
+      "percent": "20",
+      "net": 241395,
+      "tax": 48279
+     },
+     {
+      "percent": "23",
+      "net": 20122075,
+      "tax": 4628077
+     }
+    ],
+    "net": 20680267,
+    "tax": 4731795,
+    "total": 25412062,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 41",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "0.01",
+     "price": 85439,
+     "tax_percent": "12.5"
+    },
+    {
+     "quantity": "1.5",
+     "price": 128351,
+     "tax_percent": "12.5"
+    },
+    {
+     "quantity": "0.25",
+     "price": 137865,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "99.999",
+     "price": 247253,
+     "tax_percent": "23"
+    }
+   ],
+   "result": {
+    "amounts": [
+     854,
+     192527,
+     34466,
+     24725053
+    ],
+    "nets": [
+     854,
+     192527,
+     34466,
+     24725053
+    ],
+    "taxes": [
+     {
+      "percent": "12.5",
+      "net": 193381,
+      "tax": 24173
+     },
+     {
+      "percent": "20",
+      "net": 34466,
+      "tax": 6893
+     },
+     {
+      "percent": "23",
+      "net": 24725053,
+      "tax": 5686762
+     }
+    ],
+    "net": 24952900,
+    "tax": 5717828,
+    "total": 30670728,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 42",
+   "prices_include_tax": true,
+   "lines": [
+    {
+     "quantity": "0.01",
+     "price": 96852,
+     "tax_percent": "23"
+    },
+    {
+     "quantity": "7.125",
+     "price": 229480,
+     "tax_percent": "12.5"
+    }
+   ],
+   "result": {
+    "amounts": [
+     969,
+     1635045
+    ],
+    "nets": [
+     788,
+     1453373
+    ],
+    "taxes": [
+     {
+      "percent": "12.5",
+      "net": 1453373,
+      "tax": 181672
+     },
+     {
+      "percent": "23",
+      "net": 788,
+      "tax": 181
+     }
+    ],
+    "net": 1454161,
+    "tax": 181853,
+    "total": 1636014,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 43",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "1.5",
+     "price": 232771,
+     "tax_percent": "0"
+    },
+    {
+     "quantity": "99.999",
+     "price": 65485,
+     "tax_percent": "5"
+    },
+    {
+     "quantity": "3",
+     "price": 183661,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "0.25",
+     "price": 198687,
+     "tax_percent": "5"
+    },
+    {
+     "quantity": "0.333",
+     "price": 170671,
+     "tax_percent": null
+    }
+   ],
+   "result": {
+    "amounts": [
+     349157,
+     6548435,
+     550983,
+     49672,
+     56833
+    ],
+    "nets": [
+     349157,
+     6548435,
+     550983,
+     49672,
+     56833
+    ],
+    "taxes": [
+     {
+      "percent": "0",
+      "net": 349157,
+      "tax": 0
+     },
+     {
+      "percent": "5",
+      "net": 6598107,
+      "tax": 329905
+     },
+     {
+      "percent": "20",
+      "net": 550983,
+      "tax": 110197
+     }
+    ],
+    "net": 7555080,
+    "tax": 440102,
+    "total": 7995182,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 44",
+   "prices_include_tax": true,
+   "lines": [
+    {
+     "quantity": "1",
+     "price": 249507,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "1",
+     "price": 94714,
+     "tax_percent": "12.5"
+    },
+    {
+     "quantity": "12",
+     "price": 162193,
+     "tax_percent": "17.5"
+    },
+    {
+     "quantity": "0.333",
+     "price": 177681,
+     "tax_percent": null
+    },
+    {
+     "quantity": "0.25",
+     "price": 80010,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "1",
+     "price": 211217,
+     "tax_percent": null
+    },
+    {
+     "quantity": "2",
+     "price": 147615,
+     "tax_percent": "12.5"
+    }
+   ],
+   "result": {
+    "amounts": [
+     249507,
+     94714,
+     1946316,
+     59168,
+     20003,
+     211217,
+     295230
+    ],
+    "nets": [
+     207923,
+     84190,
+     1656439,
+     59168,
+     16669,
+     211217,
+     262427
+    ],
+    "taxes": [
+     {
+      "percent": "12.5",
+      "net": 346617,
+      "tax": 43327
+     },
+     {
+      "percent": "17.5",
+      "net": 1656439,
+      "tax": 289877
+     },
+     {
+      "percent": "20",
+      "net": 224592,
+      "tax": 44918
+     }
+    ],
+    "net": 2498033,
+    "tax": 378122,
+    "total": 2876155,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 45",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "2",
+     "price": 5593,
+     "tax_percent": "5"
+    }
+   ],
+   "result": {
+    "amounts": [
+     11186
+    ],
+    "nets": [
+     11186
+    ],
+    "taxes": [
+     {
+      "percent": "5",
+      "net": 11186,
+      "tax": 559
+     }
+    ],
+    "net": 11186,
+    "tax": 559,
+    "total": 11745,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 46",
+   "prices_include_tax": true,
+   "lines": [
+    {
+     "quantity": "2",
+     "price": 152144,
+     "tax_percent": "20"
+    }
+   ],
+   "result": {
+    "amounts": [
+     304288
+    ],
+    "nets": [
+     253573
+    ],
+    "taxes": [
+     {
+      "percent": "20",
+      "net": 253573,
+      "tax": 50715
+     }
+    ],
+    "net": 253573,
+    "tax": 50715,
+    "total": 304288,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 47",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "0.333",
+     "price": 25351,
+     "tax_percent": "5"
+    }
+   ],
+   "result": {
+    "amounts": [
+     8442
+    ],
+    "nets": [
+     8442
+    ],
+    "taxes": [
+     {
+      "percent": "5",
+      "net": 8442,
+      "tax": 422
+     }
+    ],
+    "net": 8442,
+    "tax": 422,
+    "total": 8864,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 48",
+   "prices_include_tax": true,
+   "lines": [
+    {
+     "quantity": "12",
+     "price": 49971,
+     "tax_percent": "12.5"
+    },
+    {
+     "quantity": "1.5",
+     "price": 64453,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "3",
+     "price": 182795,
+     "tax_percent": "23"
+    }
+   ],
+   "result": {
+    "amounts": [
+     599652,
+     96680,
+     548385
+    ],
+    "nets": [
+     533024,
+     80567,
+     445841
+    ],
+    "taxes": [
+     {
+      "percent": "12.5",
+      "net": 533024,
+      "tax": 66628
+     },
+     {
+      "percent": "20",
+      "net": 80567,
+      "tax": 16113
+     },
+     {
+      "percent": "23",
+      "net": 445841,
+      "tax": 102544
+     }
+    ],
+    "net": 1059432,
+    "tax": 185285,
+    "total": 1244717,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 49",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "99.999",
+     "price": 67134,
+     "tax_percent": "12.5"
+    },
+    {
+     "quantity": "2",
+     "price": 86136,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "1",
+     "price": 13799,
+     "tax_percent": null
+    },
+    {
+     "quantity": "3",
+     "price": 123266,
+     "tax_percent": "23"
+    },
+    {
+     "quantity": "99.999",
+     "price": 184823,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "0.25",
+     "price": 88039,
+     "tax_percent": "23"
+    },
+    {
+     "quantity": "1.5",
+     "price": 92016,
+     "tax_percent": "23"
+    }
+   ],
+   "result": {
+    "amounts": [
+     6713333,
+     172272,
+     13799,
+     369798,
+     18482115,
+     22010,
+     138024
+    ],
+    "nets": [
+     6713333,
+     172272,
+     13799,
+     369798,
+     18482115,
+     22010,
+     138024
+    ],
+    "taxes": [
+     {
+      "percent": "12.5",
+      "net": 6713333,
+      "tax": 839167
+     },
+     {
+      "percent": "20",
+      "net": 18654387,
+      "tax": 3730877
+     },
+     {
+      "percent": "23",
+      "net": 529832,
+      "tax": 121861
+     }
+    ],
+    "net": 25911351,
+    "tax": 4691905,
+    "total": 30603256,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 50",
+   "prices_include_tax": true,
+   "lines": [
+    {
+     "quantity": "7.125",
+     "price": null,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "2",
+     "price": 130603,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "1",
+     "price": 228745,
+     "tax_percent": "17.5"
+    }
+   ],
+   "result": {
+    "amounts": [
+     null,
+     261206,
+     228745
+    ],
+    "nets": [
+     null,
+     217672,
+     194677
+    ],
+    "taxes": [
+     {
+      "percent": "17.5",
+      "net": 194677,
+      "tax": 34068
+     },
+     {
+      "percent": "20",
+      "net": 217672,
+      "tax": 43534
+     }
+    ],
+    "net": 412349,
+    "tax": 77602,
+    "total": 489951,
+    "complete": false
+   }
+  },
+  {
+   "name": "mixed 51",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "1",
+     "price": 112056,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "0.25",
+     "price": 4851,
+     "tax_percent": null
+    },
+    {
+     "quantity": "0.01",
+     "price": 227603,
+     "tax_percent": null
+    },
+    {
+     "quantity": "2",
+     "price": 229803,
+     "tax_percent": "0"
+    },
+    {
+     "quantity": "99.999",
+     "price": 199441,
+     "tax_percent": "12.5"
+    },
+    {
+     "quantity": "3",
+     "price": 118688,
+     "tax_percent": "0"
+    },
+    {
+     "quantity": "7.125",
+     "price": 205673,
+     "tax_percent": "23"
+    },
+    {
+     "quantity": "3",
+     "price": 70105,
+     "tax_percent": "20"
+    }
+   ],
+   "result": {
+    "amounts": [
+     112056,
+     1213,
+     2276,
+     459606,
+     19943901,
+     356064,
+     1465420,
+     210315
+    ],
+    "nets": [
+     112056,
+     1213,
+     2276,
+     459606,
+     19943901,
+     356064,
+     1465420,
+     210315
+    ],
+    "taxes": [
+     {
+      "percent": "0",
+      "net": 815670,
+      "tax": 0
+     },
+     {
+      "percent": "12.5",
+      "net": 19943901,
+      "tax": 2492988
+     },
+     {
+      "percent": "20",
+      "net": 322371,
+      "tax": 64474
+     },
+     {
+      "percent": "23",
+      "net": 1465420,
+      "tax": 337047
+     }
+    ],
+    "net": 22550851,
+    "tax": 2894509,
+    "total": 25445360,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 52",
+   "prices_include_tax": true,
+   "lines": [
+    {
+     "quantity": "0.01",
+     "price": 88773,
+     "tax_percent": null
+    },
+    {
+     "quantity": "3",
+     "price": 72177,
+     "tax_percent": "23"
+    },
+    {
+     "quantity": "1.5",
+     "price": 222782,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "1",
+     "price": 171340,
+     "tax_percent": "12.5"
+    },
+    {
+     "quantity": "2",
+     "price": 163813,
+     "tax_percent": "23"
+    }
+   ],
+   "result": {
+    "amounts": [
+     888,
+     216531,
+     334173,
+     171340,
+     327626
+    ],
+    "nets": [
+     888,
+     176041,
+     278478,
+     152302,
+     266363
+    ],
+    "taxes": [
+     {
+      "percent": "12.5",
+      "net": 152302,
+      "tax": 19038
+     },
+     {
+      "percent": "20",
+      "net": 278478,
+      "tax": 55695
+     },
+     {
+      "percent": "23",
+      "net": 442404,
+      "tax": 101753
+     }
+    ],
+    "net": 874072,
+    "tax": 176486,
+    "total": 1050558,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 53",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "3",
+     "price": 204958,
+     "tax_percent": "5"
+    },
+    {
+     "quantity": "7.125",
+     "price": 47877,
+     "tax_percent": null
+    },
+    {
+     "quantity": "3",
+     "price": 139616,
+     "tax_percent": null
+    },
+    {
+     "quantity": "2",
+     "price": null,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "0.25",
+     "price": 93612,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "2",
+     "price": 119167,
+     "tax_percent": "17.5"
+    },
+    {
+     "quantity": "1",
+     "price": 161193,
+     "tax_percent": "23"
+    },
+    {
+     "quantity": "1.5",
+     "price": 30969,
+     "tax_percent": null
+    }
+   ],
+   "result": {
+    "amounts": [
+     614874,
+     341124,
+     418848,
+     null,
+     23403,
+     238334,
+     161193,
+     46454
+    ],
+    "nets": [
+     614874,
+     341124,
+     418848,
+     null,
+     23403,
+     238334,
+     161193,
+     46454
+    ],
+    "taxes": [
+     {
+      "percent": "5",
+      "net": 614874,
+      "tax": 30744
+     },
+     {
+      "percent": "17.5",
+      "net": 238334,
+      "tax": 41708
+     },
+     {
+      "percent": "20",
+      "net": 23403,
+      "tax": 4681
+     },
+     {
+      "percent": "23",
+      "net": 161193,
+      "tax": 37074
+     }
+    ],
+    "net": 1844230,
+    "tax": 114207,
+    "total": 1958437,
+    "complete": false
+   }
+  },
+  {
+   "name": "mixed 54",
+   "prices_include_tax": true,
+   "lines": [
+    {
+     "quantity": "1.5",
+     "price": null,
+     "tax_percent": "23"
+    },
+    {
+     "quantity": "99.999",
+     "price": 183896,
+     "tax_percent": "23"
+    },
+    {
+     "quantity": "7.125",
+     "price": 28120,
+     "tax_percent": "17.5"
+    },
+    {
+     "quantity": "2",
+     "price": 239202,
+     "tax_percent": "23"
+    },
+    {
+     "quantity": "7.125",
+     "price": 41906,
+     "tax_percent": "0"
+    },
+    {
+     "quantity": "0.333",
+     "price": 55161,
+     "tax_percent": "5"
+    }
+   ],
+   "result": {
+    "amounts": [
+     null,
+     18389416,
+     200355,
+     478404,
+     298580,
+     18369
+    ],
+    "nets": [
+     null,
+     14950745,
+     170515,
+     388946,
+     298580,
+     17494
+    ],
+    "taxes": [
+     {
+      "percent": "0",
+      "net": 298580,
+      "tax": 0
+     },
+     {
+      "percent": "5",
+      "net": 17494,
+      "tax": 875
+     },
+     {
+      "percent": "17.5",
+      "net": 170515,
+      "tax": 29840
+     },
+     {
+      "percent": "23",
+      "net": 15339691,
+      "tax": 3528129
+     }
+    ],
+    "net": 15826280,
+    "tax": 3558844,
+    "total": 19385124,
+    "complete": false
+   }
+  },
+  {
+   "name": "mixed 55",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "12",
+     "price": 155900,
+     "tax_percent": "17.5"
+    },
+    {
+     "quantity": "12",
+     "price": 62580,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "0.01",
+     "price": 161396,
+     "tax_percent": null
+    },
+    {
+     "quantity": "1.5",
+     "price": 134867,
+     "tax_percent": "12.5"
+    },
+    {
+     "quantity": "3",
+     "price": 209880,
+     "tax_percent": null
+    }
+   ],
+   "result": {
+    "amounts": [
+     1870800,
+     750960,
+     1614,
+     202301,
+     629640
+    ],
+    "nets": [
+     1870800,
+     750960,
+     1614,
+     202301,
+     629640
+    ],
+    "taxes": [
+     {
+      "percent": "12.5",
+      "net": 202301,
+      "tax": 25288
+     },
+     {
+      "percent": "17.5",
+      "net": 1870800,
+      "tax": 327390
+     },
+     {
+      "percent": "20",
+      "net": 750960,
+      "tax": 150192
+     }
+    ],
+    "net": 3455315,
+    "tax": 502870,
+    "total": 3958185,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 56",
+   "prices_include_tax": true,
+   "lines": [
+    {
+     "quantity": "0.01",
+     "price": 208674,
+     "tax_percent": "23"
+    },
+    {
+     "quantity": "2",
+     "price": 38219,
+     "tax_percent": null
+    },
+    {
+     "quantity": "0.25",
+     "price": 103219,
+     "tax_percent": "12.5"
+    },
+    {
+     "quantity": "3",
+     "price": 183630,
+     "tax_percent": "5"
+    },
+    {
+     "quantity": "0.333",
+     "price": 170104,
+     "tax_percent": "5"
+    },
+    {
+     "quantity": "99.999",
+     "price": 190641,
+     "tax_percent": null
+    },
+    {
+     "quantity": "12",
+     "price": 187710,
+     "tax_percent": null
+    },
+    {
+     "quantity": "0.01",
+     "price": 124843,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "1",
+     "price": 41026,
+     "tax_percent": null
+    }
+   ],
+   "result": {
+    "amounts": [
+     2087,
+     76438,
+     25805,
+     550890,
+     56645,
+     19063909,
+     2252520,
+     1248,
+     41026
+    ],
+    "nets": [
+     1697,
+     76438,
+     22938,
+     524657,
+     53948,
+     19063909,
+     2252520,
+     1040,
+     41026
+    ],
+    "taxes": [
+     {
+      "percent": "5",
+      "net": 578605,
+      "tax": 28930
+     },
+     {
+      "percent": "12.5",
+      "net": 22938,
+      "tax": 2867
+     },
+     {
+      "percent": "20",
+      "net": 1040,
+      "tax": 208
+     },
+     {
+      "percent": "23",
+      "net": 1697,
+      "tax": 390
+     }
+    ],
+    "net": 22038173,
+    "tax": 32395,
+    "total": 22070568,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 57",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "1",
+     "price": 21772,
+     "tax_percent": "23"
+    },
+    {
+     "quantity": "1",
+     "price": 156307,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "3",
+     "price": 18192,
+     "tax_percent": null
+    }
+   ],
+   "result": {
+    "amounts": [
+     21772,
+     156307,
+     54576
+    ],
+    "nets": [
+     21772,
+     156307,
+     54576
+    ],
+    "taxes": [
+     {
+      "percent": "20",
+      "net": 156307,
+      "tax": 31261
+     },
+     {
+      "percent": "23",
+      "net": 21772,
+      "tax": 5008
+     }
+    ],
+    "net": 232655,
+    "tax": 36269,
+    "total": 268924,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 58",
+   "prices_include_tax": true,
+   "lines": [
+    {
+     "quantity": "0.333",
+     "price": 30911,
+     "tax_percent": null
+    },
+    {
+     "quantity": "0.25",
+     "price": 166443,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "1.5",
+     "price": 171541,
+     "tax_percent": "23"
+    },
+    {
+     "quantity": "0.333",
+     "price": 159362,
+     "tax_percent": "5"
+    }
+   ],
+   "result": {
+    "amounts": [
+     10293,
+     41611,
+     257312,
+     53068
+    ],
+    "nets": [
+     10293,
+     34676,
+     209197,
+     50541
+    ],
+    "taxes": [
+     {
+      "percent": "5",
+      "net": 50541,
+      "tax": 2527
+     },
+     {
+      "percent": "20",
+      "net": 34676,
+      "tax": 6935
+     },
+     {
+      "percent": "23",
+      "net": 209197,
+      "tax": 48115
+     }
+    ],
+    "net": 304707,
+    "tax": 57577,
+    "total": 362284,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 59",
+   "prices_include_tax": false,
+   "lines": [
+    {
+     "quantity": "0.333",
+     "price": 157621,
+     "tax_percent": "20"
+    }
+   ],
+   "result": {
+    "amounts": [
+     52488
+    ],
+    "nets": [
+     52488
+    ],
+    "taxes": [
+     {
+      "percent": "20",
+      "net": 52488,
+      "tax": 10498
+     }
+    ],
+    "net": 52488,
+    "tax": 10498,
+    "total": 62986,
+    "complete": true
+   }
+  },
+  {
+   "name": "mixed 60",
+   "prices_include_tax": true,
+   "lines": [
+    {
+     "quantity": "2",
+     "price": 163128,
+     "tax_percent": "17.5"
+    },
+    {
+     "quantity": "0.25",
+     "price": 9755,
+     "tax_percent": "12.5"
+    },
+    {
+     "quantity": "0.333",
+     "price": 5210,
+     "tax_percent": "20"
+    },
+    {
+     "quantity": "0.333",
+     "price": 183985,
+     "tax_percent": null
+    },
+    {
+     "quantity": "99.999",
+     "price": 114631,
+     "tax_percent": "0"
+    },
+    {
+     "quantity": "0.01",
+     "price": 51565,
+     "tax_percent": "12.5"
+    }
+   ],
+   "result": {
+    "amounts": [
+     326256,
+     2439,
+     1735,
+     61267,
+     11462985,
+     516
+    ],
+    "nets": [
+     277665,
+     2168,
+     1446,
+     61267,
+     11462985,
+     459
+    ],
+    "taxes": [
+     {
+      "percent": "0",
+      "net": 11462985,
+      "tax": 0
+     },
+     {
+      "percent": "12.5",
+      "net": 2627,
+      "tax": 328
+     },
+     {
+      "percent": "17.5",
+      "net": 277665,
+      "tax": 48591
+     },
+     {
+      "percent": "20",
+      "net": 1446,
+      "tax": 289
+     }
+    ],
+    "net": 11805990,
+    "tax": 49208,
+    "total": 11855198,
+    "complete": true
+   }
+  }
+ ]
+}

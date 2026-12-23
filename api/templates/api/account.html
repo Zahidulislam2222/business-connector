@@ -1,0 +1,34 @@
+{% extends "connector/base.html" %}
+{% block title %}Account - {{ product }}{% endblock %}
+{% block main %}
+<h1>Account</h1>
+<p>{{ owner.email }}, {{ owner.business }}</p>
+{% if codes %}
+<section class="card slip" aria-labelledby="codes-now"><h2 id="codes-now">Your recovery codes</h2>
+<p><strong>Write them down or print this page now. They are shown only once.</strong> Keep them somewhere that is not your phone. Each works once.</p>
+<ul class="codes">{% for code in codes %}<li><code>{{ code }}</code></li>{% endfor %}</ul></section>
+{% endif %}
+<section aria-labelledby="devices"><h2 id="devices">Your devices</h2>
+{% for device in devices %}
+<article class="card"><h3>{{ device.name }}</h3><p>{{ device.platform }}. Allowed on {{ device.since }}, last used {{ device.used }}.</p>
+<form method="post" action="{% url 'remove_device' device.id %}">{% csrf_token %}<button class="quiet">Remove this device</button></form></article>
+{% empty %}<p>No app is signed in.</p>{% endfor %}
+{% if devices %}<p class="small">Removing a device also signs you out here, because a lost phone may hold a web sign-in too.</p>{% endif %}</section>
+<section aria-labelledby="lost"><h2 id="lost">If you lose your phone</h2>
+<p>Your phone may hold the app, your email and your authenticator. So keep a way back in that is not on it.</p>
+<form class="card" method="post" action="{% url 'new_codes' %}">{% csrf_token %}
+  <h3>Recovery codes</h3><p>{% if recovery.codes_left %}{{ recovery.codes_left }} codes still work. New codes end the old ones.{% else %}You have none yet.{% endif %}</p>
+  <label for="p1">Password</label><input id="p1" name="password" type="password" autocomplete="current-password" required maxlength="200">
+  <label for="c1">6-digit code</label><input id="c1" name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="7">
+  <button>Make new recovery codes</button></form>
+<form class="card" method="post" action="{% url 'set_contact' %}">{% csrf_token %}
+  <h3>Second contact</h3><p>Another way to reach you that is not on your phone. It can be a person you trust who agreed to it. We use it only to check that it is really you.</p>
+  <label for="contact">Email address or phone number</label><input id="contact" name="contact" value="{{ contact }}" required maxlength="254">
+  <label for="p2">Password</label><input id="p2" name="password" type="password" autocomplete="current-password" required maxlength="200">
+  <label for="c2">6-digit code</label><input id="c2" name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="7">
+  <button>Save</button></form></section>
+<section aria-labelledby="yours"><h2 id="yours">Your records</h2>
+<p><a href="{% url 'details' %}">Business details</a></p>
+<form class="card" method="post" action="/account/export">{% csrf_token %}<h3>Take everything out</h3><p>One ZIP with all your records as tables, and every PDF.</p><button class="quiet">Download</button></form>
+<p><a href="{% url 'remove_all' %}">Remove this business and everything kept about it</a></p></section>
+{% endblock %}

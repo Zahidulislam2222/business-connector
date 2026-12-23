@@ -33,7 +33,7 @@ def invoice(number: str, who: str, amount: int, due: float | None, **more: Any) 
 
 async def test_every_tool_says_what_it_does(shop: Business) -> None:
     tools = (await shop.rpc("tools/list")).json()["result"]["tools"]
-    check(len(tools) == 10, [t["name"] for t in tools])
+    check(len(tools) == 16, [t["name"] for t in tools])
     for tool in tools:
         hints = tool["annotations"]
         check(tool["title"] and tool["description"] and len(tool["name"]) <= 64, tool)

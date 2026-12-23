@@ -8,12 +8,76 @@ import hashlib
 import json
 from collections import Counter
 from datetime import UTC, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qs, unquote
 
 import httpx
 
+if TYPE_CHECKING:
+    from intake.gateway import Answer
+
 GOOGLE_SCOPE = "https://www.googleapis.com/auth/calendar.app.created"
+
+
+class FakeSpeech:
+    """Says what a test put into `text`. `faults` go wrong one by one: an exception, or seconds to wait."""
+
+    def __init__(self) -> None:
+        self.text = "Two kitchen taps for Anna Cole and an hour and a half of labour"
+        self.faults: list[Any] = []
+        self.heard: list[tuple[int, list[str]]] = []
+
+    def worst(self, seconds: int) -> float:
+        return 0.002
+
+    async def hear(self, sound: bytes, seconds: int, words: list[str]) -> Answer[str]:
+        from intake.gateway import Answer
+
+        self.heard.append((seconds, words))
+        await go_wrong(self.faults)
+        return Answer(self.text, 1_000)
+
+
+class FakeWriter:
+    """Fills the form with what a test put into `form`."""
+
+    def __init__(self) -> None:
+        self.form: dict[str, Any] = {}
+        self.faults: list[Any] = []
+        self.asked: list[str] = []
+        self.photos = 0
+
+    def worst(self, form: Any, text: str, photos: list[bytes]) -> float:
+        return 0.004
+
+    async def fill(self, form: Any, text: str, photos: list[bytes]) -> Answer[dict[str, Any]]:
+        from intake.gateway import Answer
+
+        self.asked.append(text)
+        self.photos += len(photos)
+        await go_wrong(self.faults)
+        return Answer(self.form, 2_000)
+
+
+class Gate:
+    """A slow answer that lasts exactly until the test opens it, however busy the computer is."""
+
+    def __init__(self) -> None:
+        self.arrived, self.opened = asyncio.Event(), asyncio.Event()
+
+    async def hold(self) -> None:
+        self.arrived.set()
+        await self.opened.wait()
+
+
+async def go_wrong(faults: list[Any]) -> None:
+    fault = faults.pop(0) if faults else None
+    if isinstance(fault, Exception):
+        raise fault
+    if isinstance(fault, Gate):
+        await fault.hold()
+    elif fault:
+        await asyncio.sleep(fault)
 
 
 class World(httpx.AsyncBaseTransport):
@@ -33,6 +97,12 @@ class World(httpx.AsyncBaseTransport):
         self.calls: Counter[str] = Counter()
         self.writes: list[str] = []
         self.issued = 0
+        self.speech, self.writer = FakeSpeech(), FakeWriter()
+
+    def reset(self) -> None:
+        self.faults.clear()
+        self.speech.__init__()  # type: ignore[misc]
+        self.writer.__init__()  # type: ignore[misc]
 
     def account(self, name: str) -> dict[str, Any]:
         for data in self.accounts.values():
@@ -54,6 +124,8 @@ class World(httpx.AsyncBaseTransport):
         fault = self.faults[kind].pop(0) if self.faults.get(kind) else None
         if isinstance(fault, float):  # a slow answer, in seconds; the work itself is done at the end
             await asyncio.sleep(fault)
+        if isinstance(fault, Gate):
+            await fault.hold()
         if fault == "down":
             raise httpx.ConnectError("down", request=request)
         if fault == "lost_before":

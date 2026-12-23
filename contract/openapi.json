@@ -1,0 +1,4940 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Business Connector apps API",
+  "version": "1",
+  "description": "The API of the Business Connector apps for Android and Windows.\n\nEvery request needs three headers. `Authorization: DPoP <access token>`. `DPoP: <proof>`, a JWT signed with the\ndevice's own P-256 key as in RFC 9449, new for every request. `X-App-Version: android/12`, the platform and the\nwhole-number version of the app; below the lowest supported version the answer is 426 `update_needed`.\n\nA problem is always a `Problem` object. Its `error` is a stable code and the app chooses its words by it:\n401 `sign_in_again`, `bad_proof`, or `clock_is_off` with `server_time`; 409 `changed_elsewhere` with `current`, the\nserver's copy as a `Change`; 410 `removed_elsewhere`; 422 `check_fields` with `fields`; 428 `approval_needed`;\n429 `too_many_requests`; 5xx means try again later. Unknown codes are shown with their `message`.\n\nInside v1 fields and codes are only added. An app ignores fields it does not know."
+ },
+ "servers": [
+  {
+   "url": "/api/v1"
+  }
+ ],
+ "security": [
+  {
+   "dpop": []
+  }
+ ],
+ "paths": {
+  "/activity": {
+   "get": {
+    "operationId": "activity",
+    "summary": "Everything that happened, newest first. Nobody can change this list.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ActivityPage"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "before",
+      "in": "query",
+      "description": "Lines older than this id",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/captures/{capture_id}": {
+   "parameters": [
+    {
+     "name": "capture_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "put": {
+    "operationId": "putCapture",
+    "summary": "Save a job note. It may come before or after its files; the draft starts when all are there.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CaptureOut"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CaptureIn"
+       }
+      }
+     }
+    }
+   }
+  },
+  "/captures/{capture_id}/again": {
+   "parameters": [
+    {
+     "name": "capture_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "post": {
+    "operationId": "captureAgain",
+    "summary": "Try the draft again.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CaptureOut"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/captures/{capture_id}/remove": {
+   "parameters": [
+    {
+     "name": "capture_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "post": {
+    "operationId": "captureRemove",
+    "summary": "Remove a note with its voice and photos.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Done"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/captures/{capture_id}/stop": {
+   "parameters": [
+    {
+     "name": "capture_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "post": {
+    "operationId": "captureStop",
+    "summary": "Stop a running draft. The note is kept.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CaptureOut"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/changes": {
+   "get": {
+    "operationId": "changes",
+    "summary": "Everything that changed after the cursor, oldest first. Removals come as marks.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Changes"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "after",
+      "in": "query",
+      "description": "The cursor of the last page, exactly as it came (it can be negative); 0 at first",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "generation",
+      "in": "query",
+      "description": "The one the device knows",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/config": {
+   "get": {
+    "operationId": "config",
+    "summary": "Limits and switches. Apps read them here, so a change needs no new app version.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Config"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/customers/{record_id}": {
+   "parameters": [
+    {
+     "name": "record_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "put": {
+    "operationId": "putCustomers",
+    "summary": "Create (version 0) or change one record. Sending the same again changes nothing.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CustomerOut"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CustomerIn"
+       }
+      }
+     }
+    }
+   }
+  },
+  "/customers/{record_id}/remove": {
+   "parameters": [
+    {
+     "name": "record_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "post": {
+    "operationId": "removeCustomers",
+    "summary": "Mark as removed. Issued documents keep their own copy.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Done"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/devices": {
+   "get": {
+    "operationId": "devices",
+    "summary": "Every signed-in device of this owner.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Devices"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/devices/{device_id}/remove": {
+   "parameters": [
+    {
+     "name": "device_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "post": {
+    "operationId": "removeDevice",
+    "summary": "End a device's access at once, and every web session of this owner. Removing this device signs it out.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Done"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/documents/{document_id}": {
+   "parameters": [
+    {
+     "name": "document_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "get": {
+    "operationId": "getDocument",
+    "summary": "One document as it is now, with a fresh fingerprint while it is a draft.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DocumentOut"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "operationId": "putDocument",
+    "summary": "Create or change a draft. The server looks up list prices, works out the sums and makes the fingerprint.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DocumentOut"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DocumentIn"
+       }
+      }
+     }
+    }
+   }
+  },
+  "/documents/{document_id}/credit": {
+   "parameters": [
+    {
+     "name": "document_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "post": {
+    "operationId": "creditInvoice",
+    "summary": "Make a credit note draft that corrects the whole invoice.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DocumentOut"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CreditIn"
+       }
+      }
+     }
+    }
+   }
+  },
+  "/documents/{document_id}/invoice": {
+   "parameters": [
+    {
+     "name": "document_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "post": {
+    "operationId": "invoiceFromQuote",
+    "summary": "Make an invoice draft from an accepted quote, at the quote's prices.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DocumentOut"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewId"
+       }
+      }
+     }
+    }
+   }
+  },
+  "/documents/{document_id}/issue": {
+   "parameters": [
+    {
+     "name": "document_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "post": {
+    "operationId": "issueDocument",
+    "summary": "Give the number and freeze, once. Sign the fingerprint that came with the draft (command `issue`).",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DocumentOut"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/IssueIn"
+       }
+      }
+     }
+    }
+   }
+  },
+  "/documents/{document_id}/mark": {
+   "parameters": [
+    {
+     "name": "document_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "post": {
+    "operationId": "markDocument",
+    "summary": "Say what happened: accepted, declined, paid, or undo a wrong mark.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DocumentOut"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MarkIn"
+       }
+      }
+     }
+    }
+   }
+  },
+  "/documents/{document_id}/message": {
+   "parameters": [
+    {
+     "name": "document_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "post": {
+    "operationId": "writeMessage",
+    "summary": "Draft a message. The owner's own words come at once; an AI text arrives by sync. Nothing is sent.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MessageOut"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MessageIn"
+       }
+      }
+     }
+    }
+   }
+  },
+  "/documents/{document_id}/pdf": {
+   "parameters": [
+    {
+     "name": "document_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "post": {
+    "operationId": "pdfAgain",
+    "summary": "Ask for the PDF again when it is missing. It is made only if the file is really gone.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Done"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/documents/{document_id}/remove": {
+   "parameters": [
+    {
+     "name": "document_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "post": {
+    "operationId": "discardDocument",
+    "summary": "Discard a draft. An issued document can never be removed.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Done"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/documents/{document_id}/wrong": {
+   "parameters": [
+    {
+     "name": "document_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "post": {
+    "operationId": "draftWasWrong",
+    "summary": "Report that an AI draft was wrong. Only counted; no content is kept.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Done"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/export": {
+   "get": {
+    "operationId": "getExport",
+    "summary": "Everything the business keeps here, as a ZIP with CSV files and PDFs.",
+    "responses": {
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "The ZIP",
+      "content": {
+       "application/zip": {
+        "schema": {
+         "type": "string",
+         "format": "binary"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/files/{file_id}": {
+   "parameters": [
+    {
+     "name": "file_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "put": {
+    "operationId": "putFile",
+    "summary": "Send one photo or voice note as the plain body. Sending it again changes nothing.",
+    "parameters": [
+     {
+      "name": "X-Content-SHA256",
+      "in": "header",
+      "required": true,
+      "description": "Of the whole body, in lower-case hex",
+      "schema": {
+       "type": "string",
+       "pattern": "^[0-9a-f]{64}$"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "image/jpeg": {
+       "schema": {
+        "type": "string",
+        "format": "binary"
+       }
+      },
+      "audio/mp4": {
+       "schema": {
+        "type": "string",
+        "format": "binary"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FileOut"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "operationId": "getFile",
+    "summary": "One file of this business: a photo, a voice note or a PDF.",
+    "responses": {
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     },
+     "200": {
+      "description": "The file",
+      "content": {
+       "*/*": {
+        "schema": {
+         "type": "string",
+         "format": "binary"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "operationId": "deleteFile",
+    "summary": "Remove one photo.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Done"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/me": {
+   "get": {
+    "operationId": "me",
+    "summary": "The signed-in owner and this device.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Me"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/messages/{message_id}/shared": {
+   "parameters": [
+    {
+     "name": "message_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "post": {
+    "operationId": "messageShared",
+    "summary": "The owner shared it with the device's own share function.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MessageOut"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/prices/{record_id}": {
+   "parameters": [
+    {
+     "name": "record_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "put": {
+    "operationId": "putPrices",
+    "summary": "Create (version 0) or change one record. Sending the same again changes nothing.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PriceOut"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PriceIn"
+       }
+      }
+     }
+    }
+   }
+  },
+  "/prices/{record_id}/remove": {
+   "parameters": [
+    {
+     "name": "record_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "post": {
+    "operationId": "removePrices",
+    "summary": "Mark as removed. Issued documents keep their own copy.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Done"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/profile": {
+   "get": {
+    "operationId": "getProfile",
+    "summary": "The business's own details.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProfileOut"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "operationId": "putProfile",
+    "summary": "Save the details. When payment words, tax number or legal name change, the first answer is `approval_needed` with a fingerprint; sign it (command `details`, target `profile`) and send again.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProfileOut"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProfileSave"
+       }
+      }
+     }
+    }
+   }
+  },
+  "/profile/ai": {
+   "post": {
+    "operationId": "switchAi",
+    "summary": "The owner read what is sent to which company and agreed, or switches AI off.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProfileOut"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Switch"
+       }
+      }
+     }
+    }
+   }
+  },
+  "/reminders": {
+   "get": {
+    "operationId": "getReminders",
+    "summary": "Quotes without an answer and invoices past their date.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Reminders"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/requests": {
+   "get": {
+    "operationId": "claudeRequests",
+    "summary": "What Claude asked for: waiting requests first, then the newest.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Requests"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/requests/{request_id}/approve": {
+   "parameters": [
+    {
+     "name": "request_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "post": {
+    "operationId": "approveRequest",
+    "summary": "Approve exactly one request (command `request`). It is done once.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RequestOut"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Decision"
+       }
+      }
+     }
+    }
+   }
+  },
+  "/requests/{request_id}/refuse": {
+   "parameters": [
+    {
+     "name": "request_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "post": {
+    "operationId": "refuseRequest",
+    "summary": "Refuse one request.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RequestOut"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Refusal"
+       }
+      }
+     }
+    }
+   }
+  },
+  "/restore": {
+   "get": {
+    "operationId": "getRestore",
+    "summary": "What the owner still has to confirm after a backup was restored.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RestoreState"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/restore/checks/{check_id}": {
+   "parameters": [
+    {
+     "name": "check_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "post": {
+    "operationId": "restoreDecide",
+    "summary": "The owner's decision about one of them. Taking a document back is like issuing it: the owner sees all of it and signs its fingerprint (command `restore`, the target is the check's id).",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RestoreState"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Choice"
+       }
+      }
+     }
+    }
+   }
+  },
+  "/restore/close": {
+   "post": {
+    "operationId": "restoreClose",
+    "summary": "The owner is done checking.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RestoreState"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/restore/documents": {
+   "post": {
+    "operationId": "restoreDocument",
+    "summary": "An issued document this device holds and the server lost.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RestoreState"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LostDocument"
+       }
+      }
+     }
+    }
+   }
+  },
+  "/restore/marks": {
+   "post": {
+    "operationId": "restoreMark",
+    "summary": "A mark this device holds and the server lost. It counts only after the owner says so.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RestoreState"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LostMark"
+       }
+      }
+     }
+    }
+   }
+  },
+  "/restore/numbers": {
+   "post": {
+    "operationId": "restoreNumbers",
+    "summary": "The last number of each kind that was really used. Until then nothing can be issued.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RestoreState"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LastNumbers"
+       }
+      }
+     }
+    }
+   }
+  },
+  "/tax-rates/{record_id}": {
+   "parameters": [
+    {
+     "name": "record_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "put": {
+    "operationId": "putTaxRates",
+    "summary": "Create (version 0) or change one record. Sending the same again changes nothing.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TaxRateOut"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TaxRateIn"
+       }
+      }
+     }
+    }
+   }
+  },
+  "/tax-rates/{record_id}/remove": {
+   "parameters": [
+    {
+     "name": "record_id",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   ],
+   "post": {
+    "operationId": "removeTaxRates",
+    "summary": "Mark as removed. Issued documents keep their own copy.",
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Done"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "A problem",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Problem"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "ActivityLine": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "title": "Id",
+      "type": "integer"
+     },
+     "at": {
+      "format": "date-time",
+      "title": "At",
+      "type": "string"
+     },
+     "who": {
+      "title": "Who",
+      "type": "string"
+     },
+     "what": {
+      "title": "What",
+      "type": "string"
+     },
+     "outcome": {
+      "title": "Outcome",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "at",
+     "who",
+     "what",
+     "outcome"
+    ],
+    "title": "ActivityLine",
+    "type": "object"
+   },
+   "ActivityPage": {
+    "additionalProperties": false,
+    "properties": {
+     "lines": {
+      "items": {
+       "$ref": "#/components/schemas/ActivityLine"
+      },
+      "title": "Lines",
+      "type": "array"
+     },
+     "older": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Older"
+     }
+    },
+    "required": [
+     "lines",
+     "older"
+    ],
+    "title": "ActivityPage",
+    "type": "object"
+   },
+   "AiState": {
+    "additionalProperties": false,
+    "properties": {
+     "ready": {
+      "title": "Ready",
+      "type": "boolean"
+     },
+     "why_not": {
+      "description": "A code such as ai_not_agreed, ai_off or ai_switched_off; empty when ready",
+      "title": "Why Not",
+      "type": "string"
+     },
+     "speech_company": {
+      "title": "Speech Company",
+      "type": "string"
+     },
+     "writing_company": {
+      "title": "Writing Company",
+      "type": "string"
+     },
+     "calls_today": {
+      "title": "Calls Today",
+      "type": "integer"
+     },
+     "calls_a_day": {
+      "title": "Calls A Day",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "ready",
+     "why_not",
+     "speech_company",
+     "writing_company",
+     "calls_today",
+     "calls_a_day"
+    ],
+    "title": "AiState",
+    "type": "object"
+   },
+   "Approval": {
+    "additionalProperties": false,
+    "description": "The owner's yes to exactly one thing, signed with the key that works only after the device's unlock.\n\nThe signature covers these five lines: `business-connector approval v1`, the command, the target id, the\nfingerprint, the key.",
+    "properties": {
+     "fingerprint": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Fingerprint",
+      "type": "string"
+     },
+     "key": {
+      "format": "uuid",
+      "title": "Key",
+      "type": "string"
+     },
+     "signature": {
+      "pattern": "^[A-Za-z0-9_-]{0,700}$",
+      "title": "Signature",
+      "type": "string"
+     }
+    },
+    "required": [
+     "fingerprint",
+     "key",
+     "signature"
+    ],
+    "title": "Approval",
+    "type": "object"
+   },
+   "BusinessWords": {
+    "additionalProperties": false,
+    "properties": {
+     "legal_name": {
+      "title": "Legal Name",
+      "type": "string"
+     },
+     "trading_name": {
+      "title": "Trading Name",
+      "type": "string"
+     },
+     "address": {
+      "title": "Address",
+      "type": "string"
+     },
+     "legal_address": {
+      "title": "Legal Address",
+      "type": "string"
+     },
+     "email": {
+      "title": "Email",
+      "type": "string"
+     },
+     "phone": {
+      "title": "Phone",
+      "type": "string"
+     },
+     "tax_label": {
+      "title": "Tax Label",
+      "type": "string"
+     },
+     "tax_number": {
+      "title": "Tax Number",
+      "type": "string"
+     },
+     "payment_words": {
+      "title": "Payment Words",
+      "type": "string"
+     },
+     "terms": {
+      "title": "Terms",
+      "type": "string"
+     }
+    },
+    "required": [
+     "legal_name",
+     "trading_name",
+     "address",
+     "legal_address",
+     "email",
+     "phone",
+     "tax_label",
+     "tax_number",
+     "payment_words",
+     "terms"
+    ],
+    "title": "BusinessWords",
+    "type": "object"
+   },
+   "CaptureIn": {
+    "additionalProperties": false,
+    "properties": {
+     "text": {
+      "default": "",
+      "maxLength": 8000,
+      "title": "Text",
+      "type": "string"
+     },
+     "recorded_at": {
+      "format": "date-time",
+      "title": "Recorded At",
+      "type": "string"
+     },
+     "voice_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Voice Id"
+     },
+     "photo_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "maxItems": 20,
+      "title": "Photo Ids",
+      "type": "array"
+     },
+     "customer_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Customer Id"
+     },
+     "wants_draft": {
+      "default": true,
+      "title": "Wants Draft",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "recorded_at"
+    ],
+    "title": "CaptureIn",
+    "type": "object"
+   },
+   "CaptureOut": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "state": {
+      "enum": [
+       "uploading",
+       "working",
+       "drafted",
+       "kept",
+       "paused",
+       "failed"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "recorded_at": {
+      "format": "date-time",
+      "title": "Recorded At",
+      "type": "string"
+     },
+     "voice_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Voice Id"
+     },
+     "photo_ids": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "title": "Photo Ids",
+      "type": "array"
+     },
+     "missing_files": {
+      "description": "Files this note names that have not arrived",
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "title": "Missing Files",
+      "type": "array"
+     },
+     "customer_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Customer Id"
+     },
+     "heard": {
+      "title": "Heard",
+      "type": "string"
+     },
+     "problem": {
+      "title": "Problem",
+      "type": "string"
+     },
+     "document_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Id"
+     }
+    },
+    "required": [
+     "id",
+     "version",
+     "state",
+     "text",
+     "recorded_at",
+     "voice_id",
+     "photo_ids",
+     "missing_files",
+     "customer_id",
+     "heard",
+     "problem",
+     "document_id"
+    ],
+    "title": "CaptureOut",
+    "type": "object"
+   },
+   "Change": {
+    "additionalProperties": false,
+    "properties": {
+     "change": {
+      "title": "Change",
+      "type": "integer"
+     },
+     "kind": {
+      "enum": [
+       "profile",
+       "customer",
+       "tax_rate",
+       "price",
+       "document",
+       "capture",
+       "message"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "removed": {
+      "title": "Removed",
+      "type": "boolean"
+     },
+     "profile": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ProfileOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "customer": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CustomerOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "tax_rate": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TaxRateOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "price": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PriceOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "document": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DocumentOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "capture": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CaptureOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "message": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MessageOut"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "change",
+     "kind",
+     "id",
+     "removed"
+    ],
+    "title": "Change",
+    "type": "object"
+   },
+   "Changes": {
+    "additionalProperties": false,
+    "properties": {
+     "generation": {
+      "description": "A new number means: a restore happened, load everything again",
+      "title": "Generation",
+      "type": "integer"
+     },
+     "reload": {
+      "description": "The cursor is too old or of another generation; start again from 0",
+      "title": "Reload",
+      "type": "boolean"
+     },
+     "cursor": {
+      "title": "Cursor",
+      "type": "integer"
+     },
+     "more": {
+      "title": "More",
+      "type": "boolean"
+     },
+     "changes": {
+      "items": {
+       "$ref": "#/components/schemas/Change"
+      },
+      "title": "Changes",
+      "type": "array"
+     },
+     "restored_counter": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Restored Counter"
+     }
+    },
+    "required": [
+     "generation",
+     "reload",
+     "cursor",
+     "more",
+     "changes",
+     "restored_counter"
+    ],
+    "title": "Changes",
+    "type": "object"
+   },
+   "CheckOut": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "mark",
+       "document"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "document_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Id"
+     },
+     "number": {
+      "title": "Number",
+      "type": "string"
+     },
+     "mark": {
+      "anyOf": [
+       {
+        "enum": [
+         "accepted",
+         "declined",
+         "paid",
+         "undo"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "The mark that a device holds; null for a lost document",
+      "title": "Mark"
+     },
+     "says": {
+      "title": "Says",
+      "type": "string"
+     },
+     "fingerprint": {
+      "description": "What the owner signs to take a document back; empty for a mark",
+      "title": "Fingerprint",
+      "type": "string"
+     },
+     "document": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LostDocument"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "All of it, to be shown before the owner signs"
+     },
+     "cannot_print": {
+      "description": "Letters of this document that the PDF would show as a box",
+      "items": {
+       "type": "string"
+      },
+      "title": "Cannot Print",
+      "type": "array"
+     }
+    },
+    "required": [
+     "id",
+     "kind",
+     "document_id",
+     "number",
+     "says",
+     "fingerprint",
+     "document",
+     "cannot_print"
+    ],
+    "title": "CheckOut",
+    "type": "object"
+   },
+   "Choice": {
+    "additionalProperties": false,
+    "properties": {
+     "apply": {
+      "title": "Apply",
+      "type": "boolean"
+     },
+     "approval": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Approval"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Needed to take a document back: command `restore`; the target is the check's id"
+     }
+    },
+    "required": [
+     "apply"
+    ],
+    "title": "Choice",
+    "type": "object"
+   },
+   "Config": {
+    "additionalProperties": false,
+    "properties": {
+     "server_time": {
+      "format": "date-time",
+      "title": "Server Time",
+      "type": "string"
+     },
+     "voice_max_bytes": {
+      "title": "Voice Max Bytes",
+      "type": "integer"
+     },
+     "voice_max_seconds": {
+      "title": "Voice Max Seconds",
+      "type": "integer"
+     },
+     "photo_max_bytes": {
+      "title": "Photo Max Bytes",
+      "type": "integer"
+     },
+     "photos_per_note": {
+      "title": "Photos Per Note",
+      "type": "integer"
+     },
+     "lines_max": {
+      "title": "Lines Max",
+      "type": "integer"
+     },
+     "currencies": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Currencies",
+      "type": "array"
+     },
+     "uploads_open": {
+      "title": "Uploads Open",
+      "type": "boolean"
+     },
+     "ai": {
+      "$ref": "#/components/schemas/AiState"
+     },
+     "privacy_page": {
+      "title": "Privacy Page",
+      "type": "string"
+     },
+     "help_page": {
+      "title": "Help Page",
+      "type": "string"
+     },
+     "removal_page": {
+      "title": "Removal Page",
+      "type": "string"
+     }
+    },
+    "required": [
+     "server_time",
+     "voice_max_bytes",
+     "voice_max_seconds",
+     "photo_max_bytes",
+     "photos_per_note",
+     "lines_max",
+     "currencies",
+     "uploads_open",
+     "ai",
+     "privacy_page",
+     "help_page",
+     "removal_page"
+    ],
+    "title": "Config",
+    "type": "object"
+   },
+   "CreditIn": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "reason": {
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "reason"
+    ],
+    "title": "CreditIn",
+    "type": "object"
+   },
+   "CustomerIn": {
+    "additionalProperties": false,
+    "properties": {
+     "version": {
+      "description": "The version this change was made on; 0 for a new record",
+      "minimum": 0,
+      "title": "Version",
+      "type": "integer"
+     },
+     "name": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "company": {
+      "default": "",
+      "maxLength": 120,
+      "title": "Company",
+      "type": "string"
+     },
+     "email": {
+      "default": "",
+      "maxLength": 254,
+      "title": "Email",
+      "type": "string"
+     },
+     "phone": {
+      "default": "",
+      "maxLength": 40,
+      "title": "Phone",
+      "type": "string"
+     },
+     "address": {
+      "default": "",
+      "maxLength": 500,
+      "title": "Address",
+      "type": "string"
+     },
+     "notes": {
+      "default": "",
+      "maxLength": 4000,
+      "title": "Notes",
+      "type": "string"
+     }
+    },
+    "required": [
+     "version",
+     "name"
+    ],
+    "title": "CustomerIn",
+    "type": "object"
+   },
+   "CustomerOut": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "email": {
+      "title": "Email",
+      "type": "string"
+     },
+     "phone": {
+      "title": "Phone",
+      "type": "string"
+     },
+     "address": {
+      "title": "Address",
+      "type": "string"
+     },
+     "notes": {
+      "title": "Notes",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "version",
+     "name",
+     "company",
+     "email",
+     "phone",
+     "address",
+     "notes"
+    ],
+    "title": "CustomerOut",
+    "type": "object"
+   },
+   "CustomerWords": {
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "company": {
+      "title": "Company",
+      "type": "string"
+     },
+     "address": {
+      "title": "Address",
+      "type": "string"
+     },
+     "email": {
+      "title": "Email",
+      "type": "string"
+     },
+     "phone": {
+      "title": "Phone",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "company",
+     "address",
+     "email",
+     "phone"
+    ],
+    "title": "CustomerWords",
+    "type": "object"
+   },
+   "Decision": {
+    "additionalProperties": false,
+    "properties": {
+     "approval": {
+      "$ref": "#/components/schemas/Approval",
+      "description": "Command `request`; the target is the request's id"
+     }
+    },
+    "required": [
+     "approval"
+    ],
+    "title": "Decision",
+    "type": "object"
+   },
+   "DeviceOut": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "description": "The device's own words; show them as such",
+      "title": "Name",
+      "type": "string"
+     },
+     "platform": {
+      "title": "Platform",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+     },
+     "last_used": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Used"
+     },
+     "this_one": {
+      "title": "This One",
+      "type": "boolean"
+     },
+     "can_approve": {
+      "title": "Can Approve",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "platform",
+     "created_at",
+     "last_used",
+     "this_one",
+     "can_approve"
+    ],
+    "title": "DeviceOut",
+    "type": "object"
+   },
+   "Devices": {
+    "additionalProperties": false,
+    "properties": {
+     "devices": {
+      "items": {
+       "$ref": "#/components/schemas/DeviceOut"
+      },
+      "title": "Devices",
+      "type": "array"
+     }
+    },
+    "required": [
+     "devices"
+    ],
+    "title": "Devices",
+    "type": "object"
+   },
+   "DocumentIn": {
+    "additionalProperties": false,
+    "properties": {
+     "version": {
+      "description": "The version this change was made on; 0 for a new record",
+      "minimum": 0,
+      "title": "Version",
+      "type": "integer"
+     },
+     "kind": {
+      "enum": [
+       "quote",
+       "invoice"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "customer_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Customer Id"
+     },
+     "about": {
+      "default": "",
+      "maxLength": 300,
+      "title": "About",
+      "type": "string"
+     },
+     "notes": {
+      "default": "",
+      "maxLength": 2000,
+      "title": "Notes",
+      "type": "string"
+     },
+     "days": {
+      "maximum": 365,
+      "minimum": 0,
+      "title": "Days",
+      "type": "integer"
+     },
+     "supply_on": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Supply On"
+     },
+     "lines": {
+      "items": {
+       "$ref": "#/components/schemas/LineIn"
+      },
+      "maxItems": 200,
+      "title": "Lines",
+      "type": "array"
+     },
+     "capture_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Capture Id"
+     },
+     "from_quote_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Only for an invoice draft that a restore lost and the device sends again with version 0",
+      "title": "From Quote Id"
+     }
+    },
+    "required": [
+     "version",
+     "kind",
+     "days",
+     "lines"
+    ],
+    "title": "DocumentIn",
+    "type": "object"
+   },
+   "DocumentOut": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "kind": {
+      "enum": [
+       "quote",
+       "invoice",
+       "credit_note"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "draft",
+       "issued",
+       "accepted",
+       "declined",
+       "invoiced",
+       "paid",
+       "credited"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "expired": {
+      "description": "A quote without an answer whose date has passed",
+      "title": "Expired",
+      "type": "boolean"
+     },
+     "made_by": {
+      "enum": [
+       "owner",
+       "ai",
+       "claude"
+      ],
+      "title": "Made By",
+      "type": "string"
+     },
+     "number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Number"
+     },
+     "customer_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Customer Id"
+     },
+     "customer": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CustomerWords"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "business": {
+      "$ref": "#/components/schemas/BusinessWords"
+     },
+     "about": {
+      "title": "About",
+      "type": "string"
+     },
+     "notes": {
+      "title": "Notes",
+      "type": "string"
+     },
+     "days": {
+      "title": "Days",
+      "type": "integer"
+     },
+     "supply_on": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Supply On"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     },
+     "currency": {
+      "title": "Currency",
+      "type": "string"
+     },
+     "prices_include_tax": {
+      "title": "Prices Include Tax",
+      "type": "boolean"
+     },
+     "lines": {
+      "items": {
+       "$ref": "#/components/schemas/LineOut"
+      },
+      "title": "Lines",
+      "type": "array"
+     },
+     "taxes": {
+      "items": {
+       "$ref": "#/components/schemas/TaxSum"
+      },
+      "title": "Taxes",
+      "type": "array"
+     },
+     "net": {
+      "title": "Net",
+      "type": "integer"
+     },
+     "tax": {
+      "title": "Tax",
+      "type": "integer"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     },
+     "complete": {
+      "description": "False while a line still needs a price",
+      "title": "Complete",
+      "type": "boolean"
+     },
+     "issued_on": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Issued On"
+     },
+     "due_on": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "For a quote: valid until",
+      "title": "Due On"
+     },
+     "from_quote_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "From Quote Id"
+     },
+     "corrects_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Corrects Id"
+     },
+     "corrects_number": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Corrects Number"
+     },
+     "capture_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Capture Id"
+     },
+     "heard": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Heard"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "suggestion": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Heard"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "fingerprint": {
+      "description": "Made by the server. Send it back to issue exactly this",
+      "title": "Fingerprint",
+      "type": "string"
+     },
+     "missing": {
+      "description": "Codes: what is still needed before it can be issued",
+      "items": {
+       "type": "string"
+      },
+      "title": "Missing",
+      "type": "array"
+     },
+     "cannot_print": {
+      "description": "Letters that the PDF cannot print; they keep it from being issued",
+      "items": {
+       "type": "string"
+      },
+      "title": "Cannot Print",
+      "type": "array"
+     },
+     "details_changed": {
+      "title": "Details Changed",
+      "type": "boolean"
+     },
+     "pdf_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pdf Id"
+     },
+     "chased_on": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Chased On"
+     },
+     "recovered": {
+      "title": "Recovered",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "id",
+     "version",
+     "kind",
+     "state",
+     "expired",
+     "made_by",
+     "number",
+     "customer_id",
+     "customer",
+     "business",
+     "about",
+     "notes",
+     "days",
+     "supply_on",
+     "reason",
+     "currency",
+     "prices_include_tax",
+     "lines",
+     "taxes",
+     "net",
+     "tax",
+     "total",
+     "complete",
+     "issued_on",
+     "due_on",
+     "from_quote_id",
+     "corrects_id",
+     "corrects_number",
+     "capture_id",
+     "heard",
+     "suggestion",
+     "fingerprint",
+     "missing",
+     "cannot_print",
+     "details_changed",
+     "pdf_id",
+     "chased_on",
+     "recovered"
+    ],
+    "title": "DocumentOut",
+    "type": "object"
+   },
+   "Done": {
+    "additionalProperties": false,
+    "properties": {
+     "done": {
+      "const": true,
+      "default": true,
+      "title": "Done",
+      "type": "boolean"
+     }
+    },
+    "title": "Done",
+    "type": "object"
+   },
+   "FileOut": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "voice",
+       "photo",
+       "pdf"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "size": {
+      "title": "Size",
+      "type": "integer"
+     },
+     "sha256": {
+      "title": "Sha256",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "kind",
+     "size",
+     "sha256"
+    ],
+    "title": "FileOut",
+    "type": "object"
+   },
+   "Heard": {
+    "properties": {
+     "text": {
+      "description": "What was typed and heard",
+      "title": "Text",
+      "type": "string"
+     },
+     "customer": {
+      "title": "Customer",
+      "type": "string"
+     },
+     "about": {
+      "default": "",
+      "title": "About",
+      "type": "string"
+     },
+     "lines": {
+      "items": {
+       "$ref": "#/components/schemas/HeardLine"
+      },
+      "title": "Lines",
+      "type": "array"
+     },
+     "doubts": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Doubts",
+      "type": "array"
+     }
+    },
+    "required": [
+     "text",
+     "customer",
+     "lines",
+     "doubts"
+    ],
+    "title": "Heard",
+    "type": "object"
+   },
+   "HeardLine": {
+    "properties": {
+     "line": {
+      "format": "uuid",
+      "title": "Line",
+      "type": "string"
+     },
+     "said": {
+      "title": "Said",
+      "type": "string"
+     },
+     "matched": {
+      "title": "Matched",
+      "type": "boolean"
+     },
+     "unsure": {
+      "title": "Unsure",
+      "type": "boolean"
+     },
+     "name": {
+      "default": "",
+      "title": "Name",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "title": "Unit",
+      "type": "string"
+     },
+     "quantity": {
+      "default": "",
+      "title": "Quantity",
+      "type": "string"
+     },
+     "item_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Item Id"
+     },
+     "tax_rate_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Tax Rate Id"
+     }
+    },
+    "required": [
+     "line",
+     "said",
+     "matched",
+     "unsure"
+    ],
+    "title": "HeardLine",
+    "type": "object"
+   },
+   "IssueIn": {
+    "additionalProperties": false,
+    "properties": {
+     "approval": {
+      "$ref": "#/components/schemas/Approval",
+      "description": "Command `issue`; the target is the document's id"
+     },
+     "details_confirmed": {
+      "default": false,
+      "title": "Details Confirmed",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "approval"
+    ],
+    "title": "IssueIn",
+    "type": "object"
+   },
+   "LastNumbers": {
+    "additionalProperties": false,
+    "properties": {
+     "quote": {
+      "maximum": 10000000,
+      "minimum": 0,
+      "title": "Quote",
+      "type": "integer"
+     },
+     "invoice": {
+      "maximum": 10000000,
+      "minimum": 0,
+      "title": "Invoice",
+      "type": "integer"
+     },
+     "credit_note": {
+      "maximum": 10000000,
+      "minimum": 0,
+      "title": "Credit Note",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "quote",
+     "invoice",
+     "credit_note"
+    ],
+    "title": "LastNumbers",
+    "type": "object"
+   },
+   "LineIn": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "unit": {
+      "default": "",
+      "maxLength": 20,
+      "title": "Unit",
+      "type": "string"
+     },
+     "quantity": {
+      "maxLength": 16,
+      "pattern": "^\\d{1,9}(\\.\\d{1,6})?$",
+      "title": "Quantity",
+      "type": "string"
+     },
+     "price_from": {
+      "enum": [
+       "list",
+       "typed",
+       "none"
+      ],
+      "title": "Price From",
+      "type": "string"
+     },
+     "price": {
+      "anyOf": [
+       {
+        "description": "In the smallest unit, such as pence",
+        "maximum": 10000000000,
+        "minimum": 0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Read only when the price was typed by the owner",
+      "title": "Price"
+     },
+     "item_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Item Id"
+     },
+     "tax_rate_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Tax Rate Id"
+     },
+     "take_list_price": {
+      "default": false,
+      "title": "Take List Price",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "quantity",
+     "price_from"
+    ],
+    "title": "LineIn",
+    "type": "object"
+   },
+   "LineOut": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "unit": {
+      "title": "Unit",
+      "type": "string"
+     },
+     "quantity": {
+      "title": "Quantity",
+      "type": "string"
+     },
+     "price_from": {
+      "enum": [
+       "list",
+       "typed",
+       "none"
+      ],
+      "title": "Price From",
+      "type": "string"
+     },
+     "price": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Price"
+     },
+     "item_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Item Id"
+     },
+     "tax_rate_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tax Rate Id"
+     },
+     "tax_name": {
+      "title": "Tax Name",
+      "type": "string"
+     },
+     "tax_percent": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tax Percent"
+     },
+     "amount": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Quantity times price, as the prices are written",
+      "title": "Amount"
+     },
+     "net": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Net"
+     },
+     "newer_price": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The list price now, when it changed since this line was made",
+      "title": "Newer Price"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "unit",
+     "quantity",
+     "price_from",
+     "price",
+     "item_id",
+     "tax_rate_id",
+     "tax_name",
+     "tax_percent",
+     "amount",
+     "net",
+     "newer_price"
+    ],
+    "title": "LineOut",
+    "type": "object"
+   },
+   "LostBusiness": {
+    "additionalProperties": false,
+    "properties": {
+     "legal_name": {
+      "maxLength": 120,
+      "title": "Legal Name",
+      "type": "string"
+     },
+     "trading_name": {
+      "maxLength": 120,
+      "title": "Trading Name",
+      "type": "string"
+     },
+     "address": {
+      "maxLength": 500,
+      "title": "Address",
+      "type": "string"
+     },
+     "legal_address": {
+      "maxLength": 500,
+      "title": "Legal Address",
+      "type": "string"
+     },
+     "email": {
+      "maxLength": 300,
+      "title": "Email",
+      "type": "string"
+     },
+     "phone": {
+      "maxLength": 40,
+      "title": "Phone",
+      "type": "string"
+     },
+     "tax_label": {
+      "maxLength": 20,
+      "title": "Tax Label",
+      "type": "string"
+     },
+     "tax_number": {
+      "maxLength": 40,
+      "title": "Tax Number",
+      "type": "string"
+     },
+     "payment_words": {
+      "maxLength": 1000,
+      "title": "Payment Words",
+      "type": "string"
+     },
+     "terms": {
+      "maxLength": 4000,
+      "title": "Terms",
+      "type": "string"
+     }
+    },
+    "required": [
+     "legal_name",
+     "trading_name",
+     "address",
+     "legal_address",
+     "email",
+     "phone",
+     "tax_label",
+     "tax_number",
+     "payment_words",
+     "terms"
+    ],
+    "title": "LostBusiness",
+    "type": "object"
+   },
+   "LostCustomer": {
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "company": {
+      "maxLength": 120,
+      "title": "Company",
+      "type": "string"
+     },
+     "address": {
+      "maxLength": 500,
+      "title": "Address",
+      "type": "string"
+     },
+     "email": {
+      "maxLength": 300,
+      "title": "Email",
+      "type": "string"
+     },
+     "phone": {
+      "maxLength": 40,
+      "title": "Phone",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "company",
+     "address",
+     "email",
+     "phone"
+    ],
+    "title": "LostCustomer",
+    "type": "object"
+   },
+   "LostDocument": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "quote",
+       "invoice",
+       "credit_note"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "number": {
+      "maxLength": 30,
+      "minLength": 1,
+      "title": "Number",
+      "type": "string"
+     },
+     "issued_on": {
+      "format": "date",
+      "title": "Issued On",
+      "type": "string"
+     },
+     "due_on": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due On"
+     },
+     "supply_on": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Supply On"
+     },
+     "about": {
+      "maxLength": 300,
+      "title": "About",
+      "type": "string"
+     },
+     "notes": {
+      "maxLength": 2000,
+      "title": "Notes",
+      "type": "string"
+     },
+     "days": {
+      "maximum": 365,
+      "minimum": 0,
+      "title": "Days",
+      "type": "integer"
+     },
+     "reason": {
+      "maxLength": 300,
+      "title": "Reason",
+      "type": "string"
+     },
+     "corrects": {
+      "anyOf": [
+       {
+        "maxLength": 30,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Corrects"
+     },
+     "from_quote_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "The quote that this invoice was made from, so that it is not invoiced twice",
+      "title": "From Quote Id"
+     },
+     "currency": {
+      "maxLength": 3,
+      "minLength": 3,
+      "title": "Currency",
+      "type": "string"
+     },
+     "prices_include_tax": {
+      "title": "Prices Include Tax",
+      "type": "boolean"
+     },
+     "customer": {
+      "$ref": "#/components/schemas/LostCustomer"
+     },
+     "business": {
+      "$ref": "#/components/schemas/LostBusiness"
+     },
+     "lines": {
+      "items": {
+       "$ref": "#/components/schemas/LostLine"
+      },
+      "maxItems": 200,
+      "minItems": 1,
+      "title": "Lines",
+      "type": "array"
+     },
+     "sums": {
+      "items": {
+       "maximum": 10000000000000,
+       "minimum": 0,
+       "type": "integer"
+      },
+      "maxItems": 3,
+      "minItems": 3,
+      "title": "Sums",
+      "type": "array"
+     }
+    },
+    "required": [
+     "id",
+     "kind",
+     "number",
+     "issued_on",
+     "due_on",
+     "supply_on",
+     "about",
+     "notes",
+     "days",
+     "reason",
+     "corrects",
+     "currency",
+     "prices_include_tax",
+     "customer",
+     "business",
+     "lines",
+     "sums"
+    ],
+    "title": "LostDocument",
+    "type": "object"
+   },
+   "LostLine": {
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "unit": {
+      "maxLength": 20,
+      "title": "Unit",
+      "type": "string"
+     },
+     "quantity": {
+      "maxLength": 16,
+      "pattern": "^\\d{1,9}(\\.\\d{1,6})?$",
+      "title": "Quantity",
+      "type": "string"
+     },
+     "price": {
+      "description": "In the smallest unit, such as pence",
+      "maximum": 10000000000,
+      "minimum": 0,
+      "title": "Price",
+      "type": "integer"
+     },
+     "tax_name": {
+      "maxLength": 40,
+      "title": "Tax Name",
+      "type": "string"
+     },
+     "tax_percent": {
+      "anyOf": [
+       {
+        "maxLength": 16,
+        "pattern": "^\\d{1,9}(\\.\\d{1,6})?$",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tax Percent"
+     }
+    },
+    "required": [
+     "name",
+     "unit",
+     "quantity",
+     "price",
+     "tax_name",
+     "tax_percent"
+    ],
+    "title": "LostLine",
+    "type": "object"
+   },
+   "LostMark": {
+    "additionalProperties": false,
+    "properties": {
+     "document_id": {
+      "format": "uuid",
+      "title": "Document Id",
+      "type": "string"
+     },
+     "mark": {
+      "enum": [
+       "accepted",
+       "declined",
+       "paid",
+       "undo"
+      ],
+      "title": "Mark",
+      "type": "string"
+     }
+    },
+    "required": [
+     "document_id",
+     "mark"
+    ],
+    "title": "LostMark",
+    "type": "object"
+   },
+   "MarkIn": {
+    "additionalProperties": false,
+    "properties": {
+     "key": {
+      "format": "uuid",
+      "title": "Key",
+      "type": "string"
+     },
+     "mark": {
+      "enum": [
+       "accepted",
+       "declined",
+       "paid",
+       "undo"
+      ],
+      "title": "Mark",
+      "type": "string"
+     }
+    },
+    "required": [
+     "key",
+     "mark"
+    ],
+    "title": "MarkIn",
+    "type": "object"
+   },
+   "Me": {
+    "additionalProperties": false,
+    "properties": {
+     "email": {
+      "title": "Email",
+      "type": "string"
+     },
+     "business": {
+      "title": "Business",
+      "type": "string"
+     },
+     "timezone": {
+      "title": "Timezone",
+      "type": "string"
+     },
+     "device": {
+      "$ref": "#/components/schemas/DeviceOut"
+     },
+     "codes_left": {
+      "description": "Recovery codes that still work",
+      "title": "Codes Left",
+      "type": "integer"
+     },
+     "has_second_contact": {
+      "title": "Has Second Contact",
+      "type": "boolean"
+     },
+     "account_page": {
+      "title": "Account Page",
+      "type": "string"
+     },
+     "support_email": {
+      "title": "Support Email",
+      "type": "string"
+     }
+    },
+    "required": [
+     "email",
+     "business",
+     "timezone",
+     "device",
+     "codes_left",
+     "has_second_contact",
+     "account_page",
+     "support_email"
+    ],
+    "title": "Me",
+    "type": "object"
+   },
+   "MessageIn": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "purpose": {
+      "enum": [
+       "send_quote",
+       "send_invoice",
+       "chase_quote",
+       "chase_invoice"
+      ],
+      "title": "Purpose",
+      "type": "string"
+     },
+     "by_ai": {
+      "default": false,
+      "title": "By Ai",
+      "type": "boolean"
+     },
+     "tone": {
+      "default": "friendly",
+      "enum": [
+       "friendly",
+       "formal",
+       "firm"
+      ],
+      "title": "Tone",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "purpose"
+    ],
+    "title": "MessageIn",
+    "type": "object"
+   },
+   "MessageOut": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "document_id": {
+      "format": "uuid",
+      "title": "Document Id",
+      "type": "string"
+     },
+     "purpose": {
+      "title": "Purpose",
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "writing",
+       "ready",
+       "shared"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     },
+     "made_by": {
+      "enum": [
+       "template",
+       "ai"
+      ],
+      "title": "Made By",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "version",
+     "document_id",
+     "purpose",
+     "state",
+     "text",
+     "made_by"
+    ],
+    "title": "MessageOut",
+    "type": "object"
+   },
+   "NewId": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "title": "NewId",
+    "type": "object"
+   },
+   "NumberState": {
+    "additionalProperties": false,
+    "properties": {
+     "kind": {
+      "enum": [
+       "quote",
+       "invoice",
+       "credit_note"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "prefix": {
+      "title": "Prefix",
+      "type": "string"
+     },
+     "next": {
+      "title": "Next",
+      "type": "integer"
+     },
+     "confirmed": {
+      "title": "Confirmed",
+      "type": "boolean"
+     },
+     "missing": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Missing",
+      "type": "array"
+     }
+    },
+    "required": [
+     "kind",
+     "prefix",
+     "next",
+     "confirmed",
+     "missing"
+    ],
+    "title": "NumberState",
+    "type": "object"
+   },
+   "PriceIn": {
+    "additionalProperties": false,
+    "properties": {
+     "version": {
+      "description": "The version this change was made on; 0 for a new record",
+      "minimum": 0,
+      "title": "Version",
+      "type": "integer"
+     },
+     "name": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "unit": {
+      "default": "each",
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Unit",
+      "type": "string"
+     },
+     "price": {
+      "description": "In the smallest unit, such as pence",
+      "maximum": 10000000000,
+      "minimum": 0,
+      "title": "Price",
+      "type": "integer"
+     },
+     "tax_rate_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Tax Rate Id"
+     },
+     "also_called": {
+      "default": "",
+      "maxLength": 300,
+      "title": "Also Called",
+      "type": "string"
+     }
+    },
+    "required": [
+     "version",
+     "name",
+     "price"
+    ],
+    "title": "PriceIn",
+    "type": "object"
+   },
+   "PriceOut": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "unit": {
+      "title": "Unit",
+      "type": "string"
+     },
+     "price": {
+      "title": "Price",
+      "type": "integer"
+     },
+     "tax_rate_id": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tax Rate Id"
+     },
+     "also_called": {
+      "title": "Also Called",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "version",
+     "name",
+     "unit",
+     "price",
+     "tax_rate_id",
+     "also_called"
+    ],
+    "title": "PriceOut",
+    "type": "object"
+   },
+   "Problem": {
+    "additionalProperties": true,
+    "properties": {
+     "error": {
+      "description": "A stable code. The app chooses its words by it.",
+      "title": "Error",
+      "type": "string"
+     },
+     "message": {
+      "description": "Plain words for people",
+      "title": "Message",
+      "type": "string"
+     }
+    },
+    "required": [
+     "error",
+     "message"
+    ],
+    "title": "Problem",
+    "type": "object"
+   },
+   "ProfileIn": {
+    "additionalProperties": false,
+    "properties": {
+     "legal_name": {
+      "maxLength": 120,
+      "title": "Legal Name",
+      "type": "string"
+     },
+     "trading_name": {
+      "maxLength": 120,
+      "title": "Trading Name",
+      "type": "string"
+     },
+     "address": {
+      "maxLength": 500,
+      "title": "Address",
+      "type": "string"
+     },
+     "legal_address": {
+      "maxLength": 500,
+      "title": "Legal Address",
+      "type": "string"
+     },
+     "email": {
+      "maxLength": 254,
+      "title": "Email",
+      "type": "string"
+     },
+     "phone": {
+      "maxLength": 40,
+      "title": "Phone",
+      "type": "string"
+     },
+     "tax_label": {
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Tax Label",
+      "type": "string"
+     },
+     "tax_number": {
+      "maxLength": 40,
+      "title": "Tax Number",
+      "type": "string"
+     },
+     "currency": {
+      "maxLength": 3,
+      "minLength": 3,
+      "title": "Currency",
+      "type": "string"
+     },
+     "prices_include_tax": {
+      "title": "Prices Include Tax",
+      "type": "boolean"
+     },
+     "payment_words": {
+      "maxLength": 1000,
+      "title": "Payment Words",
+      "type": "string"
+     },
+     "terms": {
+      "maxLength": 4000,
+      "title": "Terms",
+      "type": "string"
+     },
+     "sign_off": {
+      "maxLength": 200,
+      "title": "Sign Off",
+      "type": "string"
+     },
+     "quote_valid_days": {
+      "maximum": 365,
+      "minimum": 1,
+      "title": "Quote Valid Days",
+      "type": "integer"
+     },
+     "invoice_due_days": {
+      "maximum": 365,
+      "minimum": 0,
+      "title": "Invoice Due Days",
+      "type": "integer"
+     },
+     "remind_quote_days": {
+      "description": "0 switches these reminders off",
+      "maximum": 90,
+      "minimum": 0,
+      "title": "Remind Quote Days",
+      "type": "integer"
+     },
+     "remind_invoice_days": {
+      "maximum": 90,
+      "minimum": 0,
+      "title": "Remind Invoice Days",
+      "type": "integer"
+     },
+     "messages": {
+      "additionalProperties": {
+       "maxLength": 1000,
+       "type": "string"
+      },
+      "maxProperties": 4,
+      "propertyNames": {
+       "enum": [
+        "send_quote",
+        "send_invoice",
+        "chase_quote",
+        "chase_invoice"
+       ]
+      },
+      "title": "Messages",
+      "type": "object"
+     },
+     "customer_source": {
+      "enum": [
+       "own",
+       "hubspot"
+      ],
+      "title": "Customer Source",
+      "type": "string"
+     }
+    },
+    "required": [
+     "legal_name",
+     "trading_name",
+     "address",
+     "legal_address",
+     "email",
+     "phone",
+     "tax_label",
+     "tax_number",
+     "currency",
+     "prices_include_tax",
+     "payment_words",
+     "terms",
+     "sign_off",
+     "quote_valid_days",
+     "invoice_due_days",
+     "remind_quote_days",
+     "remind_invoice_days",
+     "messages",
+     "customer_source"
+    ],
+    "title": "ProfileIn",
+    "type": "object"
+   },
+   "ProfileOut": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "legal_name": {
+      "title": "Legal Name",
+      "type": "string"
+     },
+     "trading_name": {
+      "title": "Trading Name",
+      "type": "string"
+     },
+     "address": {
+      "title": "Address",
+      "type": "string"
+     },
+     "legal_address": {
+      "title": "Legal Address",
+      "type": "string"
+     },
+     "email": {
+      "title": "Email",
+      "type": "string"
+     },
+     "phone": {
+      "title": "Phone",
+      "type": "string"
+     },
+     "tax_label": {
+      "title": "Tax Label",
+      "type": "string"
+     },
+     "tax_number": {
+      "title": "Tax Number",
+      "type": "string"
+     },
+     "currency": {
+      "title": "Currency",
+      "type": "string"
+     },
+     "prices_include_tax": {
+      "title": "Prices Include Tax",
+      "type": "boolean"
+     },
+     "payment_words": {
+      "title": "Payment Words",
+      "type": "string"
+     },
+     "terms": {
+      "title": "Terms",
+      "type": "string"
+     },
+     "sign_off": {
+      "title": "Sign Off",
+      "type": "string"
+     },
+     "quote_valid_days": {
+      "title": "Quote Valid Days",
+      "type": "integer"
+     },
+     "invoice_due_days": {
+      "title": "Invoice Due Days",
+      "type": "integer"
+     },
+     "remind_quote_days": {
+      "title": "Remind Quote Days",
+      "type": "integer"
+     },
+     "remind_invoice_days": {
+      "title": "Remind Invoice Days",
+      "type": "integer"
+     },
+     "messages": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Messages",
+      "type": "object"
+     },
+     "customer_source": {
+      "title": "Customer Source",
+      "type": "string"
+     },
+     "ai_on": {
+      "title": "Ai On",
+      "type": "boolean"
+     },
+     "ai_agreed": {
+      "title": "Ai Agreed",
+      "type": "boolean"
+     },
+     "details_changed": {
+      "title": "Details Changed",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "id",
+     "version",
+     "legal_name",
+     "trading_name",
+     "address",
+     "legal_address",
+     "email",
+     "phone",
+     "tax_label",
+     "tax_number",
+     "currency",
+     "prices_include_tax",
+     "payment_words",
+     "terms",
+     "sign_off",
+     "quote_valid_days",
+     "invoice_due_days",
+     "remind_quote_days",
+     "remind_invoice_days",
+     "messages",
+     "customer_source",
+     "ai_on",
+     "ai_agreed",
+     "details_changed"
+    ],
+    "title": "ProfileOut",
+    "type": "object"
+   },
+   "ProfileSave": {
+    "additionalProperties": false,
+    "properties": {
+     "version": {
+      "description": "The version this change was made on; 0 for a new record",
+      "minimum": 0,
+      "title": "Version",
+      "type": "integer"
+     },
+     "profile": {
+      "$ref": "#/components/schemas/ProfileIn"
+     },
+     "approval": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Approval"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Needed when payment words, tax number or legal name change. Command `details`."
+     }
+    },
+    "required": [
+     "version",
+     "profile"
+    ],
+    "title": "ProfileSave",
+    "type": "object"
+   },
+   "Refusal": {
+    "additionalProperties": false,
+    "properties": {
+     "fingerprint": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Fingerprint",
+      "type": "string"
+     }
+    },
+    "required": [
+     "fingerprint"
+    ],
+    "title": "Refusal",
+    "type": "object"
+   },
+   "ReminderOut": {
+    "additionalProperties": false,
+    "properties": {
+     "document_id": {
+      "format": "uuid",
+      "title": "Document Id",
+      "type": "string"
+     },
+     "kind": {
+      "enum": [
+       "quote_unanswered",
+       "invoice_late"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "number": {
+      "title": "Number",
+      "type": "string"
+     },
+     "customer": {
+      "title": "Customer",
+      "type": "string"
+     },
+     "total": {
+      "title": "Total",
+      "type": "integer"
+     },
+     "currency": {
+      "title": "Currency",
+      "type": "string"
+     },
+     "days": {
+      "title": "Days",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "document_id",
+     "kind",
+     "number",
+     "customer",
+     "total",
+     "currency",
+     "days"
+    ],
+    "title": "ReminderOut",
+    "type": "object"
+   },
+   "Reminders": {
+    "additionalProperties": false,
+    "properties": {
+     "reminders": {
+      "items": {
+       "$ref": "#/components/schemas/ReminderOut"
+      },
+      "title": "Reminders",
+      "type": "array"
+     },
+     "marks_may_be_missing": {
+      "description": "True after a restore, until the owner closed the check",
+      "title": "Marks May Be Missing",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "reminders",
+     "marks_may_be_missing"
+    ],
+    "title": "Reminders",
+    "type": "object"
+   },
+   "RequestOut": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "what": {
+      "title": "What",
+      "type": "string"
+     },
+     "details": {
+      "items": {
+       "maxItems": 2,
+       "minItems": 2,
+       "prefixItems": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "string"
+        }
+       ],
+       "type": "array"
+      },
+      "title": "Details",
+      "type": "array"
+     },
+     "state": {
+      "title": "State",
+      "type": "string"
+     },
+     "waiting": {
+      "title": "Waiting",
+      "type": "boolean"
+     },
+     "message": {
+      "title": "Message",
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "title": "Expires At",
+      "type": "string"
+     },
+     "fingerprint": {
+      "title": "Fingerprint",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "what",
+     "details",
+     "state",
+     "waiting",
+     "message",
+     "expires_at",
+     "fingerprint"
+    ],
+    "title": "RequestOut",
+    "type": "object"
+   },
+   "Requests": {
+    "additionalProperties": false,
+    "properties": {
+     "requests": {
+      "items": {
+       "$ref": "#/components/schemas/RequestOut"
+      },
+      "title": "Requests",
+      "type": "array"
+     }
+    },
+    "required": [
+     "requests"
+    ],
+    "title": "Requests",
+    "type": "object"
+   },
+   "RestoreState": {
+    "additionalProperties": false,
+    "properties": {
+     "restored_counter": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Restored Counter"
+     },
+     "checks_open": {
+      "title": "Checks Open",
+      "type": "boolean"
+     },
+     "numbers": {
+      "items": {
+       "$ref": "#/components/schemas/NumberState"
+      },
+      "title": "Numbers",
+      "type": "array"
+     },
+     "checks": {
+      "items": {
+       "$ref": "#/components/schemas/CheckOut"
+      },
+      "title": "Checks",
+      "type": "array"
+     }
+    },
+    "required": [
+     "restored_counter",
+     "checks_open",
+     "numbers",
+     "checks"
+    ],
+    "title": "RestoreState",
+    "type": "object"
+   },
+   "Switch": {
+    "additionalProperties": false,
+    "properties": {
+     "on": {
+      "title": "On",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "on"
+    ],
+    "title": "Switch",
+    "type": "object"
+   },
+   "TaxRateIn": {
+    "additionalProperties": false,
+    "properties": {
+     "version": {
+      "description": "The version this change was made on; 0 for a new record",
+      "minimum": 0,
+      "title": "Version",
+      "type": "integer"
+     },
+     "name": {
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "percent": {
+      "maxLength": 16,
+      "pattern": "^\\d{1,9}(\\.\\d{1,6})?$",
+      "title": "Percent",
+      "type": "string"
+     }
+    },
+    "required": [
+     "version",
+     "name",
+     "percent"
+    ],
+    "title": "TaxRateIn",
+    "type": "object"
+   },
+   "TaxRateOut": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "percent": {
+      "title": "Percent",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "version",
+     "name",
+     "percent"
+    ],
+    "title": "TaxRateOut",
+    "type": "object"
+   },
+   "TaxSum": {
+    "additionalProperties": false,
+    "properties": {
+     "percent": {
+      "title": "Percent",
+      "type": "string"
+     },
+     "net": {
+      "title": "Net",
+      "type": "integer"
+     },
+     "tax": {
+      "title": "Tax",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "percent",
+     "net",
+     "tax"
+    ],
+    "title": "TaxSum",
+    "type": "object"
+   }
+  },
+  "securitySchemes": {
+   "dpop": {
+    "type": "http",
+    "scheme": "dpop",
+    "description": "RFC 9449"
+   }
+  }
+ }
+}

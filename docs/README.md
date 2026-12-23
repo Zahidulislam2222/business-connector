@@ -2,7 +2,8 @@
 
 | Read this | If you want to know |
 |---|---|
-| [Architecture](architecture.md) | how the parts work together, and why they were chosen |
+| [Architecture](architecture.md) | how the parts work together, why they were chosen, and the part that is built but not released |
+| [Apps](apps.md) | how the Android and Windows apps behave |
 | [What Claude can use](tools.md) | the ten tools, their inputs and their limits |
 | [Security](../SECURITY.md) | how to report a problem, the threats and the controls |
 | [Law and privacy](legal.md) | which rules matter, what is in place and what a customer launch needs |

@@ -17,12 +17,15 @@ from asgiref.sync import sync_to_async
 from django.contrib.auth import alogin, alogout
 from django.db import connection
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
+from django.http.response import HttpResponseBase
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils.http import urlencode
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
+
+from paperwork.leaving import open_request
 
 from .accounts import Owner, owner_of
 from .actions import NotPossible, lines, summary
@@ -35,10 +38,12 @@ from .providers.http import NAMES, ProviderProblem
 
 UUID_TEXT = r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"
 SAFE_NEXT = re.compile(
-    rf"/(?:home|connections|activity|actions/{UUID_TEXT}|allow\?request=[A-Za-z0-9_-]{{20,100}})"
+    rf"/(?:home|connections|activity|business|account(?:/remove)?|(?:actions|documents|restored)/{UUID_TEXT}"
+    r"|allow\?request=[A-Za-z0-9_-]{20,100})"
 )
 STARTED = "started"
-OwnerView = Callable[..., Awaitable[HttpResponse]]
+OPEN_WHILE_LEAVING = ("sign_out", "export_all")  # everything else waits while a business is being removed
+OwnerView = Callable[..., Awaitable[HttpResponseBase]]
 Page = Callable[..., Any]  # Django accepts async pages, but its types only describe the others
 
 
@@ -54,6 +59,17 @@ def shared_values(request: HttpRequest) -> dict[str, Any]:
         "refresh_days": settings.refresh_token_days,
         "mcp_url": settings.mcp_url,
         "approval_minutes": settings.approval_minutes,
+        "terms_date": settings.terms_date,
+        "apps_released": settings.apps_released,
+        "speech_company": settings.speech_company,
+        "draft_company": settings.draft_company,
+        "draft_photos": settings.draft_photos,
+        "keep": {
+            "purge": settings.purge_removed_days,
+            "voice": settings.voice_days_after_draft,
+            "voice_max": settings.voice_days_max,
+            "wait": settings.removal_wait_days,
+        },
     }
 
 
@@ -97,17 +113,24 @@ async def session_owner(request: HttpRequest) -> Owner | None:
     return owner_of(user)
 
 
+def is_leaving(tenant: UUID) -> bool:
+    with business(tenant):
+        return open_request(tenant) is not None
+
+
 def owned(view: OwnerView) -> Page:
     """Only for a signed-in owner. After signing in, the owner returns to the page that was asked for."""
 
     @csrf_protect
     @functools.wraps(view)
-    async def check(request: HttpRequest, **values: Any) -> HttpResponse:
+    async def check(request: HttpRequest, **values: Any) -> HttpResponseBase:
         owner = await signed_in(request)
         if owner is None:
             target = request.get_full_path()
             known = request.method == "GET" and SAFE_NEXT.fullmatch(target)
             return HttpResponseRedirect(reverse("signin") + ("?" + urlencode({"next": target}) if known else ""))
+        if await in_db(is_leaving, owner.tenant_id) and view.__name__ not in OPEN_WHILE_LEAVING:
+            return HttpResponseRedirect(reverse("remove_all"))
         return await view(request, owner, **values)
 
     return check

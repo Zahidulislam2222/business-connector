@@ -1,0 +1,47 @@
+<views:ScreenPage x:Class="BusinessConnector.App.Views.DocumentPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:BusinessConnector.App.Controls"
+    xmlns:rules="using:BusinessConnector.Core.Rules"
+    xmlns:screens="using:BusinessConnector.Core.Screens"
+    xmlns:views="using:BusinessConnector.App.Views">
+    <controls:PageBody Title="{x:Bind ViewModel.Paper.Title, Mode=OneWay, FallbackValue='Document'}" Notice="{x:Bind ViewModel.Notice, Mode=OneWay}" NoticeTone="{x:Bind ViewModel.NoticeTone, Mode=OneWay}" IsBusy="{x:Bind ViewModel.IsBusy, Mode=OneWay}">
+        <StackPanel Spacing="16">
+            <controls:StateText Text="{x:Bind ViewModel.State, Mode=OneWay}" Tone="{x:Bind ViewModel.StateTone, Mode=OneWay}" />
+            <controls:Notice Text="{x:Bind ViewModel.Problem, Mode=OneWay}" Tone="Bad" />
+            <TextBlock Style="{StaticResource BcSoft}" Text="{x:Bind ViewModel.Chased, Mode=OneWay}" Visibility="{x:Bind views:Ui.Has(ViewModel.Chased), Mode=OneWay}" />
+            <controls:WrapPanel>
+                <Button Style="{StaticResource BcMain}" Content="Mark as accepted" Visibility="{x:Bind ViewModel.CanAccept, Mode=OneWay}" Command="{x:Bind ViewModel.MarkCommand}" CommandParameter="accepted" />
+                <Button Content="Mark as declined" Visibility="{x:Bind ViewModel.CanDecline, Mode=OneWay}" Command="{x:Bind ViewModel.MarkCommand}" CommandParameter="declined" />
+                <Button Style="{StaticResource BcMain}" Content="Mark as paid" Visibility="{x:Bind ViewModel.CanPay, Mode=OneWay}" Command="{x:Bind ViewModel.MarkCommand}" CommandParameter="paid" />
+                <Button Style="{StaticResource BcMain}" Content="Make the invoice" Visibility="{x:Bind ViewModel.CanInvoice, Mode=OneWay}" Command="{x:Bind ViewModel.MakeInvoiceCommand}" />
+                <Button Content="Write a message" Visibility="{x:Bind ViewModel.CanMessage, Mode=OneWay}" Command="{x:Bind ViewModel.WriteMessageCommand}" />
+                <Button Content="Take the mark back" Visibility="{x:Bind ViewModel.CanUndo, Mode=OneWay}" Command="{x:Bind ViewModel.MarkCommand}" CommandParameter="undo" />
+                <Button Content="Correct with a credit note" Visibility="{x:Bind ViewModel.CanCredit, Mode=OneWay}" Command="{x:Bind ViewModel.AskReasonCommand}" />
+                <Button Content="{x:Bind ViewModel.OtherWords, Mode=OneWay}" Visibility="{x:Bind ViewModel.HasOther, Mode=OneWay}" Command="{x:Bind ViewModel.OpenOtherCommand}" />
+            </controls:WrapPanel>
+            <Border x:Name="ReasonCard" Style="{StaticResource BcCard}" Visibility="{x:Bind ViewModel.AsksReason, Mode=OneWay}">
+                <StackPanel Spacing="8">
+                    <TextBlock Style="{StaticResource BcText}" Text="A credit note takes back the whole invoice. You look at it before it is issued." />
+                    <TextBox x:Name="ReasonBox" Header="Why? This stands on the credit note" MaxLength="{x:Bind rules:Limits.Reason}" Text="{x:Bind ViewModel.Reason, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <Button Style="{StaticResource BcMain}" Content="Make the credit note" IsEnabled="{x:Bind ViewModel.HasReason, Mode=OneWay}" Command="{x:Bind ViewModel.MakeCreditNoteCommand}" />
+                </StackPanel>
+            </Border>
+            <StackPanel Spacing="8">
+                <TextBlock Style="{StaticResource BcHeading}" Text="PDF" />
+                <controls:StateText Text="{x:Bind ViewModel.PdfWords, Mode=OneWay}" Tone="Wait" Visibility="{x:Bind ViewModel.HasPdfWords, Mode=OneWay}" />
+                <controls:WrapPanel Visibility="{x:Bind ViewModel.IsPdfReady, Mode=OneWay}">
+                    <Button Content="Open the PDF" Command="{x:Bind ViewModel.OpenPdfCommand}" ToolTipService.ToolTip="Ctrl+O">
+                        <Button.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="O" /></Button.KeyboardAccelerators>
+                    </Button>
+                    <Button Content="Save the PDF" Command="{x:Bind ViewModel.SavePdfCommand}" ToolTipService.ToolTip="Ctrl+S">
+                        <Button.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="S" /></Button.KeyboardAccelerators>
+                    </Button>
+                    <Button Content="Share the PDF" Command="{x:Bind ViewModel.SharePdfCommand}" />
+                    <Button Content="Make the PDF again" Visibility="{x:Bind ViewModel.IsPdfMissing, Mode=OneWay}" Command="{x:Bind ViewModel.MakePdfAgainCommand}" />
+                </controls:WrapPanel>
+            </StackPanel>
+            <controls:Paper View="{x:Bind ViewModel.Paper, Mode=OneWay}" Visibility="{x:Bind ViewModel.HasPaper, Mode=OneWay}" />
+        </StackPanel>
+    </controls:PageBody>
+</views:ScreenPage>

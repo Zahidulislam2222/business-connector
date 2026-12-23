@@ -1,0 +1,12 @@
+{% extends "connector/base.html" %}
+{% block title %}Change these details? - {{ product }}{% endblock %}
+{% block main %}
+<h1>Change these details?</h1>
+<p>They decide where your customers send money and what stands on your tax papers. Check every character.</p>
+<div class="card slip"><dl>{% for name, value in changed %}<dt>{{ name }}</dt><dd>{{ value|default:"(empty)" }}</dd>{% endfor %}</dl></div>
+<form method="post" action="{% url 'details' %}">
+  {% csrf_token %}<input type="hidden" name="exact" value="{{ exact }}">
+  {% for name, value in values.items %}{% if value is True %}<input type="hidden" name="{{ name }}" value="on">{% elif value is not False %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endif %}{% endfor %}
+  <div class="choices"><button>Yes, change them</button><a class="button quiet" href="{% url 'details' %}">No, go back</a></div>
+</form>
+{% endblock %}

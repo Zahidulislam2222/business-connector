@@ -170,3 +170,21 @@ footer p:last-child a { display: inline-block; padding: 0.4rem 0.6rem; }
   dd { margin-bottom: 0.75rem; }
   .choices > *, .choices button { width: 100%; }
 }
+
+textarea, select {
+  width: 100%;
+  min-height: 46px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+}
+.lines { white-space: pre-line; overflow-wrap: anywhere; }
+.paper { min-width: 0; }
+.paper th, .paper td { font-weight: 400; white-space: normal; overflow-wrap: anywhere; }
+.paper thead th { color: var(--soft-ink); }
+.paper .money { padding-right: 0; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.paper .sum th, .paper .sum td { font-weight: 700; border-bottom: 0; }
+.codes { columns: 2; list-style: none; padding: 0; }

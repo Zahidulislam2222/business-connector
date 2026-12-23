@@ -23,12 +23,15 @@ INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "connector",
+    "paperwork",
+    "intake",
+    "api",
 ]
 
 MIDDLEWARE = [
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
-    "django.middleware.csrf.CsrfViewMiddleware",
+    "server.forms.FormCheck",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
 ]
 
@@ -70,7 +73,7 @@ SESSION_COOKIE_HTTPONLY = CSRF_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = CSRF_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_NAME = "__Host-csrf" if VALUES.secure else "csrf"
 CSRF_FAILURE_VIEW = "connector.views.form_refused"
-DATA_UPLOAD_MAX_MEMORY_SIZE = VALUES.max_body_bytes
+DATA_UPLOAD_MAX_MEMORY_SIZE = max(VALUES.max_body_bytes, VALUES.api_body_bytes)  # server/guard.py is stricter
 DATA_UPLOAD_MAX_NUMBER_FIELDS = 20
 
 TEMPLATES = [

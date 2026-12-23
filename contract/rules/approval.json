@@ -1,0 +1,26 @@
+{
+ "about": "The exact text that the approval key signs: these lines joined with a line feed, in UTF-8, without one at the end. A P-256 key signs with ECDSA and SHA-256 (DER), an RSA key with PKCS#1 v1.5 and SHA-256. The signature is sent as base64url without padding.",
+ "cases": [
+  {
+   "command": "issue",
+   "target": "0b0f7a52-2a59-4a52-8d37-0a8b7ad2f3a1",
+   "fingerprint": "abababababababababababababababababababababababababababababababab",
+   "command_id": "7c1a4cbb-0c0e-4a7e-9a74-9f0f0e6f6d2e",
+   "text": "business-connector approval v1\nissue\n0b0f7a52-2a59-4a52-8d37-0a8b7ad2f3a1\nabababababababababababababababababababababababababababababababab\n7c1a4cbb-0c0e-4a7e-9a74-9f0f0e6f6d2e"
+  },
+  {
+   "command": "details",
+   "target": "profile",
+   "fingerprint": "0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c",
+   "command_id": "7c1a4cbb-0c0e-4a7e-9a74-9f0f0e6f6d2e",
+   "text": "business-connector approval v1\ndetails\nprofile\n0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c\n7c1a4cbb-0c0e-4a7e-9a74-9f0f0e6f6d2e"
+  },
+  {
+   "command": "restore",
+   "target": "3d0a1c55-8d0f-4a8e-9f0b-2f6f6f3c1b22",
+   "fingerprint": "abababababababababababababababababababababababababababababababab",
+   "command_id": "7c1a4cbb-0c0e-4a7e-9a74-9f0f0e6f6d2e",
+   "text": "business-connector approval v1\nrestore\n3d0a1c55-8d0f-4a8e-9f0b-2f6f6f3c1b22\nabababababababababababababababababababababababababababababababab\n7c1a4cbb-0c0e-4a7e-9a74-9f0f0e6f6d2e"
+  }
+ ]
+}

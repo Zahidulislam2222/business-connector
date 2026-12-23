@@ -1,0 +1,11 @@
+<views:ScreenPage x:Class="BusinessConnector.App.Views.LicencesPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:BusinessConnector.App.Controls"
+    xmlns:rules="using:BusinessConnector.Core.Rules"
+    xmlns:screens="using:BusinessConnector.Core.Screens"
+    xmlns:views="using:BusinessConnector.App.Views">
+    <controls:PageBody Title="Licences">
+        <TextBlock Style="{StaticResource BcText}" Text="{x:Bind ViewModel.Text}" IsTextSelectionEnabled="True" />
+    </controls:PageBody>
+</views:ScreenPage>

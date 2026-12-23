@@ -15,6 +15,8 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp_types import ToolAnnotations
 from pydantic import Field
 
+from paperwork import for_claude
+
 from .actions import Actions, NotPossible, summary, when_text
 from .claude_access import READ, REQUEST
 from .clean import one_line, plain
@@ -22,6 +24,7 @@ from .connections import Connections
 from .data import business, in_db, record
 from .limits import Limits
 from .models import Action
+from .paper_tools import add_paper_tools
 from .providers.google import Booking, is_free, whole_days
 from .providers.http import NAMES, ProviderProblem
 from .providers.stripe import money
@@ -36,7 +39,9 @@ ASKS_TO_REMOVE = ToolAnnotations(
     read_only_hint=False, destructive_hint=True, idempotent_hint=True, open_world_hint=True
 )
 
-CustomerId = Annotated[str, Field(pattern=r"^\d{1,20}$", description="customer_id from find_customers")]
+CustomerId = Annotated[
+    str, Field(pattern=r"^(\d{1,20}|[0-9a-f-]{36})$", description="customer_id from find_customers")
+]
 Day = Annotated[date, Field(description="A date such as 2026-12-22, in the business's time zone")]
 
 
@@ -142,6 +147,26 @@ def add_tools(
     def now_there(zone: ZoneInfo) -> str:
         return datetime.now(zone).isoformat(timespec="minutes")
 
+    async def own_customer(who: Caller, customer_id: str) -> tuple[dict[str, Any], str]:
+        found = None
+        if not customer_id.isdigit():
+            try:
+                found = await in_db(for_claude.get_customer, who.tenant, UUID(customer_id))
+            except ValueError:
+                found = None
+        if found is None:
+            raise ToolError("There is no such customer. Search again with find_customers.")
+        return found
+
+    async def customer_for(who: Caller, customer_id: str) -> dict[str, Any]:
+        """From the list this business uses: its own, or HubSpot."""
+        if await in_db(for_claude.uses_own_list, who.tenant):
+            return (await own_customer(who, customer_id))[0]
+        if not customer_id.isdigit():
+            raise ToolError("There is no such customer. Search again with find_customers.")
+        async with connections.hubspot(who.tenant) as hubspot:
+            return dict(await hubspot.customer(customer_id))
+
     @server.tool(title="Business overview", annotations=OWN_READS)
     async def business_overview() -> dict[str, Any]:
         """The business name, its current date and time, and which tools are connected. Useful for working out
@@ -163,19 +188,26 @@ def add_tools(
     async def find_customers(
         words: Annotated[str, Field(min_length=1, max_length=100, description="Name, email, phone or company")],
     ) -> dict[str, Any]:
-        """Search the business's HubSpot customers by name, email, phone or company."""
+        """Search the business's customers by name, email, phone or company."""
         words = one_line(words, 100)
         async with job(READ, "Searched customers", words=words) as who:
             if not words:
                 raise ToolError("Give a name, email, phone number or company to search for.")
-            async with connections.hubspot(who.tenant) as hubspot:
-                found, total = await hubspot.find(words)
+            if await in_db(for_claude.uses_own_list, who.tenant):
+                found, total = await in_db(for_claude.find_customers, who.tenant, words, settings.customer_results)
+            else:
+                async with connections.hubspot(who.tenant) as hubspot:
+                    found, total = await hubspot.find(words)
             return {"customers": found, "shown": len(found), "total": total}
 
     @server.tool(title="Read one customer", annotations=READS)
     async def get_customer(customer_id: CustomerId) -> dict[str, Any]:
-        """One HubSpot customer with their newest notes."""
+        """One customer with their newest notes."""
         async with job(READ, "Read one customer", customer=customer_id) as who:
+            if await in_db(for_claude.uses_own_list, who.tenant):
+                own, words = await own_customer(who, customer_id)
+                notes = [{"text": plain(words, settings.note_characters)}] if words else []
+                return {"customer": own, "notes": notes, "about_the_notes": NOTE_WARNING}
             async with connections.hubspot(who.tenant) as hubspot:
                 customer = await hubspot.customer(customer_id)
                 notes = await hubspot.notes(customer_id)
@@ -282,8 +314,7 @@ def add_tools(
                 raise ToolError("That time has already passed.")
             if begin > now + timedelta(days=settings.booking_ahead_days):
                 raise ToolError("That date is too far ahead.")
-            async with connections.hubspot(who.tenant) as hubspot:
-                customer = await hubspot.customer(customer_id)
+            customer = await customer_for(who, customer_id)
             async with connections.google(who.tenant, who.zone) as google:
                 nearby, complete = await google.between(begin, end)
                 calendar_id = google.calendar_id
@@ -335,8 +366,8 @@ def add_tools(
         last_name: Annotated[str, Field(max_length=80)] = "",
         phone: Annotated[str, Field(max_length=40)] = "",
     ) -> dict[str, Any]:
-        """Ask the owner to approve adding a customer to HubSpot. Nothing is added until the owner approves it
-        on the returned page."""
+        """Ask the owner to approve adding a customer to the business's customer list. Nothing is added until the
+        owner approves it on the returned page."""
         async with job(REQUEST, "Asked to add a customer") as who:
             email = email.strip().lower()
             if not EMAIL.fullmatch(email):
@@ -349,9 +380,15 @@ def add_tools(
             }
             if not payload["first_name"]:
                 raise ToolError("Give the customer's first name.")
-            async with connections.hubspot(who.tenant) as hubspot:
-                if await hubspot.by_email(email):
-                    raise ToolError("A customer with this email already exists.")
+            if await in_db(for_claude.uses_own_list, who.tenant):
+                payload["where"], known = "own", await in_db(for_claude.email_known, who.tenant, email)
+            else:
+                async with connections.hubspot(who.tenant) as hubspot:
+                    known = await hubspot.by_email(email) is not None
+            if known:
+                raise ToolError("A customer with this email already exists.")
             return shown_action(
                 await in_db(actions.request, who.tenant, who.grant, "new_customer", payload), who.zone
             )
+
+    add_paper_tools(server, actions, settings, job, shown_action, customer_for)

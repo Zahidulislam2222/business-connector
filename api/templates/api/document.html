@@ -1,0 +1,57 @@
+{% extends "connector/base.html" %}
+{% block title %}{{ title }}{% if row.number %} {{ row.number }}{% endif %} - {{ product }}{% endblock %}
+{% block main %}
+<h1>{{ title }}{% if row.number %} {{ row.number }}{% endif %}</h1>
+<p class="state {% if row.state == 'draft' or row.state == 'lost' %}waiting{% else %}done{% endif %}">{% if row.state == 'draft' %}Draft{% if row.made_by != 'owner' %}, prepared by {% if row.made_by == 'ai' %}AI{% else %}Claude{% endif %}. Check every line.{% endif %}{% elif row.state == 'lost' %}Only a device still has this. The server lost it when a backup was put back.{% else %}{{ row.state|capfirst }}{% endif %}</p>
+<div class="card slip">
+  <dl>
+    <dt>From</dt><dd>{{ row.business.legal_name|default:"Not filled in yet" }}{% if row.business.trading_name and row.business.trading_name != row.business.legal_name %}
+Trading as {{ row.business.trading_name }}{% endif %}{% if row.business.address %}
+{{ row.business.address }}{% endif %}{% if row.business.phone %}
+{{ row.business.phone }}{% endif %}{% if row.business.email %}
+{{ row.business.email }}{% endif %}</dd>
+    {% if row.business.legal_address and row.business.legal_address != row.business.address %}<dt>Address for legal papers</dt><dd>{{ row.business.legal_address }}</dd>{% endif %}
+    {% if row.business.tax_number %}<dt>{{ row.business.tax_label }} number</dt><dd>{{ row.business.tax_number }}</dd>{% endif %}
+    <dt>To</dt><dd>{% if row.customer %}{{ row.customer.name }}{% if row.customer.company %}
+{{ row.customer.company }}{% endif %}{% if row.customer.address %}
+{{ row.customer.address }}{% endif %}{% if row.customer.phone %}
+{{ row.customer.phone }}{% endif %}{% if row.customer.email %}
+{{ row.customer.email }}{% endif %}{% else %}No customer yet{% endif %}</dd>
+    {% if row.corrects_number %}<dt>Corrects</dt><dd>{{ row.corrects_number }}{% if row.reason %}: {{ row.reason }}{% endif %}</dd>{% endif %}
+    {% if row.from_quote %}<dt>Made from</dt><dd>{{ row.from_quote }}</dd>{% endif %}
+    {% if row.about %}<dt>About</dt><dd>{{ row.about }}</dd>{% endif %}
+    {% if row.issued_on %}<dt>Date</dt><dd>{{ row.issued_on|date:"j F Y" }}</dd>{% endif %}
+    {% if row.supply_on %}<dt>Supply date</dt><dd>{{ row.supply_on|date:"j F Y" }}</dd>{% endif %}
+    {% if row.due_on %}<dt>{% if row.kind == 'quote' %}Valid until{% else %}Due{% endif %}</dt><dd>{{ row.due_on|date:"j F Y" }}</dd>
+    {% elif row.kind != 'credit_note' %}<dt>{% if row.kind == 'quote' %}Valid for{% else %}Due in{% endif %}</dt><dd>{{ row.days }} days</dd>{% endif %}
+  </dl>
+</div>
+<div class="card"><table class="paper">
+  <caption class="hidden">Lines</caption>
+  <thead><tr><th scope="col">What</th><th scope="col" class="money">Amount</th></tr></thead>
+  <tbody>{% for line in lines %}<tr><td>{{ line.name }}<br><span class="small">{{ line.how_many }} at {{ line.price|default:"a price you still need to give" }}{% if line.tax %}, {{ line.tax }}{% endif %}</span></td><td class="money">{{ line.amount }}</td></tr>{% empty %}<tr><td colspan="2">No lines yet.</td></tr>{% endfor %}</tbody>
+  <tfoot>{% if taxes %}<tr><th scope="row">Without tax</th><td class="money">{{ net }}</td></tr>{% for tax in taxes %}<tr><th scope="row">{{ row.business.tax_label }} {{ tax.percent }}% on {{ tax.net }}</th><td class="money">{{ tax.tax }}</td></tr>{% endfor %}{% endif %}
+  <tr class="sum"><th scope="row">Total</th><td class="money">{{ total }}</td></tr></tfoot>
+</table></div>
+{% if row.notes %}<div class="card"><h2>Notes</h2><p class="lines">{{ row.notes }}</p></div>{% endif %}
+{% if row.business.payment_words %}<div class="card"><h2>How to pay</h2><p class="lines">{{ row.business.payment_words }}</p></div>{% endif %}
+{% if row.business.terms %}<div class="card"><h2>Terms</h2><p class="lines">{{ row.business.terms }}</p></div>{% endif %}
+{% if row.state == 'draft' %}
+  {% if needs %}<div class="note"><p>Before you can issue it:</p><ul>{% for need in needs %}<li>{{ need }}</li>{% endfor %}</ul></div>
+  {% else %}
+  <form class="card" method="post" action="{% url 'issue' row.id %}">
+    {% csrf_token %}<input type="hidden" name="exact" value="{{ row.fingerprint }}">
+    <p>Issuing gives it a number and fixes every word above. It cannot be edited or deleted afterwards. Nothing is sent to your customer.</p>
+    {% if row.details_changed %}<p class="tick"><input type="checkbox" id="details" name="details" value="yes" required><label for="details">Your payment or tax details changed lately. I checked them above and they are right.</label></p>{% endif %}
+    <button>Issue this {{ title|lower }}</button>
+  </form>
+  {% endif %}
+{% elif row.state == 'lost' %}
+  <form class="card" method="post" action="{% url 'restored' check %}">
+    {% csrf_token %}<input type="hidden" name="exact" value="{{ exact }}">
+    <p>Take it back only if you really issued it. It gets its old number and date, and it cannot be edited or deleted afterwards.</p>
+    {% if cannot_print %}<p>Its PDF will show a box for: {{ cannot_print|join:" " }}</p>{% endif %}
+    <div class="choices"><button name="choice" value="take">Take it back</button> <button class="quiet" name="choice" value="no">I do not know this</button></div>
+  </form>
+{% endif %}
+{% endblock %}

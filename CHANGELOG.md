@@ -2,6 +2,19 @@
 
 Newest first. Each release is built from one commit; for earlier releases it is named here.
 
+## Not released
+
+| | Before | Now |
+|---|---|---|
+| Customers | only from HubSpot | HubSpot, or an own list |
+| Quotes, invoices, credit notes | none | made from the own price list, issued by the owner, as PDF |
+| Job notes | none | spoken or typed, with photos; AI makes a draft |
+| Apps | none | Android and Windows |
+| Claude | 10 tools | 16: prices, quotes, invoices, follow-ups, and asking for a quote draft |
+| Taking your data out | on request | a download with everything, at any time |
+| Deleting a business | the operator runs a command | the owner asks on a page; done after 7 days |
+| A lost phone | a new link by email | recovery codes and a second contact |
+
 ## 20261221-04
 
 | | Before | After |

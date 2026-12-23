@@ -1,14 +1,17 @@
 #!/bin/bash
-# Encrypted database copy. The file name appears only after the copy is complete and was read back.
+# Encrypted copy of the database, then a copy of the stored files, which the app has encrypted already.
+# A file name appears only after its copy is complete; the database copy is also read back.
 set -euo pipefail
 umask 077
 APP=business-connector
 BASE="${BC_BASE:-/srv/apps/$APP}"
+PROJECT="${BC_PROJECT:-$APP}"
 OUT="$BASE/backups"
-NAME="connector-$(date -u +%Y%m%dT%H%M%SZ).dump.gpg"
+TIME="$(date -u +%Y%m%dT%H%M%SZ)"
+NAME="connector-$TIME.dump.gpg"
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 WORD="$BASE/shared/backup.env"
-DB="$(docker ps -q --filter "label=com.docker.compose.project=${BC_PROJECT:-$APP}" --filter label=com.docker.compose.service=db)"
+DB="$(docker ps -q --filter "label=com.docker.compose.project=$PROJECT" --filter label=com.docker.compose.service=db)"
 [ -n "$DB" ] || { echo "database is not running"; exit 1; }
 
 seal() { gpg --homedir "$WORK" --batch --yes --quiet --pinentry-mode loopback --passphrase-file "$WORD" "$@"; }
@@ -27,3 +30,13 @@ for OLD in $(sql -c "SELECT datname FROM pg_database WHERE datname ~ '^connector
   sql -c "DROP DATABASE $OLD"
 done
 echo "$(date -u +%FT%TZ) backup ok $NAME $(stat -c %s "$OUT/$NAME") bytes"
+# The files come after the database, so every file that the database copy knows is there or was removed since.
+# The app itself cannot reach the copies.
+WEB="$(docker ps -aq --filter "label=com.docker.compose.project=$PROJECT" --filter label=com.docker.compose.service=app)"
+IMAGE="$(docker inspect -f '{{.Config.Image}}' "$WEB")"
+if docker volume inspect "${PROJECT}_files" >/dev/null 2>&1 && docker run --rm --entrypoint test "$IMAGE" -d /copies; then
+  docker run --rm --read-only --network none --cap-drop ALL --security-opt no-new-privileges:true \
+    -v "${PROJECT}_files:/files:ro" -v "${PROJECT}_copies:/copies" "$IMAGE" python -m server.filecopy save /files /copies "$TIME"
+else
+  echo "this release has no file store yet"
+fi

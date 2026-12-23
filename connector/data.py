@@ -13,7 +13,7 @@ from django.db.migrations.executor import MigrationExecutor
 
 from .models import Activity
 
-REQUEST_LOCK, BOOKING_LOCK = 1, 2
+REQUEST_LOCK, BOOKING_LOCK, SYNC_LOCK = 1, 2, 3  # always taken in this order
 
 
 @contextmanager

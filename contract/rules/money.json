@@ -1,0 +1,39 @@
+{
+ "cases": [
+  {
+   "amount": 0,
+   "currency": "GBP",
+   "written": "£0.00"
+  },
+  {
+   "amount": 5,
+   "currency": "GBP",
+   "written": "£0.05"
+  },
+  {
+   "amount": 8950,
+   "currency": "GBP",
+   "written": "£89.50"
+  },
+  {
+   "amount": 123456789,
+   "currency": "GBP",
+   "written": "£1,234,567.89"
+  },
+  {
+   "amount": 100000,
+   "currency": "EUR",
+   "written": "€1,000.00"
+  },
+  {
+   "amount": 99,
+   "currency": "USD",
+   "written": "$0.99"
+  },
+  {
+   "amount": 250050,
+   "currency": "BDT",
+   "written": "৳2,500.50"
+  }
+ ]
+}

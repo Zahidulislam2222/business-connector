@@ -48,6 +48,8 @@ services:
       migrate: { condition: service_completed_successfully }
     read_only: true
     tmpfs: ["/tmp:size=16m"]
+    volumes:
+      - files:/files
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     stop_grace_period: 40s
@@ -57,6 +59,7 @@ services:
 
 volumes:
   data:
+  files:  # photos, voice notes and PDFs, encrypted by the app
 
 networks:
   default:

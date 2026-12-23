@@ -1,0 +1,32 @@
+<views:ScreenPage x:Class="BusinessConnector.App.Views.MessagePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:BusinessConnector.App.Controls"
+    xmlns:rules="using:BusinessConnector.Core.Rules"
+    xmlns:screens="using:BusinessConnector.Core.Screens"
+    xmlns:views="using:BusinessConnector.App.Views">
+    <controls:PageBody Title="{x:Bind ViewModel.Title, Mode=OneWay}" Notice="{x:Bind ViewModel.Notice, Mode=OneWay}" NoticeTone="{x:Bind ViewModel.NoticeTone, Mode=OneWay}" IsBusy="{x:Bind ViewModel.IsBusy, Mode=OneWay}">
+        <StackPanel Spacing="16">
+            <TextBlock Style="{StaticResource BcStrong}" Text="{x:Bind ViewModel.About, Mode=OneWay}" />
+            <TextBlock Style="{StaticResource BcSoft}" Text="This app sends nothing to your customer. You share the text and the PDF yourself." />
+            <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.CanStart, Mode=OneWay}">
+                <Button Style="{StaticResource BcMain}" Content="Use my own text" Command="{x:Bind ViewModel.UseOwnWordsCommand}" />
+                <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.CanAskAi, Mode=OneWay}">
+                    <ComboBox Header="Tone for AI" MinWidth="240" HorizontalAlignment="Left" ItemsSource="{x:Bind screens:MessageScreen.Tones}" SelectedItem="{x:Bind ViewModel.Mood, Mode=TwoWay}" />
+                    <Button Content="Let AI write it" Command="{x:Bind ViewModel.AskAiCommand}" />
+                </StackPanel>
+                <TextBlock Style="{StaticResource BcSoft}" Text="{x:Bind ViewModel.AiWords, Mode=OneWay}" Visibility="{x:Bind ViewModel.HasAiWords, Mode=OneWay}" />
+            </StackPanel>
+            <ProgressRing IsActive="{x:Bind ViewModel.IsWriting, Mode=OneWay}" Visibility="{x:Bind ViewModel.IsWriting, Mode=OneWay}" HorizontalAlignment="Left" AutomationProperties.Name="The text is being written" />
+            <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.HasText, Mode=OneWay}">
+                <controls:StateText Text="AI wrote this. Read it before you share it." Tone="Wait" Visibility="{x:Bind ViewModel.IsByAi, Mode=OneWay}" />
+                <TextBox x:Name="TextArea" Header="Text" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="160" MaxHeight="400" MaxLength="2000" Text="{x:Bind ViewModel.Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <controls:WrapPanel>
+                    <Button Style="{StaticResource BcMain}" Content="Share" Command="{x:Bind ViewModel.ShareCommand}" />
+                    <Button Content="Copy the text" Command="{x:Bind ViewModel.CopyCommand}" />
+                    <Button Content="I sent it" Command="{x:Bind ViewModel.SentItCommand}" />
+                </controls:WrapPanel>
+            </StackPanel>
+        </StackPanel>
+    </controls:PageBody>
+</views:ScreenPage>

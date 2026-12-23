@@ -1,0 +1,42 @@
+<views:ScreenPage x:Class="BusinessConnector.App.Views.IssuePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:BusinessConnector.App.Controls"
+    xmlns:rules="using:BusinessConnector.Core.Rules"
+    xmlns:screens="using:BusinessConnector.Core.Screens"
+    xmlns:views="using:BusinessConnector.App.Views">
+    <controls:PageBody Title="Look and issue" Notice="{x:Bind ViewModel.Notice, Mode=OneWay}" NoticeTone="{x:Bind ViewModel.NoticeTone, Mode=OneWay}" IsBusy="{x:Bind ViewModel.IsBusy, Mode=OneWay}">
+        <StackPanel Spacing="16">
+            <controls:Paper View="{x:Bind ViewModel.Paper, Mode=OneWay}" Visibility="{x:Bind ViewModel.HasPaper, Mode=OneWay}" />
+            <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.HasMissing, Mode=OneWay}">
+                <TextBlock Style="{StaticResource BcHeading}" Text="Before you can issue it" />
+                <ItemsControl ItemsSource="{x:Bind ViewModel.Missing}" IsTabStop="False" AutomationProperties.Name="Before you can issue it">
+                    <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><controls:StateText Text="{x:Bind}" Tone="Bad" /></DataTemplate></ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Content="Open Needs you" Command="{x:Bind ViewModel.DecideCommand}" Visibility="{x:Bind ViewModel.MustDecide, Mode=OneWay}" />
+            </StackPanel>
+            <Border Style="{StaticResource BcCard}" Visibility="{x:Bind ViewModel.DetailsChanged, Mode=OneWay}">
+                <StackPanel Spacing="8">
+                    <TextBlock Style="{StaticResource BcHeading}" Text="Payment or tax details changed lately" />
+                    <TextBlock Style="{StaticResource BcText}" Text="{x:Bind ViewModel.Details, Mode=OneWay}" />
+                    <CheckBox IsChecked="{x:Bind ViewModel.DetailsConfirmed, Mode=TwoWay}">
+                        <TextBlock Style="{StaticResource BcText}" Text="I checked these details and they are right" />
+                    </CheckBox>
+                </StackPanel>
+            </Border>
+            <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.HasPaper, Mode=OneWay}">
+                <TextBlock Style="{StaticResource BcSoft}" Text="{x:Bind ViewModel.HowWords}" />
+                <controls:WrapPanel>
+                    <Button Style="{StaticResource BcMain}" Content="{x:Bind ViewModel.IssueWords}" IsEnabled="{x:Bind ViewModel.CanIssue, Mode=OneWay}" Command="{x:Bind ViewModel.IssueCommand}" />
+                    <Button Content="Send the same again" Visibility="{x:Bind ViewModel.CanRepeat, Mode=OneWay}" Command="{x:Bind ViewModel.RepeatCommand}" />
+                    <Button Content="Look again" Command="{x:Bind ViewModel.LookAgainCommand}" />
+                    <Button Content="Back to the draft" Command="{x:Bind ViewModel.BackToDraftCommand}" />
+                </controls:WrapPanel>
+            </StackPanel>
+            <controls:WrapPanel Visibility="{x:Bind views:Ui.Neither(ViewModel.HasPaper, ViewModel.IsBusy), Mode=OneWay}">
+                <Button Content="Try again" Command="{x:Bind ViewModel.LookAgainCommand}" />
+                <Button Content="Back to the draft" Command="{x:Bind ViewModel.BackToDraftCommand}" />
+            </controls:WrapPanel>
+        </StackPanel>
+    </controls:PageBody>
+</views:ScreenPage>

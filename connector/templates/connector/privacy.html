@@ -2,26 +2,34 @@
 {% block title %}Privacy - {{ product }}{% endblock %}
 {% block main %}
 <h1>Privacy</h1>
-<p>In force from 22 December 2026. {{ product }} is run by {% include "connector/maker.html" %}. It is a pilot for test accounts and test data. Please do not connect real customer data.</p>
+<p>In force from {{ terms_date }}. {{ product }} is run by {% include "connector/maker.html" %}. It is a pilot for test accounts and test data. Please do not connect real customer data.</p>
 <h2>What is kept, why and for how long</h2>
 <ul><li><strong>Your business name and time zone, your email, a protected form of your password, your authenticator key (encrypted).</strong> To sign you in and show the right times. Kept: until your account is deleted.</li>
 <li><strong>The access you give to HubSpot, Google Calendar and Stripe (encrypted).</strong> To answer your questions and make approved changes. Kept: until you disconnect the tool. The id of the booking calendar stays until your account is deleted, so that you can connect again.</li>
 <li><strong>Each requested change with its details, and your decision.</strong> To show you the exact change, make it once and keep proof. Kept: until your account is deleted.</li>
 <li><strong>A list of what was looked up and when, with the search words.</strong> So that you can see everything Claude did. Kept: until your account is deleted.</li>
 <li><strong>Claude's access, as codes we cannot read back.</strong> To know which Claude connection is yours. Kept: up to {{ refresh_days }} days after the last use, or until you remove it. The date and name of the connection stay until your account is deleted.</li>
+<li><strong>Your customers, price list, quotes, invoices, credit notes, reminders and message drafts, if you use the apps.</strong> To make your documents and keep them for you. Kept: until you remove a record or your business. A removed customer or draft is erased after {{ keep.purge }} days. Issued documents stay until you remove your business, because the law usually asks you to keep them; download them first.</li>
+<li><strong>Your voice notes and the words heard in them.</strong> To make a draft. Kept (encrypted): until {{ keep.voice }} days after the draft is issued or thrown away, and {{ keep.voice_max }} days at most.</li>
+<li><strong>Your photos.</strong> To keep them with the job. Kept (encrypted): until you remove the photo or your business. The app takes out the place where a photo was made.</li>
+<li><strong>Your devices: name, kind, first sign-in, last use, and public keys.</strong> So that you can see and remove them. Kept: until your business is removed.</li>
+<li><strong>Recovery codes, as codes we cannot read back, and a second contact (encrypted), if you give one.</strong> To help you after a lost phone. Kept: until you change them.</li>
 <li><strong>Server log: page, time and result, without your internet address.</strong> To find faults. Kept: until newer lines replace it; the size is limited.</li>
 <li><strong>Your internet address, in memory only.</strong> To slow down guessing and misuse. Kept: about a minute; our app does not write it to a log.</li>
 <li><strong>Encrypted backups of all this except the log.</strong> To recover after a failure. Kept: normally 14 days at most.</li></ul>
-<p>Customers, notes, bookings and payments that Claude reads are passed on and not stored here, except the details inside a change that Claude asks you to approve. We use two cookies: one keeps you signed in and one protects the forms. There is no tracking and no advertising.</p>
+<p>Customers, notes, bookings and payments that Claude reads in HubSpot, Google and Stripe are passed on and not stored here, except the details inside a change that Claude asks you to approve. We use two cookies: one keeps you signed in and one protects the forms. There is no tracking and no advertising.</p>
 <h2>Who receives data</h2>
 <ul><li>Claude, made by Anthropic, receives the answers to your questions under your own Claude account and its terms.</li>
 <li>HubSpot, Google and Stripe receive only the requests needed for your questions and approved changes.</li>
+<li>If you switch on AI drafts: {{ speech_company }}, receives your voice notes and the names in your price list and turns speech into text. {{ draft_company }} receives the text of a note and the names, other names and units of your price list, without prices, to fill in a draft. For a message draft it receives the customer's name, your business name, and the number, title, total and date of the document. {% if draft_photos %}It also receives the photos of the note.{% else %}Photos are not sent to an AI company.{% endif %} These companies are chosen and set up so that they do not train AI with it. Switched off, nothing goes to them.</li>
 <li>Contabo, our hosting company, runs the server. It is in the EU.</li></ul>
 <p>Data is not sold, not used for advertising, and not used by us to train AI. We work from Bangladesh, so we may see it from there when we look after the server.</p>
+<h2>AI drafts</h2>
+<p>AI drafts are off until you agree in the app. Speak the note yourself. Do not record customers, and do not say or photograph anything about health, children or other private matters. A draft made by AI is marked until you issue it. AI never sets a price and never sends anything.</p>
 <h2>Google data</h2>
 <p>The app can use only the booking calendar it makes. Its use of information received from Google follows the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
 <h2>Your rights</h2>
-<p>You can ask to see, correct, receive or delete what is kept about you, or object to how it is used. Contact us through {% include "connector/maker.html" %}; we answer within one month. You can disconnect tools and Claude yourself at any time under Connections. If you live in the EU, you can also complain to your data protection authority.</p>
+<p>You can ask to see, correct, receive or delete what is kept about you, or object to how it is used. Contact us through {% include "connector/maker.html" %}; we answer within one month. You can disconnect tools and Claude yourself at any time under Connections, download everything under Account, and <a href="{% url 'remove_all' %}">remove your business</a> with everything in it. That happens {{ keep.wait }} days after you ask, so that you can change your mind; backups follow within 14 days. If you live in the EU, you can also complain to your data protection authority.</p>
 <h2>If something goes wrong</h2>
 <p>If your data is lost or seen by somebody who should not see it, we tell you without undue delay what happened and what you can do.</p>
 {% endblock %}

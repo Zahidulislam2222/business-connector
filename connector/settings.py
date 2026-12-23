@@ -3,10 +3,21 @@
 from __future__ import annotations
 
 from functools import cached_property
+from pathlib import Path
 from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import BaseModel, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class AppClient(BaseModel):
+    """One of our own apps. Only these can sign in for the apps' addresses; nothing can register one."""
+
+    platform: str
+    name: str
+    redirect_urls: tuple[str, ...]
+    loopback: bool = False  # a program on a PC listens on a new port each time (RFC 8252 section 7.3)
+    oldest_version: int = 1  # below this the app is asked to update
 
 
 class Settings(BaseSettings):
@@ -15,6 +26,7 @@ class Settings(BaseSettings):
     # Deployment
     product_name: str = "Business Connector"
     maker_name: str = "MehZ Solution"
+    terms_date: str = "23 December 2026"  # of the privacy and terms pages; change it with their text
     code_url: str = "https://github.com/Zahidulislam2222/business-connector"
     public_url: str = "http://localhost:8400"
     host: str = "127.0.0.1"
@@ -81,6 +93,7 @@ class Settings(BaseSettings):
     lock_minutes: int = 15
     unused_client_days: int = 30
     max_body_bytes: int = 100_000
+    api_body_bytes: int = 500_000  # a document with all its lines
     database_connections: int = 10
 
     # Requests allowed per minute
@@ -88,6 +101,106 @@ class Settings(BaseSettings):
     register_rate: int = 20
     page_rate: int = 240
     tool_rate: int = 120
+
+    # Our own apps (phase 2)
+    app_clients: dict[str, AppClient] = {
+        "android": AppClient(
+            platform="android",
+            name="Business Connector for Android",
+            redirect_urls=("https://connect.mehzsolution.com/app/back",),
+        ),
+        "windows": AppClient(
+            platform="windows",
+            name="Business Connector for Windows",
+            redirect_urls=("http://127.0.0.1/back",),
+            loopback=True,
+        ),
+    }
+    android_package: str = "com.mehzsolution.businessconnector"
+    # Only for a debug build on a developer's computer: any app on a phone can take such an address for itself.
+    android_debug_return: bool = False
+    apps_released: bool = False  # the public pages say so until the apps can be installed
+    android_fingerprints: tuple[str, ...] = ()  # SHA-256 of the signing certificates, for the Android App Link
+    support_email: str = "zahidul@mehzsolution.com"
+    app_token_minutes: int = 60
+    app_refresh_days: int = 60
+    app_rate: int = 300  # requests a minute for one device
+    export_rate: int = 3
+    proof_seconds: int = 300  # how far a device's clock may be off
+    recovery_codes: int = 8
+
+    # Records and documents
+    customers_max: int = 20_000
+    prices_max: int = 5_000
+    document_lines_max: int = 100
+    quote_valid_days: int = 30
+    invoice_due_days: int = 14
+    remind_quote_days: int = 5
+    remind_invoice_days: int = 1
+    number_jump_max: int = 500  # after a restore an owner may raise a counter by no more than this
+    changes_page: int = 200
+    command_key_days: int = 30
+    purge_removed_days: int = 30
+    purged_id_days: int = 365
+    removal_wait_days: int = 7
+    removal_log_days: int = 30
+
+    # Files
+    files_dir: Path = Path(".local/files")
+    voice_max_bytes: int = 8_000_000
+    voice_max_seconds: int = 300
+    # The apps record speech with 32 to 64 kbit a second. A file that claims to be shorter than its size allows is
+    # refused, and the money for it is set aside as if it were as long as its size allows.
+    voice_kbit_most: int = 160
+    voice_kbit_least: int = 24
+    photo_max_bytes: int = 4_000_000
+    photo_max_pixels: int = 25_000_000
+    photos_per_note: int = 6
+    uploads_at_once: int = 40  # receiving; each needs no more memory than one piece
+    uploads_per_business: int = 3
+    uploads_checked_at_once: int = 2  # looking into a whole photo or voice file takes memory
+    upload_seconds: int = 300
+    upload_pause_seconds: int = 20  # without a single new piece
+    files_free_bytes_min: int = 2_000_000_000  # below this uploads pause
+    voice_days_after_draft: int = 30
+    voice_days_max: int = 90
+    orphan_file_days: int = 14
+
+    # Jobs
+    job_tries: int = 3
+    job_retry_seconds: int = 20
+    job_stuck_seconds: int = 300
+    jobs_at_once: int = 2
+    job_poll_seconds: int = 15
+    jobs_done_days: int = 7
+    jobs_failed_days: int = 60
+
+    # AI. Without the two keys the owner works by hand.
+    ai_on: bool = True
+    anthropic_key: SecretStr = SecretStr("")
+    openrouter_key: SecretStr = SecretStr("")
+    openrouter_url: str = "https://openrouter.ai/api/v1"
+    speech_model: str = "mistralai/voxtral-mini-transcribe-3-1"
+    speech_company: str = "Mistral AI, through OpenRouter"
+    speech_dollars_per_hour: float = 0.21
+    speech_language: str = "en"
+    draft_model: str = "claude-haiku-5-5"
+    draft_company: str = "Anthropic"
+    draft_effort: str = "low"
+    draft_max_tokens: int = 8_000
+    draft_dollars_in: float = 0.10  # for a million tokens
+    draft_dollars_out: float = 0.50
+    draft_photos: bool = False
+    ai_timeout: float = 60.0
+    ai_dollars_per_month: float = 5.0  # for all businesses together
+    ai_warn_at: float = 0.8
+    ai_calls_per_day: int = 60  # for one business
+    ai_calls_per_month: int = 600
+    ai_seconds_per_day: int = 3_600
+    ai_failures_before_pause: int = 5
+    ai_pause_seconds: int = 300
+    heard_max_characters: int = 8_000
+    message_max_characters: int = 700
 
     # What tools return
     customer_results: int = 10
@@ -118,6 +231,10 @@ class Settings(BaseSettings):
         if self.stuck_after < self.action_deadline + 15:
             raise ValueError("stuck_after must be at least 15 seconds longer than action_deadline")
         return self
+
+    @cached_property
+    def api_url(self) -> str:
+        return self.public_url + "/api/v1"
 
     @cached_property
     def secure(self) -> bool:

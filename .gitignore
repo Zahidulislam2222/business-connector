@@ -70,3 +70,14 @@ Desktop.ini
 
 # Private defect log
 /DEFECT-LOG.md
+*.jks
+*.keystore
+local.properties
+
+# Build output of the apps
+/android/.gradle/
+/android/**/build/
+/android/.kotlin/
+/windows/**/bin/
+/windows/**/obj/
+/windows/**/AppPackages/

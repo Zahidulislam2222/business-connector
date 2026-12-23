@@ -1,0 +1,7 @@
+{% extends "connector/base.html" %}
+{% block title %}Back to the app - {{ product }}{% endblock %}
+{% block main %}
+<h1>Back to the app</h1>
+<p>Press the button to go on in the app. You can close this page afterwards.</p>
+<p><a class="button" href="intent://back?{{ query }}#Intent;scheme={{ package }};package={{ package }};end">Open the app</a></p>
+{% endblock %}

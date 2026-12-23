@@ -1,7 +1,10 @@
 *
 !pyproject.toml
 !uv.lock
+!api
 !connector
+!intake
+!paperwork
 !server
 !manage.py
 **/__pycache__

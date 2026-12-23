@@ -22,6 +22,7 @@ from django.core.management import CommandError, call_command
 from django.db import connections
 from django.db.backends.postgresql.base import DatabaseWrapper
 from django.utils import timezone
+from fakes import Gate
 from psycopg import sql
 from test_changes import booking
 
@@ -113,11 +114,12 @@ async def test_a_different_calendar_is_noticed(shop: Business) -> None:
 
 async def test_running_work_is_left_alone(shop: Business) -> None:
     asked = await booking(shop)
-    shop.world.faults["google:POST"] = [1.0]
+    shop.world.faults["google:POST"] = [gate := Gate()]
     sending = asyncio.create_task(shop.decide(asked))
-    await asyncio.sleep(0.6)
+    await gate.arrived.wait()
     await shop.parts.actions.settle()
     check(await state(shop, asked) == "sending", await state(shop, asked))
+    gate.opened.set()
     await sending
     check(await state(shop, asked) == "done" and len(shop.bookings()) == 1)
 
@@ -246,10 +248,13 @@ async def test_a_renewal_cannot_overwrite_a_new_connection(shop: Business, datab
     old = await in_thread(connections._load, place, "hubspot")
     await in_thread(connections._renewed, place, "hubspot", old | {"expires_at": 0})
     second = shop.world.account(shop.name + "second")
-    shop.world.faults["hubspot:POST"] = [0.6]  # the renewal of the first account is slow
+    shop.world.faults["hubspot:POST"] = [gate := Gate()]  # the renewal of the first account is slow
     asking = asyncio.create_task(shop.ask("find_customers", words="x"))
+    await gate.arrived.wait()
+    leaving = asyncio.create_task(shop.form("/connections/hubspot/disconnect"))  # it waits for the renewal
     await asyncio.sleep(0.2)
-    await shop.form("/connections/hubspot/disconnect")
+    gate.opened.set()
+    await leaving
     first_name, shop.name = shop.name, second["name"]
     try:
         check((await shop.connect("hubspot")).status_code == 302)
@@ -261,14 +266,15 @@ async def test_a_renewal_cannot_overwrite_a_new_connection(shop: Business, datab
 
 
 async def test_a_late_refusal_does_not_break_a_new_connection(shop: Business) -> None:
-    shop.world.faults["hubspot:POST"] = [0.6]
+    shop.world.faults["hubspot:POST"] = [gate := Gate()]
     old = [k for k, v in shop.world.accounts.items() if k.startswith(f"at-{shop.name}-") and v is shop.data]
     asking = asyncio.create_task(shop.ask("find_customers", words="x"))
-    await asyncio.sleep(0.2)
+    await gate.arrived.wait()
     await shop.form("/connections/hubspot/disconnect")
     check((await shop.connect("hubspot")).status_code == 302)
     for key in old:
         del shop.world.accounts[key]
+    gate.opened.set()
     worked, text = await asking
     check(not worked and "reconnect" in text, text)
     check((await shop.ask("find_customers", words="x"))[0], "the new connection still works")

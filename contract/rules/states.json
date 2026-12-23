@@ -1,0 +1,94 @@
+{
+ "about": "What the owner can do with a document. The server refuses everything else.",
+ "cases": [
+  {
+   "kind": "quote",
+   "state": "draft",
+   "can": [
+    "edit",
+    "discard",
+    "issue"
+   ]
+  },
+  {
+   "kind": "quote",
+   "state": "issued",
+   "can": [
+    "accepted",
+    "declined",
+    "message"
+   ]
+  },
+  {
+   "kind": "quote",
+   "state": "accepted",
+   "can": [
+    "undo",
+    "invoice",
+    "message"
+   ]
+  },
+  {
+   "kind": "quote",
+   "state": "declined",
+   "can": [
+    "undo",
+    "message"
+   ]
+  },
+  {
+   "kind": "quote",
+   "state": "invoiced",
+   "can": [
+    "message"
+   ]
+  },
+  {
+   "kind": "invoice",
+   "state": "draft",
+   "can": [
+    "edit",
+    "discard",
+    "issue"
+   ]
+  },
+  {
+   "kind": "invoice",
+   "state": "issued",
+   "can": [
+    "paid",
+    "credit",
+    "message"
+   ]
+  },
+  {
+   "kind": "invoice",
+   "state": "paid",
+   "can": [
+    "undo",
+    "credit",
+    "message"
+   ]
+  },
+  {
+   "kind": "invoice",
+   "state": "credited",
+   "can": [
+    "message"
+   ]
+  },
+  {
+   "kind": "credit_note",
+   "state": "draft",
+   "can": [
+    "discard",
+    "issue"
+   ]
+  },
+  {
+   "kind": "credit_note",
+   "state": "issued",
+   "can": []
+  }
+ ]
+}

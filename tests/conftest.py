@@ -12,6 +12,8 @@ import json
 import os
 import re
 import secrets
+import shutil
+import tempfile
 import time
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
@@ -77,6 +79,11 @@ def pytest_configure() -> None:
         "BC_PAGE_RATE": "100000",
         "BC_TOOL_RATE": "10000",
         "BC_RECHECK_EVERY": "3600",
+        "BC_FILES_DIR": tempfile.mkdtemp(prefix="bc-test-files-"),
+        "BC_ANTHROPIC_KEY": "not-a-real-key",
+        "BC_OPENROUTER_KEY": "not-a-real-key",
+        "BC_JOB_RETRY_SECONDS": "0",
+        "BC_FILES_FREE_BYTES_MIN": "1000",
     }
     django.setup()
     from django.db import connections
@@ -89,6 +96,7 @@ def pytest_configure() -> None:
 
 def pytest_unconfigure() -> None:
     if URLS:
+        shutil.rmtree(os.environ["BC_FILES_DIR"], ignore_errors=True)
         with psycopg.connect(URLS["admin"], autocommit=True) as conn:
             conn.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(URLS["name"])))
 
@@ -137,16 +145,16 @@ async def app(settings: Settings, world: World) -> AsyncIterator[Any]:
     from connector.parts import make
     from server.asgi import build
 
-    built = build(make(settings, world))
+    built = build(make(settings, world, world.speech, world.writer))
     async with running(built):
         yield built
 
 
 @pytest.fixture(autouse=True)
 def no_leftover_faults(world: World) -> Iterator[None]:
-    world.faults.clear()
+    world.reset()
     yield
-    world.faults.clear()
+    world.reset()
 
 
 async def in_thread(work: Any, *values: Any, **more: Any) -> Any:

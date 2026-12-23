@@ -1,0 +1,19 @@
+<views:ScreenPage x:Class="BusinessConnector.App.Views.TakeBackPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:BusinessConnector.App.Controls"
+    xmlns:views="using:BusinessConnector.App.Views">
+    <controls:PageBody Title="Look and take it back" Notice="{x:Bind ViewModel.Notice, Mode=OneWay}" NoticeTone="{x:Bind ViewModel.NoticeTone, Mode=OneWay}" IsBusy="{x:Bind ViewModel.IsBusy, Mode=OneWay}">
+        <StackPanel Spacing="16">
+            <controls:Paper View="{x:Bind ViewModel.Paper, Mode=OneWay}" Visibility="{x:Bind ViewModel.HasPaper, Mode=OneWay}" />
+            <controls:StateText Text="{x:Bind ViewModel.Letters, Mode=OneWay}" Tone="Wait" Visibility="{x:Bind ViewModel.HasLetters, Mode=OneWay}" />
+            <TextBlock Style="{StaticResource BcSoft}" Text="{x:Bind ViewModel.HowWords}" Visibility="{x:Bind ViewModel.HasPaper, Mode=OneWay}" />
+            <controls:WrapPanel>
+                <Button Style="{StaticResource BcMain}" Content="{x:Bind ViewModel.TakeWords}" Visibility="{x:Bind ViewModel.HasPaper, Mode=OneWay}" IsEnabled="{x:Bind ViewModel.CanTake, Mode=OneWay}" Command="{x:Bind ViewModel.TakeCommand}" />
+                <Button Content="Send the same again" Visibility="{x:Bind ViewModel.CanRepeat, Mode=OneWay}" Command="{x:Bind ViewModel.RepeatCommand}" />
+                <Button Content="Look again" Command="{x:Bind ViewModel.LookAgainCommand}" />
+                <Button Content="Not now" Command="{x:Bind ViewModel.GoBackCommand}" />
+            </controls:WrapPanel>
+        </StackPanel>
+    </controls:PageBody>
+</views:ScreenPage>

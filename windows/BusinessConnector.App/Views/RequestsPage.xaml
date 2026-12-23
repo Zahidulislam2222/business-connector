@@ -1,0 +1,42 @@
+<views:ScreenPage x:Class="BusinessConnector.App.Views.RequestsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:BusinessConnector.App.Controls"
+    xmlns:rules="using:BusinessConnector.Core.Rules"
+    xmlns:screens="using:BusinessConnector.Core.Screens"
+    xmlns:views="using:BusinessConnector.App.Views">
+    <controls:PageBody Title="Requests from Claude" Notice="{x:Bind ViewModel.Notice, Mode=OneWay}" NoticeTone="{x:Bind ViewModel.NoticeTone, Mode=OneWay}" IsBusy="{x:Bind ViewModel.IsBusy, Mode=OneWay}">
+        <StackPanel Spacing="16">
+            <TextBlock Style="{StaticResource BcSoft}" Text="Claude can only ask. Nothing is done before you approve exactly what is shown here." />
+            <TextBlock Style="{StaticResource BcSoft}" Text="No requests." Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}" />
+            <ItemsControl ItemsSource="{x:Bind ViewModel.Items}" IsTabStop="False" AutomationProperties.Name="Requests">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="screens:RequestItem">
+                        <Border Style="{StaticResource BcSlip}" AutomationProperties.Name="{x:Bind Spoken}">
+                            <StackPanel Spacing="8">
+                                <TextBlock Style="{StaticResource BcHeading}" Text="{x:Bind What}" />
+                                <ItemsControl ItemsSource="{x:Bind Details}" IsTabStop="False" AutomationProperties.Name="Details">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="screens:SumRow">
+                                            <StackPanel Margin="0,0,0,8">
+                                                <TextBlock Style="{StaticResource BcSoft}" Text="{x:Bind Name}" />
+                                                <TextBlock Style="{StaticResource BcText}" Text="{x:Bind Amount}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Style="{StaticResource BcSoft}" Text="{x:Bind State}" />
+                                <TextBlock Style="{StaticResource BcSoft}" Text="{x:Bind Ends}" Visibility="{x:Bind Waiting}" />
+                                <controls:WrapPanel Visibility="{x:Bind Waiting}">
+                                    <Button Style="{StaticResource BcMain}" Content="Yes, do it" Tag="{x:Bind}" Click="OnApprove" AutomationProperties.Name="{x:Bind views:Ui.For('Yes, do it', What)}" />
+                                    <Button Content="No, refuse" Tag="{x:Bind}" Click="OnRefuse" AutomationProperties.Name="{x:Bind views:Ui.For('No, refuse', What)}" />
+                                </controls:WrapPanel>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </controls:PageBody>
+</views:ScreenPage>

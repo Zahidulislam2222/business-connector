@@ -1,0 +1,10 @@
+{% extends "connector/base.html" %}
+{% block title %}Back to the app - {{ product }}{% endblock %}
+{% block head %}<meta http-equiv="refresh" content="0;url={{ url }}">{% endblock %}
+{% block main %}
+<h1>Back to the app</h1>
+<p>If the app does not open by itself, press the button.</p>
+{% if scheme == "https" %}<p><a class="button" href="https:{{ rest }}">Open the app</a></p>
+{% elif scheme == "http" %}<p><a class="button" href="http:{{ rest }}">Open the app</a></p>
+{% else %}<p><a class="button" href="intent:{{ rest }}#Intent;scheme={{ scheme }};package={{ scheme }};end">Open the app</a></p>{% endif %}
+{% endblock %}

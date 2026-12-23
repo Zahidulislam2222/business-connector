@@ -1,0 +1,25 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <Deterministic>true</Deterministic>
+    <Company>Mehz Solution</Company>
+    <Product>Business Connector</Product>
+    <Copyright>Independent build</Copyright>
+    <!-- The version people see, and the whole number that the server checks ("windows/1"). -->
+    <Version>1.0.0</Version>
+    <AppVersionNumber>1</AppVersionNumber>
+    <!-- The one address of the server. Change it here or with -p:ServerAddress=... -->
+    <ServerAddress Condition="'$(ServerAddress)' == '' and '$(Configuration)' == 'Release'">https://connect.mehzsolution.com</ServerAddress>
+    <ServerAddress Condition="'$(ServerAddress)' == ''">http://localhost:8400</ServerAddress>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- Output of an earlier build in the folder is never source, also with an artifacts path elsewhere. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);bin/**;obj/**</DefaultItemExcludes>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+  </PropertyGroup>
+</Project>

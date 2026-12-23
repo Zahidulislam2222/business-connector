@@ -7,13 +7,27 @@
 <li>Sign in and open Connections. Connect Google Calendar with its button. For HubSpot and Stripe test mode, paste a key; the page says where to find it.</li>
 <li>In Claude, open the connector settings, choose to add a custom connector and enter <code>{{ mcp_url }}</code>. Sign in here and choose Allow.</li></ol>
 <h2>What to ask</h2>
-<ul><li>Which customers have not paid?</li><li>What is on my calendar tomorrow?</li><li>Book Rahim for Tuesday at 3.</li><li>Add a new customer, Rahim Uddin, rahim@example.com.</li><li>Cancel the 3 o'clock booking.</li></ul>
+<ul><li>Which customers have not paid?</li><li>What is on my calendar tomorrow?</li><li>Book Rahim for Tuesday at 3.</li><li>Add a new customer, Rahim Uddin, rahim@example.com.</li><li>Cancel the 3 o'clock booking.</li><li>Which quotes have no answer yet?</li><li>Make a quote draft for Anna: one kitchen tap and two hours of labour.</li></ul>
+<h2>Quotes and invoices in the apps</h2>
+{% if not apps_released %}<p><strong>In preparation.</strong> The apps cannot be installed yet. This is how they will work.</p>{% endif %}
+<ol><li>Install the app for Android or Windows and choose Sign in. Your browser opens; type your password and code there. The app never sees them.</li>
+<li>Fill in your business details, your tax rates and your price list. Your quotes are made only from these.</li>
+<li>Speak or type a note, or start a quote by hand. The note is saved on your phone first, also without signal.</li>
+<li>Check every line of the draft. Then choose Look and issue, and unlock with your screen lock or Windows Hello. The document gets its number and cannot be changed any more.</li>
+<li>Share the PDF from your phone or PC. Nothing is sent to a customer by us.</li></ol>
+<p>A mistake in an issued invoice is put right with a credit note. A device without a screen lock can still be used: you then issue on a page here, with your password and code.</p>
+<h2>What to do if</h2>
+<ul><li><strong>you lose a phone:</strong> open <a href="{% url 'account' %}">Account</a> on another device and remove it. Its access ends at once. If your authenticator was on it, write to us; have one of your recovery codes ready. Make those codes now, under Account.</li>
+<li><strong>AI is off or wrong:</strong> write the quote by hand. Your note stays. You can switch AI off in the app, and mark a draft as wrong so that we can improve it.</li>
+<li><strong>the app says &ldquo;Needs you&rdquo;:</strong> the server could not take a change as it was. Both versions are shown and you choose. Nothing is thrown away.</li>
+<li><strong>you want everything:</strong> Account has a download with all your records as CSV files and PDFs.</li></ul>
+<p>{{ product }} is not tax software and gives no tax advice. Ask your accountant which tax rates and words your invoices need.</p>
 <h2>How changes work</h2>
 <p>Claude can only ask. You get a link to a page here that shows the exact change. It is made only when you choose &ldquo;Yes, do it&rdquo;. A request ends after {{ approval_minutes }} minutes. If an answer from a tool gets lost, the request shows &ldquo;Not sure yet&rdquo;, we check by reading, and it is never sent twice.</p>
 <h2>Good to know</h2>
 <ul><li>Claude is an AI and can be wrong. Check important answers in the tool itself.</li><li>No message is sent to your customers.</li><li>The app uses its own booking calendar in your Google account and cannot see your other calendars.</li><li>Stripe works in test mode only, and nothing can move money.</li><li>If a tool is down, Claude tells you so.</li></ul>
 <h2>Stop using it</h2>
-<p>Open Connections to disconnect a tool or remove Claude's access. It stops at once.</p>
+<p>Open Connections to disconnect a tool or remove Claude's access. It stops at once. To delete everything, <a href="{% url 'remove_all' %}">remove your business</a>.</p>
 <h2>Get help</h2>
 <p>Write to us through {% include "connector/maker.html" %}.</p>
 {% endblock %}

@@ -4,7 +4,7 @@ Ask Claude about your own customers, bookings and payments. It reads what you al
 
 **Live:** [connect.mehzsolution.com](https://connect.mehzsolution.com), by invitation. An independent build by [MehZ Solution](https://mehzsolution.com), for test accounts and Stripe test mode only.
 
-[Architecture](docs/architecture.md) · [Tools](docs/tools.md) · [Security](SECURITY.md) · [Law and privacy](docs/legal.md) · [Scale and uptime](docs/scale-and-uptime.md) · [Roadmap](docs/roadmap.md) · [Testing](docs/testing.md) · [Changes](CHANGELOG.md)
+[Architecture](docs/architecture.md) · [Apps](docs/apps.md) · [Tools](docs/tools.md) · [Security](SECURITY.md) · [Law and privacy](docs/legal.md) · [Scale and uptime](docs/scale-and-uptime.md) · [Roadmap](docs/roadmap.md) · [Testing](docs/testing.md) · [Changes](CHANGELOG.md)
 
 ## What it does
 
@@ -17,6 +17,16 @@ Ask Claude about your own customers, bookings and payments. It reads what you al
 | Cancel a booking, add a customer | Google Calendar, HubSpot | Only after you approve |
 
 No tool can approve a request, move money or message a customer.
+
+## Quotes and invoices, with apps for Android and Windows
+
+Built and tested on a PC, not released yet. Speak or type a job note; AI turns it into a quote draft with items from your own price list; you check it, issue it with your screen lock and share the PDF. Then it becomes an invoice. Works without signal up to the point of issuing.
+
+- Prices, tax, totals and numbers come from fixed rules on the server. AI has no place to put a price, and it can neither issue nor send.
+- An issued document cannot be changed, not even by the app's own database account.
+- Everything can be downloaded at any time, as CSV files and PDFs.
+
+How it is built: [architecture](docs/architecture.md#job-paperwork-and-own-apps). How well the AI does: [scored test](evals/README.md).
 
 ## How a change works
 
@@ -36,6 +46,12 @@ No tool can approve a request, move money or message a customer.
 | `connector/connections.py`, `providers/` | HubSpot, Google Calendar, Stripe |
 | `connector/settings.py` | Settings and limits you may want to change |
 | `connector/models.py`, `migrations/` | Tables, row security, and the rule that a stored request never changes |
+| `paperwork/` | Customers, prices, quotes, invoices, numbers, PDFs, export, removal |
+| `intake/` | Notes, voice and photos, jobs, the AI gateway with its limits |
+| `api/`, `contract/` | The API for the apps, their sign-in, and the written contract |
+| `android/`, `windows/` | The apps |
+| `design/` | Colors and sizes for the pages and both apps |
+| `evals/` | The scored test of the AI |
 | `server/` | Django settings and addresses, the front door, and how both parts run together |
 | `deploy/` | Server files, backup and restore ([guide](deploy/README.md)) |
 

@@ -1,0 +1,79 @@
+<views:ScreenPage x:Class="BusinessConnector.App.Views.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:BusinessConnector.App.Controls"
+    xmlns:rules="using:BusinessConnector.Core.Rules"
+    xmlns:screens="using:BusinessConnector.Core.Screens"
+    xmlns:views="using:BusinessConnector.App.Views">
+    <controls:PageBody Title="Settings" Notice="{x:Bind ViewModel.Notice, Mode=OneWay}" NoticeTone="{x:Bind ViewModel.NoticeTone, Mode=OneWay}" IsBusy="{x:Bind ViewModel.IsBusy, Mode=OneWay}">
+        <StackPanel Spacing="16">
+            <Border Style="{StaticResource BcCard}">
+                <StackPanel Spacing="8">
+                    <TextBlock Style="{StaticResource BcHeading}" Text="Your business" />
+                    <TextBlock Style="{StaticResource BcText}" Text="{x:Bind ViewModel.Account, Mode=OneWay}" />
+                    <TextBlock Style="{StaticResource BcSoft}" Text="{x:Bind ViewModel.Approving, Mode=OneWay}" />
+                    <controls:WrapPanel>
+                        <Button Content="Business details and reminders" Command="{x:Bind ViewModel.OpenBusinessCommand}" />
+                        <Button Content="Sign out" Command="{x:Bind ViewModel.SignOutCommand}" />
+                    </controls:WrapPanel>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource BcCard}">
+                <StackPanel Spacing="8">
+                    <TextBlock Style="{StaticResource BcHeading}" Text="AI drafts" />
+                    <TextBlock Style="{StaticResource BcStrong}" Text="{x:Bind ViewModel.AiState, Mode=OneWay}" controls:Live.Speaks="True" />
+                    <TextBlock Style="{StaticResource BcText}" Text="{x:Bind ViewModel.AiCompanies, Mode=OneWay}" />
+                    <Button Content="I read this and agree. Switch AI on" IsEnabled="{x:Bind ViewModel.KnowsCompanies, Mode=OneWay}" Visibility="{x:Bind views:Ui.Not(ViewModel.AiIsOn), Mode=OneWay}" Command="{x:Bind ViewModel.AgreeToAiCommand}" />
+                    <Button Content="Switch AI off" Visibility="{x:Bind ViewModel.AiIsOn, Mode=OneWay}" Command="{x:Bind ViewModel.StopAiCommand}" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource BcCard}">
+                <StackPanel Spacing="8">
+                    <TextBlock Style="{StaticResource BcHeading}" Text="Your devices" />
+                    <ItemsControl ItemsSource="{x:Bind ViewModel.Devices}" IsTabStop="False" AutomationProperties.Name="Your devices">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="screens:DeviceItem">
+                                <Grid ColumnSpacing="16" Padding="0,8" BorderBrush="{ThemeResource BcHairlineBrush}" BorderThickness="0,1,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource BcStrong}" Text="{x:Bind Name}" />
+                                        <TextBlock Style="{StaticResource BcSoft}" Text="{x:Bind More}" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Content="Remove" Tag="{x:Bind}" Click="OnRemove" Visibility="{x:Bind CanRemove}" AutomationProperties.Name="{x:Bind views:Ui.For('Remove', Name)}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Style="{StaticResource BcHeading}" Text="When you lose a phone" />
+                    <controls:StateText Text="{x:Bind ViewModel.Recovery, Mode=OneWay}" Tone="{x:Bind ViewModel.RecoveryTone, Mode=OneWay}" />
+                    <Button Content="Open the account page" Command="{x:Bind ViewModel.OpenAccountCommand}" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource BcCard}">
+                <StackPanel Spacing="8">
+                    <TextBlock Style="{StaticResource BcHeading}" Text="Your data" />
+                    <TextBlock Style="{StaticResource BcText}" Text="The export has everything as lists for Excel, and all PDFs, in one ZIP file." />
+                    <controls:WrapPanel>
+                        <Button Content="Save an export" Command="{x:Bind ViewModel.ExportCommand}" />
+                        <Button Content="Remove my business" Command="{x:Bind ViewModel.OpenRemovalCommand}" />
+                    </controls:WrapPanel>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource BcCard}">
+                <StackPanel Spacing="8">
+                    <TextBlock Style="{StaticResource BcHeading}" Text="About" />
+                    <TextBlock Style="{StaticResource BcText}" Text="{x:Bind ViewModel.Version}" />
+                    <TextBlock Style="{StaticResource BcSoft}" Text="{x:Bind ViewModel.Support, Mode=OneWay}" IsTextSelectionEnabled="True" Visibility="{x:Bind views:Ui.Has(ViewModel.Support), Mode=OneWay}" />
+                    <controls:WrapPanel>
+                        <Button Content="Help" Command="{x:Bind ViewModel.OpenHelpCommand}" />
+                        <Button Content="Privacy" Command="{x:Bind ViewModel.OpenPrivacyCommand}" />
+                        <Button Content="Licences" Command="{x:Bind ViewModel.OpenLicencesCommand}" />
+                    </controls:WrapPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </controls:PageBody>
+</views:ScreenPage>

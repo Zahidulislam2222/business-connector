@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>BusinessConnector.Core.Tests</RootNamespace>
+    <Platforms>AnyCPU;x64;ARM64</Platforms>
+    <IsTestProject>true</IsTestProject>
+    <NoWarn>$(NoWarn);MSTEST0032;MSTEST0049</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="MSTest" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\BusinessConnector.Core\BusinessConnector.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The cases that the server and both apps share. -->
+    <None Include="..\..\contract\**\*.json" LinkBase="contract" CopyToOutputDirectory="PreserveNewest" />
+    <AssemblyMetadata Include="ProjectRoot" Value="$(MSBuildThisFileDirectory)..\.." />
+  </ItemGroup>
+</Project>

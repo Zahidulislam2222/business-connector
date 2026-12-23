@@ -1,3 +1,5 @@
 SHELL=/bin/bash
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
+# Businesses whose waiting time after their owner's request is over
+47 20 * * * root /srv/apps/business-connector/current-release/remove-due.sh >> /var/log/business-connector-backup.log 2>&1
 17 21 * * * root /srv/apps/business-connector/current-release/backup.sh >> /var/log/business-connector-backup.log 2>&1

@@ -4,11 +4,13 @@ version = "0.1.0"
 description = "Ask Claude about your customers, bookings and payments. Every change waits for your approval."
 requires-python = ">=3.12,<3.13"
 dependencies = [
+  "anthropic==2.25.0",
   "argon2-cffi==25.1.0",
   "cryptography==51.0.1",
   "django==5.2.20",
   "httpx==0.29.0",
   "mcp==2.4.0",
+  "pillow==13.0.0",
   "psycopg[binary,pool]==3.3.10",
   "pydantic==2.14.4",
   "pydantic-settings==2.16.4",
@@ -16,6 +18,7 @@ dependencies = [
   "python-multipart>=0.0.20",
   "segno>=1.6.6",
   "starlette==1.11.2",
+  "typst==0.15.2",
   "tzdata",
   "uvicorn==0.58.0",
 ]
@@ -24,11 +27,13 @@ dependencies = [
 dev = [
     "bandit",
     "django-stubs[compatible-mypy]>=6.1.3",
+    "jsonschema>=4.26.0",
     "mypy",
     "pip-audit",
     "pytest==9.2.0",
     "pytest-asyncio",
     "ruff",
+    "types-jsonschema>=4.26.0.20261220",
 ]
 
 [build-system]
@@ -36,7 +41,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["connector", "server"]
+packages = ["connector", "paperwork", "intake", "api", "server"]
 
 [tool.ruff]
 line-length = 115
@@ -46,14 +51,14 @@ target-version = "py312"
 select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "SIM", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
-"connector/migrations/*" = ["RUF012", "E501"]
+"*/migrations/*" = ["RUF012", "E501"]
 "tests/*" = ["S101", "S105", "S106", "S107"]
 
 [tool.mypy]
 strict = true
 plugins = ["mypy_django_plugin.main"]
 exclude = ["migrations/"]
-packages = ["connector", "server"]
+packages = ["connector", "paperwork", "intake", "api", "server"]
 
 [tool.django-stubs]
 django_settings_module = "tests.typing_settings"

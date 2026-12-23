@@ -15,6 +15,9 @@ from django.db import connection
 from django.db.models import Case, Value, When
 from django.utils import timezone
 
+from paperwork import for_claude
+from paperwork.records import Refused
+
 from .accounts import Owner
 from .connections import Connections
 from .data import BOOKING_LOCK, REQUEST_LOCK, business, in_db, one_at_a_time, record
@@ -60,7 +63,17 @@ def lines(kind: str, payload: dict[str, Any], zone: ZoneInfo) -> list[tuple[str,
             ("Last name", payload["last_name"]),
             ("Email", payload["email"]),
             ("Phone", payload["phone"]),
+            ("Added to", "Your own customer list" if payload.get("where") == "own" else ""),
         ]
+        return [(name, value) for name, value in rows if value]
+    if kind == "quote_draft":
+        rows = [("Customer", payload["customer_name"]), ("About", payload["about"])]
+        for number, line in enumerate(payload["lines"], 1):
+            amount = f"{line['quantity']} {line['unit']}".strip()
+            source = "" if line["item_id"] else " (not in your price list, needs your price)"
+            rows.append((f"Line {number}", f"{amount} x {line['name']}{source}"))
+        rows.append(("Prices", "From your price list"))
+        rows.append(("Message to the customer", "None is sent. You check and issue the draft yourself."))
         return [(name, value) for name, value in rows if value]
     start, end = datetime.fromisoformat(payload["start"]), datetime.fromisoformat(payload["end"])
     rows = [("When", when_text(start, end, zone)), ("Title", payload["title"])]
@@ -77,8 +90,15 @@ def lines(kind: str, payload: dict[str, Any], zone: ZoneInfo) -> list[tuple[str,
 def summary(kind: str, payload: dict[str, Any], zone: ZoneInfo) -> str:
     if kind == "new_customer":
         return f"Add customer {payload['first_name']} {payload['last_name']}".strip() + f" ({payload['email']})"
+    if kind == "quote_draft":
+        return f"Quote draft for {payload['customer_name']}: {payload['about'] or 'no title'}"
     when = when_text(datetime.fromisoformat(payload["start"]), datetime.fromisoformat(payload["end"]), zone)
     return f"{'Book' if kind == 'booking' else 'Cancel'} {payload['title']}: {when}"
+
+
+def is_own(row: Action) -> bool:
+    """Done in the business's own records here, not in another company's service."""
+    return row.kind == "quote_draft" or (row.kind == "new_customer" and row.payload.get("where") == "own")
 
 
 class Actions:
@@ -214,6 +234,12 @@ class Actions:
 
     async def _perform(self, tenant: UUID, zone: ZoneInfo, row: Action) -> str:
         payload = row.payload
+        if is_own(row):
+            work = for_claude.make_quote if row.kind == "quote_draft" else for_claude.add_customer
+            try:
+                return await in_db(work, tenant, row.pk, payload, self._settings)
+            except Refused as reason:
+                raise NotPossible(reason.words) from reason
         if row.kind == "new_customer":
             async with self._connections.hubspot(tenant) as hubspot:
                 if await hubspot.by_email(payload["email"]):
@@ -257,6 +283,8 @@ class Actions:
 
     async def _happened(self, tenant: UUID, zone: ZoneInfo, row: Action) -> str | None:
         payload = row.payload
+        if is_own(row):
+            return await in_db(for_claude.already_made, tenant, row.pk, row.kind)
         if row.kind == "new_customer":
             async with self._connections.hubspot(tenant) as hubspot:
                 found = await hubspot.by_email(payload["email"])

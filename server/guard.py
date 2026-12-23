@@ -18,6 +18,7 @@ from connector.settings import Settings
 
 log = logging.getLogger("connector.requests")
 SECRET_PATH = re.compile(r"^(/welcome/).+")
+FILE_PATH = re.compile(r"/api/v1/files/[0-9a-fA-F]{8}(-?[0-9a-fA-F]{4}){3}-?[0-9a-fA-F]{12}")
 PAGE_POLICY = (
     "default-src 'none'; style-src 'self'; img-src 'self' data:; form-action 'self'; "
     "base-uri 'none'; frame-ancestors 'none'"
@@ -25,6 +26,10 @@ PAGE_POLICY = (
 
 
 REMEMBERED = 10_000
+
+
+def has_token(path: str) -> bool:
+    return path == "/mcp" or path.startswith("/api/v1/")
 
 
 class TooLarge(Exception):
@@ -54,14 +59,14 @@ class Guard:
                 self._add_headers(MutableHeaders(scope=message), path, request_id)
             await send(message)
 
-        refusal = self._refuse(path, address, headers)
+        refusal = self._refuse(path, scope["method"], address, headers)
         app: ASGIApp = refusal or self._app
         try:
-            await app(scope, self._bounded(receive), answer)
+            await app(scope, self._bounded(receive, self._largest(path, scope["method"])), answer)
         except TooLarge:
             await JSONResponse({"error": "too_large"}, 413)(scope, receive, answer)
         finally:
-            if path == "/mcp":
+            if has_token(path):
                 self._remember(address, digest(headers.get("authorization", "")), status)
             if path != "/healthz":
                 log.info(
@@ -73,19 +78,26 @@ class Guard:
                     (time.perf_counter() - started) * 1000,
                 )
 
-    def _refuse(self, path: str, address: str, headers: Headers) -> JSONResponse | None:
+    def _largest(self, path: str, method: str) -> int:
+        """Files are read piece by piece, and only after the token was checked (api/streams.py)."""
+        if method == "PUT" and FILE_PATH.fullmatch(path):
+            return max(self._settings.voice_max_bytes, self._settings.photo_max_bytes)
+        return self._settings.api_body_bytes if path.startswith("/api/v1/") else self._settings.max_body_bytes
+
+    def _refuse(self, path: str, method: str, address: str, headers: Headers) -> JSONResponse | None:
         if path == "/healthz":
             return None
         if path != "/readyz" and headers.get("host", "").lower() != self._settings.host_header:
             return JSONResponse({"error": "unknown_host"}, 421)
         length = headers.get("content-length", "0")
-        if not length.isdecimal() or int(length) > self._settings.max_body_bytes:
+        if not length.isdecimal() or int(length) > self._largest(path, method):
             return JSONResponse({"error": "too_large"}, 413)
         busy = JSONResponse({"error": "too_many_requests"}, 429, {"Retry-After": "60"})
         rate = self._settings.page_rate
-        if path == "/mcp":
-            # Claude's own servers share a few addresses, so here only refused sign-ins count for an address.
-            # Accepted calls are limited for each connection instead (connector/tools.py).
+        if has_token(path):
+            # Claude's own servers and phones of one network share addresses, so here only refused tokens count
+            # for an address. Accepted calls are limited for each connection (connector/tools.py) and each
+            # device (api/views.py) instead.
             known = digest(headers.get("authorization", "")) in self._welcome
             return None if known or not self._limits.used_up("refused", address, rate) else busy
         if path == "/register" and not self._limits.allow("register", address, self._settings.register_rate):
@@ -93,23 +105,24 @@ class Guard:
         return None if self._limits.allow("page", address, rate) else busy
 
     def _remember(self, address: str, token: bytes, status: int) -> None:
-        if status == 401:
-            self._welcome.pop(token, None)
+        if status in (401, 426):  # 426: the app version is missing or too old, which is checked before the token
+            if status == 401:
+                self._welcome.pop(token, None)
             self._limits.allow("refused", address, self._settings.page_rate)
-        elif status == 200:
+        elif status < 300 or status in (404, 409, 410, 422, 428):  # the token was accepted; the rest was not
             self._welcome[token] = None
             self._welcome.move_to_end(token)
             if len(self._welcome) > REMEMBERED:
                 self._welcome.popitem(last=False)
 
-    def _bounded(self, receive: Receive) -> Receive:
+    def _bounded(self, receive: Receive, largest: int) -> Receive:
         total = 0
 
         async def read() -> Message:
             nonlocal total
             message = await receive()
             total += len(message.get("body", b""))
-            if total > self._settings.max_body_bytes:
+            if total > largest:
                 raise TooLarge
             return message
 

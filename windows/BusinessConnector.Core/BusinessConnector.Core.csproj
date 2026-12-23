@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>BusinessConnector.Core</RootNamespace>
+    <Platforms>AnyCPU;x64;ARM64</Platforms>
+    <!-- The same file serves x64 and ARM64. Otherwise the second build finds the library of the first one. -->
+    <PlatformTarget>AnyCPU</PlatformTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+  </ItemGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="ServerAddress" Value="$(ServerAddress)" />
+    <AssemblyMetadata Include="AppVersionNumber" Value="$(AppVersionNumber)" />
+  </ItemGroup>
+</Project>

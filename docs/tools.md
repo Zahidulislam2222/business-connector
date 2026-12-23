@@ -14,7 +14,14 @@ Address: `https://connect.mehzsolution.com/mcp` (Streamable HTTP, OAuth 2.0 with
 | `request_booking` | **asks** to add a booking | customer, start, length, service, note | 5 minutes to 12 hours |
 | `request_booking_cancellation` | **asks** to cancel a booking | booking | any booking in the app's own calendar |
 | `request_new_customer` | **asks** to add a customer | first name, email, last name, phone | - |
+| `list_prices` | the business's own price list and tax rates | words | 50 items |
+| `list_quotes` | quotes and their state | open only, or all | 50, newest first |
+| `list_invoices` | invoices and their state | unpaid only, or all | 50, newest first |
+| `get_document` | one quote, invoice or credit note with its lines | document id | - |
+| `list_follow_ups` | quotes without an answer and invoices past their date | - | - |
+| `request_quote_draft` | **asks** to make a quote draft | customer, price-list items or named lines with amounts, title | no price can be given; the draft is never issued by Claude |
 
+- A business chooses in the app where its customers live: in HubSpot, or in its own list here. `find_customers`, `get_customer`, bookings and new customers follow that choice.
 - A `request_...` tool changes nothing. It returns a link for the owner.
 - Lists of customers, bookings, invoices and payments say when they were cut short.
 - Amounts in different currencies are never added together.

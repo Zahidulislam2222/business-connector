@@ -23,7 +23,7 @@ from django.utils import timezone
 
 from .crypto import Box, digest, new_token
 from .data import business, record
-from .models import ClaudeToken, Grant, Invite, Tenant, User
+from .models import Invite, Tenant, User
 from .settings import Settings
 
 CODE_SECONDS = 30
@@ -124,6 +124,8 @@ class Accounts:
 
     def accept_invite(self, token: str, password: str, code: str) -> str:
         """Returns a message when something is wrong, otherwise an empty text."""
+        from paperwork.leaving import end_all_access
+
         gone = "This link has expired or was already used."
         invite = self.open_invite(token)
         if invite is None:
@@ -147,13 +149,12 @@ class Accounts:
             User.objects.filter(pk=invite.user.pk).update(
                 password=hashed, totp_sealed=invite.sealed, totp_last_step=step, failed_logins=0, locked_until=None
             )
-            # This may be an owner who lost a device, so Claude's earlier access ends too.
-            ClaudeToken.objects.filter(grant__user=invite.user).delete()
-            Grant.objects.filter(user=invite.user, revoked_at=None).update(revoked_at=now)
+            # This may be an owner who lost a device, so every device and Claude's earlier access end too.
+            end_all_access(invite.user.pk)
             record(invite.user.tenant_id, "owner", "Set a new password and code", "done")
         return ""
 
-    def sign_in(self, email: str, password: str, code: str) -> User | None:
+    def sign_in(self, email: str, password: str, code: str, words: str = "Signed in") -> User | None:
         """The owner, or None for every kind of failure so nothing is given away."""
         user = User.objects.select_related("tenant").filter(email=email.strip().lower()).first()
         right = self._matches(user, password)
@@ -167,7 +168,7 @@ class Accounts:
             if step is not None and open_now.filter(totp_last_step__lt=step).update(
                 totp_last_step=step, failed_logins=0, locked_until=None
             ):
-                record(user.tenant_id, "owner", "Signed in", "done")
+                record(user.tenant_id, "owner", words, "done")
                 return user
             last_try = Q(failed_logins__gte=self._settings.failed_logins_before_lock - 1)
             pause = now + timedelta(minutes=self._settings.lock_minutes)

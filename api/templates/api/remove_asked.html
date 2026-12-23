@@ -1,0 +1,8 @@
+{% extends "connector/base.html" %}
+{% block title %}Your business will be removed - {{ product }}{% endblock %}
+{% block main %}
+<h1>Your business will be removed</h1>
+<p>Everything is deleted on {{ due }}. All devices, Claude and this browser are signed out now.</p>
+<p>To take your records out or to change your mind before then, sign in again.</p>
+<p><a class="button" href="{% url 'signin' %}?next=/account/remove">Sign in</a></p>
+{% endblock %}

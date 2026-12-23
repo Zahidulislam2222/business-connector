@@ -1,0 +1,16 @@
+{% extends "connector/base.html" %}
+{% block title %}Allow this device? - {{ product }}{% endblock %}
+{% block main %}
+<h1>Allow this device to use {{ business }}?</h1>
+<p>{{ waiting.app }} on <strong>{{ waiting.device_name }}</strong>, signed in as {{ email }}.</p>
+<form class="card" method="post" action="{% url 'app_allow' %}">
+  {% csrf_token %}<input type="hidden" name="request" value="{{ token }}"><input type="hidden" name="proof" value="{{ proof }}">
+  <p>It will be able to:</p>
+  <ul><li>Read and change your customers, prices, notes and drafts</li>
+  <li>Keep a copy of them on this device, so that it works without internet</li>
+  {% if waiting.can_approve %}<li>Issue quotes and invoices and approve requests, each time after you unlock the device</li>
+  {% else %}<li>Show quotes, invoices and requests. You issue and approve them on the web page.</li>{% endif %}</ul>
+  <p>It can never move money. You can remove the device at any time under Account.</p>
+  <div class="choices"><button name="choice" value="allow">Allow</button><button class="quiet" name="choice" value="refuse">Refuse</button></div>
+</form>
+{% endblock %}

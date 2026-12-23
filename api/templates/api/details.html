@@ -1,0 +1,21 @@
+{% extends "connector/base.html" %}
+{% block title %}Business details - {{ product }}{% endblock %}
+{% block main %}
+<h1>Business details</h1>
+<p>They are printed on every quote and invoice you issue from now on.</p>
+<form class="card" method="post" action="{% url 'details' %}">
+  {% csrf_token %}<input type="hidden" name="version" value="{{ row.version }}">
+  <label for="legal_name">Legal name</label><input id="legal_name" name="legal_name" value="{{ row.legal_name }}" maxlength="120" autocomplete="organization">
+  <label for="trading_name">Trading name, if it is another one</label><input id="trading_name" name="trading_name" value="{{ row.trading_name }}" maxlength="120">
+  <label for="address">Address</label><textarea id="address" name="address" rows="3" maxlength="500">{{ row.address }}</textarea>
+  <label for="legal_address">Address for legal letters, if it is another one</label><textarea id="legal_address" name="legal_address" rows="3" maxlength="500">{{ row.legal_address }}</textarea>
+  <label for="email">Email</label><input id="email" name="email" type="email" value="{{ row.email }}" maxlength="254">
+  <label for="phone">Phone</label><input id="phone" name="phone" type="tel" value="{{ row.phone }}" maxlength="40">
+  <label for="tax_number">Tax number. Leave it empty if you do not charge tax.</label><input id="tax_number" name="tax_number" value="{{ row.tax_number }}" maxlength="40">
+  <label for="currency">Currency</label><select id="currency" name="currency">{% for code in currencies %}<option{% if code == row.currency %} selected{% endif %}>{{ code }}</option>{% endfor %}</select>
+  <p class="tick"><input type="checkbox" id="prices_include_tax" name="prices_include_tax"{% if row.prices_include_tax %} checked{% endif %}><label for="prices_include_tax">My prices already include tax</label></p>
+  <label for="payment_words">How to pay you</label><textarea id="payment_words" name="payment_words" rows="4" maxlength="1000">{{ row.payment_words }}</textarea>
+  <label for="terms">Terms</label><textarea id="terms" name="terms" rows="5" maxlength="4000">{{ row.terms }}</textarea>
+  <button>Save</button>
+</form>
+{% endblock %}

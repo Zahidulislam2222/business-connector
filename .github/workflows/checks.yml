@@ -8,7 +8,7 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     services:
       db:
         image: postgres:18-alpine
@@ -29,6 +29,46 @@ jobs:
       - run: uv run python manage.py makemigrations --check --dry-run
         env:
           DJANGO_SETTINGS_MODULE: tests.typing_settings
-      - run: uv run bandit -q -r connector server tests manage.py --ignore-nosec
-      - run: uv run pip-audit
+      - run: uv run bandit -q -r api connector intake paperwork server design evals tests manage.py --ignore-nosec
+      - run: uv run python design/export.py --check
       - run: bash deploy/rehearse.sh
+  packages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: pipx install uv
+      - run: uv sync --frozen
+      - run: uv run pip-audit
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: bash ./gradlew --no-daemon :rules:test :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6.1.0
+        with:
+          global-json-file: windows/global.json
+      - run: dotnet test BusinessConnector.Core.Tests
+      - run: dotnet build BusinessConnector.App -c Release -p:Platform=x64
