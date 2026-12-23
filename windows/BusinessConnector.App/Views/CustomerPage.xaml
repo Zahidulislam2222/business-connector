@@ -9,12 +9,16 @@
         <Grid>
         <Grid.ColumnDefinitions><ColumnDefinition MaxWidth="{StaticResource BcFieldWidth}" /></Grid.ColumnDefinitions>
         <StackPanel Spacing="16">
+            <Border Style="{StaticResource BcCard}">
+            <StackPanel Spacing="16">
             <TextBox Header="Name" Text="{x:Bind ViewModel.Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="{x:Bind rules:Limits.Name}" />
             <TextBox Header="Company" Text="{x:Bind ViewModel.Company, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="{x:Bind rules:Limits.Company}" />
             <TextBox Header="Email" Text="{x:Bind ViewModel.Email, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="{x:Bind rules:Limits.Email}" InputScope="EmailNameOrAddress" />
             <TextBox Header="Phone" Text="{x:Bind ViewModel.Phone, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="{x:Bind rules:Limits.Phone}" InputScope="TelephoneNumber" />
             <TextBox Header="Address (on invoices)" Text="{x:Bind ViewModel.Address, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="{x:Bind rules:Limits.Address}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="96" MaxHeight="320" />
             <TextBox Header="Your notes (never on papers)" Text="{x:Bind ViewModel.Notes, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="{x:Bind rules:Limits.CustomerNotes}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="96" MaxHeight="320" />
+            </StackPanel>
+            </Border>
             <controls:Notice Text="{x:Bind ViewModel.Problem, Mode=OneWay}" Tone="Bad" />
             <controls:WrapPanel>
                 <Button Style="{StaticResource BcMain}" Content="Save" Command="{x:Bind ViewModel.SaveCommand}" ToolTipService.ToolTip="Ctrl+S">

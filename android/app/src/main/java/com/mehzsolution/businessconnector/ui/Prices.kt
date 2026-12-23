@@ -2,9 +2,11 @@ package com.mehzsolution.businessconnector.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -12,6 +14,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -61,7 +65,7 @@ fun Prices(go: Go) {
     val rates = taxRates().associate { it.value.id to it.value }
     val currency = currency()
     Page(
-        title = stringResource(R.string.prices), pull = true,
+        title = stringResource(R.string.prices), gap = ROWS, pull = true,
         actions = { WordButton(stringResource(R.string.tax_rates), { go.to(At.TaxRates) }) },
         bottom = {
             MainButton(
@@ -69,20 +73,27 @@ fun Prices(go: Go) {
             )
         },
     ) {
-        item(key = "search") { Field(stringResource(R.string.search), search, { search = it }) }
+        item(key = "search") {
+            Field(stringResource(R.string.search), search, { search = it }, Modifier.padding(bottom = Space.medium))
+        }
         when {
             found == null -> item { Loading() }
-            found.isEmpty() && search.isBlank() -> item { Soft(stringResource(R.string.prices_empty)) }
-            found.isEmpty() -> item { Soft(stringResource(R.string.nothing_found)) }
+            found.isEmpty() && search.isBlank() -> item { Empty(stringResource(R.string.prices_empty)) }
+            found.isEmpty() -> item { Empty(stringResource(R.string.nothing_found)) }
         }
         items(found.orEmpty().size, { found.orEmpty()[it].value.id }) { at ->
             val (price, waiting) = found.orEmpty()[at]
+            val large = LocalDensity.current.fontScale > LARGE
+            val money = Money.written(price.price, currency)
+            val per = priceWords(price, currency)
             val below = listOf(
-                priceWords(price, currency),
+                if (large) per else per.removePrefix(money).trim(),
                 price.taxRateId?.let(rates::get)?.let { rateWords(it) } ?: stringResource(R.string.no_tax),
                 if (waiting) stringResource(R.string.saved_on_this_phone) else "",
             )
-            ListRow(price.name, below.filter(String::isNotBlank).joinToString(". "), { go.to(At.Price(price.id)) })
+            ListRow(price.name, below.filter(String::isNotBlank).joinToString(". "), { go.to(At.Price(price.id)) }, at, found.orEmpty().size) {
+                if (!large) Text(money, style = MaterialTheme.typography.headlineSmall, softWrap = false)
+            }
         }
     }
 }
@@ -180,7 +191,7 @@ fun TaxRates(go: Go) {
     val rates = taxRates()
     var editing by remember { mutableStateOf<TaxRate?>(null) }
     Page(
-        title = stringResource(R.string.tax_rates), back = go::back,
+        title = stringResource(R.string.tax_rates), back = go::back, gap = ROWS,
         bottom = {
             MainButton(
                 stringResource(R.string.add_a_tax_rate), { editing = TaxRate(Store.newId(), percent = "") },
@@ -188,11 +199,11 @@ fun TaxRates(go: Go) {
             )
         },
     ) {
-        item { Soft(stringResource(R.string.tax_rates_about)) }
+        item { Soft(stringResource(R.string.tax_rates_about), Modifier.padding(bottom = Space.medium)) }
         items(rates.size, { rates[it].value.id }) { at ->
             val (rate, waiting) = rates[at]
             val below = if (waiting) stringResource(R.string.saved_on_this_phone) else ""
-            ListRow(rateWords(rate), below, { editing = rate })
+            ListRow(rateWords(rate), below, { editing = rate }, at, rates.size)
         }
     }
     val rate = editing ?: return

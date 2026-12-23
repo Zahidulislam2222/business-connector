@@ -1,19 +1,28 @@
 <UserControl x:Class="BusinessConnector.App.Controls.Notice"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    IsTabStop="False" Visibility="Collapsed">
-    <Border x:Name="Card" Background="{ThemeResource BcCardBrush}" BorderBrush="{ThemeResource BcLineBrush}" BorderThickness="4,1,1,1"
-            CornerRadius="{StaticResource BcRadiusControl}" Padding="12,8">
-        <StackPanel Spacing="8">
-            <TextBlock x:Name="Words" Style="{StaticResource BcText}" Text="{x:Bind Text, Mode=OneWay}" AutomationProperties.LiveSetting="Polite" />
-            <Button x:Name="Act" Style="{StaticResource BcButton}" Visibility="Collapsed" />
-        </StackPanel>
+    IsTabStop="False" Visibility="Collapsed" SizeChanged="OnSize">
+    <Border x:Name="Card" Background="{ThemeResource BcCardBrush}" BorderBrush="{ThemeResource BcEdgeBrush}" BorderThickness="1"
+            CornerRadius="{StaticResource BcRadiusControl}" Padding="16,10">
+        <Grid x:Name="Row" ColumnSpacing="16">
+            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+            <Grid VerticalAlignment="Center">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <FontIcon x:Name="Mark" FontSize="17" VerticalAlignment="Top" Margin="0,2,10,0" Visibility="Collapsed" AutomationProperties.AccessibilityView="Raw" />
+                <TextBlock x:Name="Words" Grid.Column="1" Style="{StaticResource BcStrong}" Text="{x:Bind Text, Mode=OneWay}" AutomationProperties.LiveSetting="Polite" />
+            </Grid>
+            <Button x:Name="Act" Style="{StaticResource BcMain}" Grid.Row="1" Visibility="Collapsed" />
+        </Grid>
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup>
                 <VisualState x:Name="Plain" />
-                <VisualState x:Name="Good"><VisualState.Setters><Setter Target="Card.BorderBrush" Value="{ThemeResource BcGoodBrush}" /></VisualState.Setters></VisualState>
-                <VisualState x:Name="Wait"><VisualState.Setters><Setter Target="Card.BorderBrush" Value="{ThemeResource BcWaitBrush}" /></VisualState.Setters></VisualState>
-                <VisualState x:Name="Bad"><VisualState.Setters><Setter Target="Card.BorderBrush" Value="{ThemeResource BcBadBrush}" /></VisualState.Setters></VisualState>
+                <VisualState x:Name="Good"><VisualState.Setters><Setter Target="Card.Background" Value="{ThemeResource BcGoodSoftBrush}" /><Setter Target="Mark.Foreground" Value="{ThemeResource BcGoodBrush}" /><Setter Target="Mark.Glyph" Value="&#xEC61;" /><Setter Target="Mark.Visibility" Value="Visible" /></VisualState.Setters></VisualState>
+                <VisualState x:Name="Wait"><VisualState.Setters><Setter Target="Card.Background" Value="{ThemeResource BcWaitSoftBrush}" /><Setter Target="Mark.Foreground" Value="{ThemeResource BcWaitBrush}" /><Setter Target="Mark.Glyph" Value="&#xF167;" /><Setter Target="Mark.Visibility" Value="Visible" /></VisualState.Setters></VisualState>
+                <VisualState x:Name="Bad"><VisualState.Setters><Setter Target="Card.Background" Value="{ThemeResource BcBadSoftBrush}" /><Setter Target="Mark.Foreground" Value="{ThemeResource BcBadBrush}" /><Setter Target="Mark.Glyph" Value="&#xE814;" /><Setter Target="Mark.Visibility" Value="Visible" /></VisualState.Setters></VisualState>
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
     </Border>

@@ -5,13 +5,16 @@
     xmlns:rules="using:BusinessConnector.Core.Rules"
     xmlns:screens="using:BusinessConnector.Core.Screens"
     xmlns:views="using:BusinessConnector.App.Views">
-    <ListView Style="{StaticResource BcList}" IsItemClickEnabled="False" ItemsSource="{x:Bind ViewModel.Items}" AutomationProperties.Name="Activity">
+    <ListView Style="{StaticResource BcList}" ItemContainerStyle="{StaticResource BcRows}" IsItemClickEnabled="False" ItemsSource="{x:Bind ViewModel.Items}" AutomationProperties.Name="Activity">
         <ListView.Header>
             <StackPanel Spacing="12" Margin="0,0,0,8">
-                <controls:PageHead Title="Activity" Notice="{x:Bind ViewModel.Notice, Mode=OneWay}" NoticeTone="{x:Bind ViewModel.NoticeTone, Mode=OneWay}" IsBusy="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
+                <controls:PageHead Title="Activity" Notice="{x:Bind ViewModel.Notice, Mode=OneWay}" NoticeTone="{x:Bind ViewModel.NoticeTone, Mode=OneWay}" IsBusy="{x:Bind ViewModel.IsBusy, Mode=OneWay}">
+                    <controls:PageHead.Actions>
+                        <Button Content="Load the newest" Command="{x:Bind ViewModel.RefreshCommand}" />
+                    </controls:PageHead.Actions>
+                </controls:PageHead>
                 <TextBlock Style="{StaticResource BcSoft}" Text="Everything that happened, newest first. Nobody can change this list." />
-                <Button Content="Load the newest" Command="{x:Bind ViewModel.RefreshCommand}" />
-                <TextBlock Style="{StaticResource BcSoft}" Text="Nothing loaded yet." Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}" />
+                <Border Style="{StaticResource BcEmpty}" Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}"><TextBlock Style="{StaticResource BcSoft}" Text="Nothing loaded yet." /></Border>
             </StackPanel>
         </ListView.Header>
         <ListView.Footer>
@@ -19,14 +22,16 @@
         </ListView.Footer>
         <ListView.ItemTemplate>
             <DataTemplate x:DataType="screens:ActivityItem">
-                <StackPanel Padding="0,8" BorderBrush="{ThemeResource BcHairlineBrush}" BorderThickness="0,0,0,1" AutomationProperties.Name="{x:Bind Spoken}">
-                    <TextBlock Style="{StaticResource BcText}" Text="{x:Bind What}" />
+                <Border Style="{StaticResource BcRow}" AutomationProperties.Name="{x:Bind Spoken}">
+                <StackPanel VerticalAlignment="Center" Spacing="2">
+                    <TextBlock Style="{StaticResource BcStrong}" Text="{x:Bind What}" />
                     <controls:WrapPanel Spacing="12">
                         <TextBlock Style="{StaticResource BcSoft}" Text="{x:Bind When}" />
                         <TextBlock Style="{StaticResource BcSoft}" Text="{x:Bind Who}" />
                         <TextBlock Style="{StaticResource BcSoft}" Text="{x:Bind Outcome}" />
                     </controls:WrapPanel>
                 </StackPanel>
+                </Border>
             </DataTemplate>
         </ListView.ItemTemplate>
     </ListView>

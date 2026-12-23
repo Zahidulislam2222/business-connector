@@ -2,9 +2,14 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:BusinessConnector.App.Controls"
-    IsTabStop="False">
+    IsTabStop="False" SizeChanged="OnSize">
     <StackPanel Spacing="{StaticResource BcSpaceSmall}">
-        <TextBlock Style="{StaticResource BcTitle}" Text="{x:Bind Title, Mode=OneWay}" />
+        <Grid x:Name="Row" ColumnSpacing="16">
+            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+            <TextBlock x:Name="Words" Style="{StaticResource BcTitle}" Text="{x:Bind Title, Mode=OneWay}" />
+            <ContentPresenter x:Name="Place" Grid.Column="1" VerticalAlignment="Center" Content="{x:Bind Actions, Mode=OneWay}" />
+        </Grid>
         <ProgressBar IsIndeterminate="True" Visibility="{x:Bind IsBusy, Mode=OneWay}" AutomationProperties.Name="Working" />
         <controls:Notice Text="{x:Bind Notice, Mode=OneWay}" Tone="{x:Bind NoticeTone, Mode=OneWay}" />
     </StackPanel>

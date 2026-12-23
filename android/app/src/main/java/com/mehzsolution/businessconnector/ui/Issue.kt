@@ -252,7 +252,7 @@ private fun issueWords(trouble: Trouble): String = when (trouble.code) {
 @Composable
 fun WholePaper(document: Document, quote: String? = null) {
     val own = document.business
-    Block(edge = MaterialTheme.colorScheme.primary) {
+    PaperSheet {
         Text(kindWords(document.kind), style = MaterialTheme.typography.headlineMedium)
         document.number?.let { Text(it, fontWeight = FontWeight.Bold) }
         if (document.issuedOn != null) Soft(stringResource(R.string.issued_on, dayWords(document.issuedOn)))
@@ -297,7 +297,7 @@ fun WholePaper(document: Document, quote: String? = null) {
                 Pair(stringResource(R.string.tax_on, tax.percent, money(tax.net)), money(tax.tax))
             }
         }
-        Pair(stringResource(R.string.total), money(document.total), strong = true)
+        Total(stringResource(R.string.total), money(document.total))
         if (document.notes.isNotBlank()) Part(stringResource(R.string.document_notes), document.notes)
         if (own.paymentWords.isNotBlank()) Part(stringResource(R.string.payment_words), own.paymentWords)
         if (own.terms.isNotBlank()) Part(stringResource(R.string.terms), own.terms)
@@ -307,7 +307,7 @@ fun WholePaper(document: Document, quote: String? = null) {
 @Composable
 private fun Part(title: String, vararg texts: String?) {
     Column(verticalArrangement = Arrangement.spacedBy(Space.small / 2)) {
-        Heading(title)
+        Soft(title)
         texts.filterNot { it.isNullOrBlank() }.distinct().forEach { Text(it.orEmpty()) }
     }
 }

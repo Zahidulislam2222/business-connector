@@ -68,29 +68,30 @@ fun Jobs(go: Go) {
     }
     Page(
         title = stringResource(R.string.jobs), pull = true,
+        below = profile?.value?.let { it.tradingName.ifBlank { it.legalName } }?.ifBlank { null },
         bottom = {
-            val type = @Composable {
+            val type: @Composable (Modifier) -> Unit = { size ->
                 SideButton(
-                    stringResource(R.string.type_a_note), { note() }, icon = { Icon(Icons.Filled.Edit, null) },
+                    stringResource(R.string.type_a_note), { note() }, size, icon = { Icon(Icons.Filled.Edit, null) },
                 )
                 SideButton(
-                    stringResource(R.string.take_a_photo), { note(photo = true) },
+                    stringResource(R.string.take_a_photo), { note(photo = true) }, size,
                     icon = { Icon(painterResource(R.drawable.ic_camera), null) },
                 )
             }
             val speak = @Composable { size: Modifier ->
                 MainButton(
-                    stringResource(R.string.speak_a_note), { note(speak = true) }, size,
+                    stringResource(R.string.speak_a_note), { note(speak = true) }, size, starts = true,
                     icon = { Icon(painterResource(R.drawable.ic_mic), null) },
                 )
             }
             if (windowSize().height < LOW) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.small)) {
-                    type()
+                    type(Modifier)
                     speak(Modifier.weight(1f))
                 }
             } else {
-                Buttons { type() }
+                Buttons { type(Modifier.weight(1f)) }
                 speak(Modifier)
             }
         },
@@ -118,7 +119,7 @@ fun Jobs(go: Go) {
         when {
             now == null || (own == null && !sync.noSignal) -> item(key = "loading") { Loading() }
             now.unsaved.isEmpty() && now.captures.isEmpty() && now.drafts.isEmpty() ->
-                item(key = "empty") { Soft(stringResource(R.string.jobs_empty)) }
+                item(key = "empty") { Empty(stringResource(R.string.jobs_empty)) }
             else -> {
                 items(now.unsaved.size, { now.unsaved[it].id }) { UnsavedCard(now.unsaved[it], go) }
                 val rows = (now.drafts + now.captures).sortedByDescending { it.change }
@@ -159,20 +160,23 @@ fun needsYou(): String? {
 
 @Composable
 private fun UnsavedCard(note: UnsavedNote, go: Go) {
-    Block(touch = { go.to(At.Note(note.id)) }) {
-        Heading(note.text.lineSequence().first().ifBlank { stringResource(R.string.note_of, momentWords(note.startedAt)) })
-        StateWords(stringResource(R.string.note_unsaved), Tone.WAIT)
-    }
+    val words = note.text.lineSequence().first()
+    val moment = stringResource(R.string.note_of, momentWords(note.startedAt))
+    Docket(
+        title = words.ifBlank { moment }, about = "", amount = null, stub = if (words.isBlank()) "" else moment,
+        state = stringResource(R.string.note_unsaved), tone = Tone.WAIT, touch = { go.to(At.Note(note.id)) },
+    )
 }
 
 @Composable
 private fun CaptureCard(capture: Capture, go: Go) {
-    Block(touch = { go.to(At.Capture(capture.id)) }) {
-        val words = capture.text.ifBlank { capture.heard }.lineSequence().first()
-        Heading(words.ifBlank { stringResource(R.string.note_of, momentWords(capture.recordedAt)) })
-        val (state, tone) = captureWords(capture.state, capture.problem)
-        StateWords(state, tone)
-    }
+    val words = capture.text.ifBlank { capture.heard }.lineSequence().first()
+    val moment = stringResource(R.string.note_of, momentWords(capture.recordedAt))
+    val (state, tone) = captureWords(capture.state, capture.problem)
+    Docket(
+        title = words.ifBlank { moment }, about = "", amount = null, stub = if (words.isBlank()) "" else moment,
+        state = state, tone = tone, touch = { go.to(At.Capture(capture.id)) },
+    )
 }
 
 @Composable
@@ -181,18 +185,16 @@ fun DraftCard(document: Document, waiting: Boolean, go: Go) {
     val customer by remember(document.customerId) {
         store.one<com.mehzsolution.businessconnector.rules.Customer>(Kind.CUSTOMER, document.customerId.orEmpty())
     }.collectAsStateWithLifecycle(null)
-    Block(touch = { go.document(document) }) {
-        val name = document.customer?.name ?: customer?.value?.name
-        Heading(listOfNotNull(name, document.about.ifBlank { null }).joinToString(": ").ifBlank { titleOf(document) })
-        Pair(titleOf(document), Money.written(document.total, document.currency))
-        val (state, tone) = stateWords(document)
-        StateWords(state, tone)
-        if (waiting) {
-            Text(
-                stringResource(R.string.saved_on_this_phone),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
+    val name = document.customer?.name ?: customer?.value?.name
+    val (state, tone) = stateWords(document)
+    val heads = listOfNotNull(name, document.about.ifBlank { null }, titleOf(document)).distinct()
+    Docket(
+        title = heads.first(),
+        about = heads.drop(1).dropLast(1).joinToString(),
+        amount = Money.written(document.total, document.currency),
+        stub = if (heads.size > 1) heads.last() else "",
+        state = state, tone = tone,
+        more = if (waiting) stringResource(R.string.saved_on_this_phone) else "",
+        touch = { go.document(document) },
+    )
 }

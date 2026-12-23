@@ -1,10 +1,15 @@
 package com.mehzsolution.businessconnector.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -16,9 +21,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mehzsolution.businessconnector.R
 import com.mehzsolution.businessconnector.data.Kind
@@ -90,29 +97,35 @@ fun DraftScreen(go: Go, id: String) {
     val needsYou = needsYou()
     val room = document.lines.size < (config?.linesMax ?: LINES_MAX)
     Page(
-        title = titleOf(document), back = go::back,
+        title = titleOf(document), back = go::back, gap = 0.dp,
         actions = { WordButton(stringResource(R.string.discard), { discarding = true }, bad = true) },
         bottom = { MainButton(stringResource(R.string.look_and_issue), { go.to(At.Issue(id)) }, enabled = !copying) },
     ) {
-        if (parked && needsYou != null) item { NeedsYouBanner(needsYou, go) }
-        if (copying) item { Notice(stringResource(R.string.draft_copying), Tone.WAIT) }
-        if (document.madeBy == "ai") item { MadeByAi(document) }
-        if (document.madeBy == "claude") item { Notice(stringResource(R.string.made_by_claude), Tone.WAIT) }
-        document.suggestion?.let { item { Suggestion(document, it) { how -> change(how = how) } } }
-        item { CustomerChoice(document.customerId, edit) { chosen ->
+        if (parked && needsYou != null) apart { NeedsYouBanner(needsYou, go) }
+        if (copying) apart { Notice(stringResource(R.string.draft_copying), Tone.WAIT) }
+        if (document.madeBy == "ai") apart { MadeByAi(document) }
+        if (document.madeBy == "claude") apart { Notice(stringResource(R.string.made_by_claude), Tone.WAIT) }
+        document.suggestion?.let { apart { Suggestion(document, it) { how -> change(how = how) } } }
+        // From here to the total it is one paper.
+        item { CustomerChoice(document.customerId, edit, onPaper = true) { chosen ->
             change { it.copy(customerId = chosen, customer = null) }
         } }
         item { DraftWords(document, touch = if (edit) ({ words = true }) else null) }
         lines(document, edit, { line = it }) { how -> change(how = how) }
         if (edit) {
             item {
-                Buttons {
-                    SideButton(stringResource(R.string.add_from_list), { adding = true }, enabled = room)
-                    SideButton(stringResource(R.string.add_by_hand), { line = "" }, enabled = room)
+                PaperPart {
+                    Buttons {
+                        SideButton(
+                            stringResource(R.string.add_from_list), { adding = true }, enabled = room,
+                            icon = { Icon(Icons.Filled.Add, null) },
+                        )
+                        SideButton(stringResource(R.string.add_by_hand), { line = "" }, enabled = room)
+                    }
                 }
             }
         }
-        item { Sums(document, final) }
+        apart { Sums(document, final) }
         val missing = if (final) document.missing else missingIn(document)
         if (missing.isNotEmpty()) item { Missing(missing, document.cannotPrint, go) }
     }
@@ -157,6 +170,10 @@ fun DraftScreen(go: Go, id: String) {
     }
 }
 
+/** A part of the page with room below it. */
+private fun LazyListScope.apart(content: @Composable () -> Unit) =
+    item { Box(Modifier.padding(bottom = Space.medium)) { content() } }
+
 /** What was heard, matched and unsure. A draft of AI keeps this mark until it is issued. */
 @Composable
 private fun MadeByAi(document: Document) {
@@ -173,15 +190,18 @@ private fun MadeByAi(document: Document) {
                 Text(heard.text)
                 if (heard.customer.isNotBlank()) Soft(stringResource(R.string.heard_customer, heard.customer))
             }
-            WordButton(stringResource(if (open) R.string.hide_heard else R.string.show_heard), { open = !open })
         }
-        if (said == null) {
-            WordButton(stringResource(R.string.draft_was_wrong), {
-                services.scope.launch { store.saidWrong(document) }
-            })
-        } else {
-            Soft(stringResource(R.string.draft_was_wrong_thanks))
+        Buttons {
+            if (heard != null) {
+                SideButton(stringResource(if (open) R.string.hide_heard else R.string.show_heard), { open = !open })
+            }
+            if (said == null) {
+                SideButton(stringResource(R.string.draft_was_wrong), {
+                    services.scope.launch { store.saidWrong(document) }
+                })
+            }
         }
+        if (said != null) Soft(stringResource(R.string.draft_was_wrong_thanks))
     }
 }
 
@@ -222,9 +242,9 @@ private fun Suggestion(document: Document, suggestion: Heard, change: ((Document
 
 @Composable
 private fun DraftWords(document: Document, touch: (() -> Unit)?) {
-    Block(touch = touch) {
-        Heading(stringResource(R.string.about))
-        if (document.about.isBlank()) Soft(stringResource(R.string.about_empty)) else Text(document.about)
+    PaperPart(touch = touch) {
+        Soft(stringResource(R.string.about))
+        if (document.about.isBlank()) Text(stringResource(R.string.about_empty)) else Heading(document.about)
         if (document.kind != Kinds.CREDIT_NOTE) {
             val days = if (document.kind == Kinds.QUOTE) R.plurals.valid_days else R.plurals.due_days
             Soft(pluralStringResource(days, document.days, document.days))
@@ -244,12 +264,12 @@ private fun LazyListScope.lines(
     val heard = document.heard?.lines.orEmpty().associateBy { it.line }
     items(document.lines.size, { document.lines[it].id }) { at ->
         val line = document.lines[at]
-        Block(touch = if (edit) ({ open(line.id) }) else null) {
+        PaperPart(touch = if (edit) ({ open(line.id) }) else null) {
             LineWords(line, document.currency)
             LineDoubts(line, heard[line.id])
             val newer = line.newerPrice
             if (newer != null) {
-                StateWords(stringResource(R.string.newer_price, Money.written(newer, document.currency)), Tone.WAIT)
+                StateMark(stringResource(R.string.newer_price, Money.written(newer, document.currency)), Tone.WAIT)
                 if (edit) {
                     SideButton(stringResource(R.string.newer_price_take, Money.written(newer, document.currency)), {
                         change { draft ->
@@ -268,26 +288,36 @@ private fun LazyListScope.lines(
 
 @Composable
 fun LineWords(line: Line, currency: String) {
-    Text(line.name, style = MaterialTheme.typography.titleMedium)
     val price = line.price?.let { Money.written(it, currency) }
     val left = quantityWords(line.quantity, line.unit) + (price?.let { " × $it" } ?: "")
-    Pair(left, line.amount?.let { Money.written(it, currency) } ?: "")
-    Soft(line.taxPercent?.let { stringResource(R.string.rate_words, line.taxName, it) } ?: stringResource(R.string.no_tax))
+    val tax = line.taxPercent?.let { stringResource(R.string.rate_words, line.taxName, it) }
+        ?: stringResource(R.string.no_tax)
+    val amount = line.amount?.let { Money.written(it, currency) }
+    if (amount == null || LocalDensity.current.fontScale > LARGE) {
+        Text(line.name, style = MaterialTheme.typography.titleMedium)
+        if (amount != null) Text(amount, style = MaterialTheme.typography.titleMedium)
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.medium)) {
+            Text(line.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Text(amount, style = MaterialTheme.typography.titleMedium, softWrap = false)
+        }
+    }
+    Soft("$left. $tax")
 }
 
 @Composable
 private fun LineDoubts(line: Line, heard: HeardLine?) {
-    if (line.price == null) StateWords(stringResource(R.string.missing_line_without_price), Tone.BAD)
+    if (line.price == null) StateMark(stringResource(R.string.missing_line_without_price), Tone.BAD)
     if (heard == null) return
-    if (!heard.matched && line.itemId == null) StateWords(stringResource(R.string.not_in_list), Tone.WAIT)
-    if (heard.unsure) StateWords(stringResource(R.string.ai_not_sure), Tone.WAIT)
+    if (!heard.matched && line.itemId == null) StateMark(stringResource(R.string.not_in_list), Tone.WAIT)
+    if (heard.unsure) StateMark(stringResource(R.string.ai_not_sure), Tone.WAIT)
     if (heard.said.isNotBlank()) Soft(stringResource(R.string.said, heard.said))
 }
 
 /** The sums of a document. Until the server worked them out, they are only this phone's own. */
 @Composable
 fun Sums(document: Document, final: Boolean) {
-    Block {
+    PaperPart(last = true) {
         val money = { amount: Long -> Money.written(amount, document.currency) }
         if (document.taxes.isNotEmpty()) {
             Pair(stringResource(R.string.net), money(document.net))
@@ -295,8 +325,8 @@ fun Sums(document: Document, final: Boolean) {
                 Pair(stringResource(R.string.tax_on, tax.percent, money(tax.net)), money(tax.tax))
             }
         }
-        Pair(stringResource(R.string.total), money(document.total), strong = true)
-        if (!final) StateWords(stringResource(R.string.not_final), Tone.WAIT)
+        Total(stringResource(R.string.total), money(document.total))
+        if (!final) StateMark(stringResource(R.string.not_final), Tone.WAIT)
     }
 }
 

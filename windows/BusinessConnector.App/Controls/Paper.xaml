@@ -6,8 +6,8 @@
     IsTabStop="False">
     <Border Style="{StaticResource BcSlip}">
         <StackPanel Spacing="{StaticResource BcSpaceMedium}">
-            <TextBlock Style="{StaticResource BcHeading}" Text="{x:Bind View.Title, Mode=OneWay}" />
-            <controls:WrapPanel Spacing="24">
+            <TextBlock Style="{StaticResource BcTitle}" FontSize="28" AutomationProperties.HeadingLevel="Level2" Text="{x:Bind View.Title, Mode=OneWay}" />
+            <controls:WrapPanel Spacing="56">
                 <StackPanel MaxWidth="380">
                     <TextBlock Style="{StaticResource BcSoft}" Text="From" />
                     <TextBlock Style="{StaticResource BcText}" Text="{x:Bind View.From, Mode=OneWay}" IsTextSelectionEnabled="True" />
@@ -26,22 +26,22 @@
             <ItemsControl ItemsSource="{x:Bind View.Lines, Mode=OneWay}" IsTabStop="False" AutomationProperties.Name="Lines">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="screens:PaperLine">
-                        <Grid ColumnSpacing="16" Padding="0,8" BorderBrush="{ThemeResource BcHairlineBrush}" BorderThickness="0,1,0,0" AutomationProperties.Name="{x:Bind Spoken}">
+                        <Grid ColumnSpacing="16" Padding="0,12" BorderBrush="{ThemeResource BcHairlineBrush}" BorderThickness="0,1,0,0" AutomationProperties.Name="{x:Bind Spoken}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel>
-                                <TextBlock Style="{StaticResource BcText}" Text="{x:Bind Name}" />
+                                <TextBlock Style="{StaticResource BcStrong}" Text="{x:Bind Name}" />
                                 <TextBlock Style="{StaticResource BcSoft}" Text="{x:Bind How}" />
                             </StackPanel>
-                            <TextBlock Grid.Column="1" Style="{StaticResource BcText}" Text="{x:Bind Amount}" TextWrapping="NoWrap" />
+                            <TextBlock Grid.Column="1" Style="{StaticResource BcStrong}" Text="{x:Bind Amount}" TextWrapping="NoWrap" />
                         </Grid>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
             <TextBlock Style="{StaticResource BcSoft}" Text="{x:Bind View.Basis, Mode=OneWay}" Visibility="{x:Bind View.HasBasis, Mode=OneWay}" />
-            <controls:SumList Rows="{x:Bind View.Sums, Mode=OneWay}" Total="{x:Bind View.Total, Mode=OneWay}" />
+            <controls:SumList HorizontalAlignment="Right" MinWidth="240" Rows="{x:Bind View.Sums, Mode=OneWay}" Total="{x:Bind View.Total, Mode=OneWay}" />
             <StackPanel Visibility="{x:Bind View.HasPayment, Mode=OneWay}">
                 <TextBlock Style="{StaticResource BcSoft}" Text="How to pay" />
                 <TextBlock Style="{StaticResource BcText}" Text="{x:Bind View.Payment, Mode=OneWay}" IsTextSelectionEnabled="True" />

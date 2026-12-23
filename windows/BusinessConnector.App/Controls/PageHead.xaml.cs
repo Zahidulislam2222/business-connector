@@ -12,7 +12,19 @@ public sealed partial class PageHead : UserControl
     public static readonly DependencyProperty NoticeToneProperty = DependencyProperty.Register(nameof(NoticeTone), typeof(Tone), typeof(PageHead), new PropertyMetadata(Tone.Plain));
     public static readonly DependencyProperty IsBusyProperty = DependencyProperty.Register(nameof(IsBusy), typeof(bool), typeof(PageHead), new PropertyMetadata(false));
 
+    public static readonly DependencyProperty ActionsProperty = DependencyProperty.Register(nameof(Actions), typeof(object), typeof(PageHead), new PropertyMetadata(null));
+
+    private const double SideBySide = 620;
+    private const double Gap = 12;
+
     public PageHead() => InitializeComponent();
+
+    /// <summary>What can be done on this page: beside the title, and below it in a narrow window.</summary>
+    public object? Actions
+    {
+        get => GetValue(ActionsProperty);
+        set => SetValue(ActionsProperty, value);
+    }
 
     public string Title
     {
@@ -36,5 +48,15 @@ public sealed partial class PageHead : UserControl
     {
         get => (bool)GetValue(IsBusyProperty);
         set => SetValue(IsBusyProperty, value);
+    }
+
+    private void OnSize(object sender, SizeChangedEventArgs e)
+    {
+        var wide = Actions is not null && Room.For(SideBySide, this);
+        Row.RowSpacing = wide || Actions is null ? 0 : Gap;
+        Grid.SetColumnSpan(Words, wide ? 1 : 2);
+        Grid.SetRow(Place, wide ? 0 : 1);
+        Grid.SetColumn(Place, wide ? 1 : 0);
+        Grid.SetColumnSpan(Place, wide ? 1 : 2);
     }
 }

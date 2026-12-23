@@ -20,6 +20,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,6 +55,7 @@ import com.mehzsolution.businessconnector.data.Values
 import com.mehzsolution.businessconnector.net.SignIn
 import com.mehzsolution.businessconnector.rules.Document
 import com.mehzsolution.businessconnector.rules.States
+import com.mehzsolution.businessconnector.ui.theme.LocalLivery
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -188,7 +190,9 @@ private fun Inside(openReminders: Boolean, remindersOpened: () -> Unit) {
     if (wide) {
         Row(Modifier.fillMaxSize()) {
             if (tab != null) {
-                NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+                val livery = LocalLivery.current
+                // The band goes on beside the pages, so the clock above it stays readable.
+                NavigationRail(containerColor = livery.mast) {
                     Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState())) {
                         for (each in tabs) {
                             NavigationRailItem(
@@ -196,6 +200,11 @@ private fun Inside(openReminders: Boolean, remindersOpened: () -> Unit) {
                                 onClick = { go.tab(each.place) },
                                 icon = { Icon(each.icon(), null) },
                                 label = { Text(stringResource(each.name)) },
+                                colors = NavigationRailItemDefaults.colors(
+                                    selectedIconColor = livery.onMast, selectedTextColor = livery.onMast,
+                                    indicatorColor = livery.mastLight,
+                                    unselectedIconColor = livery.onMastSoft, unselectedTextColor = livery.onMastSoft,
+                                ),
                             )
                         }
                     }
@@ -223,7 +232,7 @@ private fun TabBar(tab: Tab?, go: Go) {
     val usual = LocalDensity.current
     val density = Density(usual.density, usual.fontScale.coerceAtMost(TAB_TEXT_MOST))
     CompositionLocalProvider(LocalDensity provides density) {
-        NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+        NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 0.dp) {
             for (each in tabs) {
                 NavigationBarItem(
                     selected = each == tab,

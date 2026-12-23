@@ -8,7 +8,7 @@
     <controls:PageBody Title="Reminders" Notice="{x:Bind ViewModel.Notice, Mode=OneWay}" NoticeTone="{x:Bind ViewModel.NoticeTone, Mode=OneWay}" IsBusy="{x:Bind ViewModel.IsBusy, Mode=OneWay}">
         <StackPanel Spacing="16">
             <controls:Notice Tone="Wait" Text="{x:Bind views:Ui.When(ViewModel.MarksMayBeMissing, 'The server was restored from a backup. Some of these may be answered or paid already. Look under Needs you first.'), Mode=OneWay}" />
-            <TextBlock Style="{StaticResource BcSoft}" Text="Nobody has to be reminded." Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}" />
+            <Border Style="{StaticResource BcEmpty}" Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}"><TextBlock Style="{StaticResource BcSoft}" Text="Nobody has to be reminded." /></Border>
             <ItemsControl ItemsSource="{x:Bind ViewModel.Items}" IsTabStop="False" AutomationProperties.Name="Reminders">
                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
@@ -17,7 +17,7 @@
                             <StackPanel Spacing="8">
                                 <TextBlock Style="{StaticResource BcStrong}" Text="{x:Bind Title}" />
                                 <controls:StateText Text="{x:Bind About}" Tone="Wait" />
-                                <TextBlock Style="{StaticResource BcText}" Text="{x:Bind Total}" />
+                                <TextBlock Style="{StaticResource BcMoney}" Text="{x:Bind Total}" />
                                 <controls:WrapPanel>
                                     <Button Style="{StaticResource BcMain}" Content="Write a message" Tag="{x:Bind}" Click="OnWrite" AutomationProperties.Name="{x:Bind views:Ui.For('Write a message', Title)}" />
                                     <Button Content="Open" Tag="{x:Bind}" Click="OnOpen" AutomationProperties.Name="{x:Bind views:Ui.For('Open', Title)}" />

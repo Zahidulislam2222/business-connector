@@ -5,28 +5,41 @@
     xmlns:rules="using:BusinessConnector.Core.Rules"
     xmlns:screens="using:BusinessConnector.Core.Screens"
     xmlns:views="using:BusinessConnector.App.Views">
-    <controls:PageBody Title="Business Connector" Notice="{x:Bind ViewModel.Notice, Mode=OneWay}" NoticeTone="{x:Bind ViewModel.NoticeTone, Mode=OneWay}" IsBusy="{x:Bind ViewModel.IsBusy, Mode=OneWay}">
-        <StackPanel Spacing="16">
-            <TextBlock Style="{StaticResource BcText}" Text="Quotes, invoices, customers and prices of your business, on this PC. It works without a connection and sends your work when there is one." />
-            <TextBlock Style="{StaticResource BcText}" Text="AI can turn your notes into drafts, but only after you agree. Until then nothing goes to an AI company. AI never sets a price and never issues or sends anything." />
-            <Border Style="{StaticResource BcCard}">
-                <StackPanel Spacing="12">
-                    <TextBlock Style="{StaticResource BcHeading}" Text="Sign in" />
-                    <TextBlock Style="{StaticResource BcText}" Text="Your browser opens the sign-in page. This app never asks for your password." />
-                    <TextBlock Style="{StaticResource BcStrong}" Text="{x:Bind ViewModel.Unsent, Mode=OneWay}" Visibility="{x:Bind views:Ui.Has(ViewModel.Unsent), Mode=OneWay}" />
-                    <CheckBox IsChecked="{x:Bind ViewModel.UseHello, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.IsFree, Mode=OneWay}" Visibility="{x:Bind ViewModel.CanUseHello, Mode=OneWay}">
-                        <TextBlock Style="{StaticResource BcText}" Text="Approve and issue with Windows Hello on this PC" />
-                    </CheckBox>
-                    <TextBlock Style="{StaticResource BcSoft}" Text="Windows Hello is not set up on this PC. You will issue and approve on the web page." Visibility="{x:Bind views:Ui.Not(ViewModel.CanUseHello), Mode=OneWay}" />
-                    <controls:WrapPanel>
-                        <Button Style="{StaticResource BcMain}" Content="Sign in with the browser" IsEnabled="{x:Bind ViewModel.IsFree, Mode=OneWay}" Command="{x:Bind ViewModel.SignInCommand}" />
-                        <Button Content="Stop" Visibility="{x:Bind ViewModel.IsWaiting, Mode=OneWay}" Command="{x:Bind ViewModel.StopCommand}" />
-                        <Button Content="Look at my copy without signing in" IsEnabled="{x:Bind ViewModel.IsFree, Mode=OneWay}" Visibility="{x:Bind ViewModel.CanGoBack, Mode=OneWay}" Command="{x:Bind ViewModel.GoBackCommand}" />
-                    </controls:WrapPanel>
-                    <TextBlock Style="{StaticResource BcText}" Text="Waiting for your browser. Finish the sign-in there." controls:Live.Speaks="True" Visibility="{x:Bind ViewModel.IsWaiting, Mode=OneWay}" />
-                </StackPanel>
-            </Border>
-            <TextBlock Style="{StaticResource BcSoft}" Text="Accounts are by invitation." />
-        </StackPanel>
-    </controls:PageBody>
+    <ScrollViewer x:Name="All" SizeChanged="OnSize">
+    <Grid x:Name="Both">
+        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+        <Grid.ColumnDefinitions><ColumnDefinition x:Name="Band" Width="*" /><ColumnDefinition x:Name="Rest" Width="*" /></Grid.ColumnDefinitions>
+        <Grid x:Name="Story" Background="{ThemeResource BcMastBrush}" Padding="32,24">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="560" Spacing="20">
+                <TextBlock Style="{StaticResource BcTitle}" FontSize="44" LineHeight="48" Foreground="{ThemeResource BcOnMastBrush}" Text="From a note to a quote" />
+                <!-- One example of what the app does. -->
+                <controls:Docket x:Name="Example" Ground="{ThemeResource BcMastBrush}" Title="Anna Cole" About="Kitchen tap replacement" Amount="&#xA3;175.00" Kind="Example quote" State="Accepted" Tone="Good" AutomationProperties.Name="Example: a quote for Anna Cole, kitchen tap replacement, 175 pounds, accepted" />
+                <TextBlock Style="{StaticResource BcText}" Foreground="{ThemeResource BcOnMastBrush}" Text="Quotes, invoices, customers and prices of your business, on this PC. It works without a connection and sends your work when there is one." />
+                <TextBlock Style="{StaticResource BcText}" Foreground="{ThemeResource BcOnMastSoftBrush}" Text="AI can turn your notes into drafts, but only after you agree. Until then nothing goes to an AI company. AI never sets a price and never issues or sends anything." />
+            </StackPanel>
+        </Grid>
+        <controls:PageBody x:Name="Entry" Grid.Column="1" Title="Business Connector" Notice="{x:Bind ViewModel.Notice, Mode=OneWay}" NoticeTone="{x:Bind ViewModel.NoticeTone, Mode=OneWay}" IsBusy="{x:Bind ViewModel.IsBusy, Mode=OneWay}">
+            <StackPanel Spacing="16">
+                <Border Style="{StaticResource BcCard}">
+                    <StackPanel Spacing="12">
+                        <TextBlock Style="{StaticResource BcHeading}" Text="Sign in" />
+                        <TextBlock Style="{StaticResource BcText}" Text="Your browser opens the sign-in page. This app never asks for your password." />
+                        <TextBlock Style="{StaticResource BcStrong}" Text="{x:Bind ViewModel.Unsent, Mode=OneWay}" Visibility="{x:Bind views:Ui.Has(ViewModel.Unsent), Mode=OneWay}" />
+                        <CheckBox IsChecked="{x:Bind ViewModel.UseHello, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.IsFree, Mode=OneWay}" Visibility="{x:Bind ViewModel.CanUseHello, Mode=OneWay}">
+                            <TextBlock Style="{StaticResource BcText}" Text="Approve and issue with Windows Hello on this PC" />
+                        </CheckBox>
+                        <TextBlock Style="{StaticResource BcSoft}" Text="Windows Hello is not set up on this PC. You will issue and approve on the web page." Visibility="{x:Bind views:Ui.Not(ViewModel.CanUseHello), Mode=OneWay}" />
+                        <controls:WrapPanel>
+                            <Button Style="{StaticResource BcMain}" Content="Sign in with the browser" IsEnabled="{x:Bind ViewModel.IsFree, Mode=OneWay}" Command="{x:Bind ViewModel.SignInCommand}" />
+                            <Button Content="Stop" Visibility="{x:Bind ViewModel.IsWaiting, Mode=OneWay}" Command="{x:Bind ViewModel.StopCommand}" />
+                            <Button Content="Look at my copy without signing in" IsEnabled="{x:Bind ViewModel.IsFree, Mode=OneWay}" Visibility="{x:Bind ViewModel.CanGoBack, Mode=OneWay}" Command="{x:Bind ViewModel.GoBackCommand}" />
+                        </controls:WrapPanel>
+                        <TextBlock Style="{StaticResource BcText}" Text="Waiting for your browser. Finish the sign-in there." controls:Live.Speaks="True" Visibility="{x:Bind ViewModel.IsWaiting, Mode=OneWay}" />
+                    </StackPanel>
+                </Border>
+                <TextBlock Style="{StaticResource BcSoft}" Text="Accounts are by invitation." />
+            </StackPanel>
+        </controls:PageBody>
+    </Grid>
+    </ScrollViewer>
 </views:ScreenPage>

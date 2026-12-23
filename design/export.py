@@ -62,6 +62,7 @@ def xaml(tokens: dict[str, Any]) -> str:
         for name, color in tokens["colors"].items():
             value = color[shade].upper()
             out.append(f'            <SolidColorBrush x:Key="Bc{words(name)}Brush" Color="{value}" />')
+        out.append('            <SolidColorBrush x:Key="BcEdgeBrush" Color="Transparent" />')
         out.append("        </ResourceDictionary>")
     # In a contrast theme the person's own colors win.
     system = {
@@ -70,11 +71,20 @@ def xaml(tokens: dict[str, Any]) -> str:
         "brand": "Highlight",
         "brand-dark": "Highlight",
         "on-brand": "HighlightText",
-    }
+        "bench": "Window",
+        "mast": "Window",
+        "mast-light": "Window",
+        "signal": "Highlight",
+        "signal-dark": "Highlight",
+        "on-signal": "HighlightText",
+    } | {name: "Window" for name in tokens["colors"] if name.endswith("-soft") and name != "on-mast-soft"}
     out.append('        <ResourceDictionary x:Key="HighContrast">')
     for name in tokens["colors"]:
         color = f"{{ThemeResource SystemColor{system.get(name, 'WindowText')}Color}}"
         out.append(f'            <SolidColorBrush x:Key="Bc{words(name)}Brush" Color="{color}" />')
+    # There all grounds are the same, so cards need an edge.
+    edge = "{ThemeResource SystemColorWindowTextColor}"
+    out.append(f'            <SolidColorBrush x:Key="BcEdgeBrush" Color="{edge}" />')
     out += ["        </ResourceDictionary>", "    </ResourceDictionary.ThemeDictionaries>"]
     for name, size in tokens["space"].items():
         out.append(f'    <x:Double x:Key="BcSpace{words(name)}">{size}</x:Double>')

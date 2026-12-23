@@ -7,6 +7,9 @@ import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
@@ -77,41 +81,69 @@ fun SettingsScreen(go: Go) {
         }
     }
     val account = me?.accountPage
-    Page(title = stringResource(R.string.settings), back = go::back) {
-        item {
-            Block {
-                Heading(me?.business.orEmpty())
-                Soft(me?.email.orEmpty())
+    Page(title = stringResource(R.string.settings), back = go::back, gap = ROWS) {
+        val space = @Composable { Spacer(Modifier.height(Space.medium)) }
+        me?.email?.takeIf(String::isNotBlank)?.let { email ->
+            item {
+                Soft(email)
+                space()
             }
         }
-        item { ListRow(stringResource(R.string.business_details), onClick = { go.to(At.Business) }) }
-        item { ListRow(stringResource(R.string.reminder_days), onClick = { go.to(At.ReminderDays) }) }
+        item { ListRow(stringResource(R.string.business_details), me?.business.orEmpty(), { go.to(At.Business) }, 0, 4) }
+        item { ListRow(stringResource(R.string.reminder_days), "", { go.to(At.ReminderDays) }, 1, 4) }
         item {
-            val on = profile?.value?.aiOn == true
-            ListRow(stringResource(R.string.ai), stringResource(if (on) R.string.ai_is_on else R.string.ai_is_off), { go.to(At.Ai) })
+            val on = stringResource(if (profile?.value?.aiOn == true) R.string.ai_is_on else R.string.ai_is_off)
+            ListRow(stringResource(R.string.ai), on, { go.to(At.Ai) }, 2, 4)
         }
-        item { ListRow(stringResource(R.string.devices), onClick = { go.to(At.Devices) }) }
+        item { ListRow(stringResource(R.string.devices), "", { go.to(At.Devices) }, 3, 4) }
+        item { space() }
         item {
             val codes = me?.codesLeft ?: 0
             val words = pluralStringResource(R.plurals.codes_left, codes, codes) + ". " +
                 stringResource(if (me?.hasSecondContact == true) R.string.contact_set else R.string.contact_missing)
-            ListRow(stringResource(R.string.recovery), if (me == null) "" else words, { account?.let { openPage(context, it) } })
+            ListRow(
+                stringResource(R.string.recovery), if (me == null) "" else words,
+                { account?.let { openPage(context, it) } }, 0, 4,
+            )
         }
         item {
-            ListRow(stringResource(R.string.export), stringResource(R.string.export_text), {
-                export.launch("business-connector-export.zip")
-            })
+            ListRow(
+                stringResource(R.string.account_page), stringResource(R.string.opens_browser),
+                { account?.let { openPage(context, it) } }, 1, 4,
+            )
+        }
+        item {
+            ListRow(
+                stringResource(R.string.removal), stringResource(R.string.removal_text),
+                { config?.let { openPage(context, it.removalPage) } }, 2, 4,
+            )
+        }
+        item {
+            ListRow(
+                stringResource(R.string.export), stringResource(R.string.export_text),
+                { export.launch("business-connector-export.zip") }, 3, 4,
+            )
             if (doing.busy) StateWords(stringResource(R.string.export_working), Tone.WAIT)
             if (saved) StateWords(stringResource(R.string.export_done), Tone.GOOD)
             doing.trouble?.let { StateWords(troubleWords(it), Tone.BAD) }
         }
-        item { ListRow(stringResource(R.string.account_page), stringResource(R.string.opens_browser), { account?.let { openPage(context, it) } }) }
-        item { ListRow(stringResource(R.string.removal), stringResource(R.string.removal_text), { config?.let { openPage(context, it.removalPage) } }) }
-        item { ListRow(stringResource(R.string.privacy), stringResource(R.string.opens_browser), { config?.let { openPage(context, it.privacyPage) } }) }
-        item { ListRow(stringResource(R.string.help), me?.supportEmail.orEmpty(), { config?.let { openPage(context, it.helpPage) } }) }
-        item { ListRow(stringResource(R.string.licences), onClick = { go.to(At.Licences) }) }
+        item { space() }
+        item {
+            ListRow(
+                stringResource(R.string.help), me?.supportEmail.orEmpty(),
+                { config?.let { openPage(context, it.helpPage) } }, 0, 3,
+            )
+        }
+        item {
+            ListRow(
+                stringResource(R.string.privacy), stringResource(R.string.opens_browser),
+                { config?.let { openPage(context, it.privacyPage) } }, 1, 3,
+            )
+        }
+        item { ListRow(stringResource(R.string.licences), "", { go.to(At.Licences) }, 2, 3) }
+        item { space() }
         item { Soft(stringResource(R.string.version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)) }
-        item { SideButton(stringResource(R.string.sign_out), { leaving = true }) }
+        item { SideButton(stringResource(R.string.sign_out), { leaving = true }, Modifier.padding(top = Space.small)) }
     }
     if (leaving) SignOut(go) { leaving = false }
 }

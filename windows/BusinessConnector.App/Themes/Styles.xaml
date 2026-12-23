@@ -4,15 +4,23 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:BusinessConnector.App.Controls">
 
-    <x:Double x:Key="BcPageWidth">880</x:Double>
+    <x:Double x:Key="BcPageWidth">1000</x:Double>
     <x:Double x:Key="BcFieldWidth">480</x:Double>
     <x:Double x:Key="BcTarget">40</x:Double>
     <x:Double x:Key="BcMenuButtons">44</x:Double>
-    <Thickness x:Key="BcPagePadding">16,16,16,32</Thickness>
-    <Thickness x:Key="BcCardPadding">16</Thickness>
+    <Thickness x:Key="BcPagePadding">24,24,24,40</Thickness>
+    <Thickness x:Key="BcCardPadding">20</Thickness>
+    <!-- Titles and amounts: the letters of road signs and vans, which Windows brings along. Sentences and names keep
+         the usual letters. -->
+    <FontFamily x:Key="BcSign">Bahnschrift, Segoe UI</FontFamily>
 
     <Style x:Key="BcTitle" TargetType="TextBlock" BasedOn="{StaticResource TitleTextBlockStyle}">
         <Setter Property="Foreground" Value="{ThemeResource BcInkBrush}" />
+        <Setter Property="FontFamily" Value="{StaticResource BcSign}" />
+        <Setter Property="FontStretch" Value="SemiCondensed" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="FontSize" Value="34" />
+        <Setter Property="LineHeight" Value="40" />
         <Setter Property="AutomationProperties.HeadingLevel" Value="Level1" />
     </Style>
     <Style x:Key="BcHeading" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}">
@@ -29,30 +37,73 @@
     <Style x:Key="BcSoft" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
         <Setter Property="Foreground" Value="{ThemeResource BcSoftInkBrush}" />
     </Style>
-    <Style x:Key="BcTotal" TargetType="TextBlock" BasedOn="{StaticResource SubtitleTextBlockStyle}">
+    <Style x:Key="BcMoney" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
         <Setter Property="Foreground" Value="{ThemeResource BcInkBrush}" />
+        <Setter Property="FontFamily" Value="{StaticResource BcSign}" />
+        <Setter Property="FontStretch" Value="SemiCondensed" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="FontSize" Value="24" />
+        <Setter Property="LineHeight" Value="30" />
+        <Setter Property="TextWrapping" Value="NoWrap" />
+    </Style>
+    <Style x:Key="BcTotal" TargetType="TextBlock" BasedOn="{StaticResource BcMoney}">
+        <Setter Property="FontSize" Value="30" />
+        <Setter Property="LineHeight" Value="36" />
     </Style>
 
     <Style x:Key="BcCard" TargetType="Border">
         <Setter Property="Background" Value="{ThemeResource BcCardBrush}" />
-        <Setter Property="BorderBrush" Value="{ThemeResource BcHairlineBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource BcEdgeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{StaticResource BcRadiusCard}" />
         <Setter Property="Padding" Value="{StaticResource BcCardPadding}" />
     </Style>
+    <!-- A sheet of paper has nearly sharp corners. Everything on it is what the customer will read. -->
+    <Style x:Key="BcSheet" TargetType="Border" BasedOn="{StaticResource BcCard}">
+        <Setter Property="CornerRadius" Value="{StaticResource BcRadiusPaper}" />
+        <Setter Property="Padding" Value="20,20" />
+    </Style>
+    <!-- One line of a list. The lines lie close together, so that they read as one list. -->
+    <Style x:Key="BcRow" TargetType="Border" BasedOn="{StaticResource BcCard}">
+        <Setter Property="CornerRadius" Value="{StaticResource BcRadiusPaper}" />
+        <Setter Property="Padding" Value="20,12" />
+        <Setter Property="MinHeight" Value="60" />
+    </Style>
+    <!-- A list without anything in it yet. -->
+    <Style x:Key="BcEmpty" TargetType="Border" BasedOn="{StaticResource BcCard}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{ThemeResource BcLineBrush}" />
+        <Setter Property="CornerRadius" Value="{StaticResource BcRadiusDocket}" />
+        <Setter Property="Padding" Value="20,20" />
+    </Style>
     <!-- The one emphasised card: exactly what will be approved. -->
     <Style x:Key="BcSlip" TargetType="Border" BasedOn="{StaticResource BcCard}">
         <Setter Property="BorderBrush" Value="{ThemeResource BcBrandBrush}" />
-        <Setter Property="BorderThickness" Value="1,4,1,1" />
+        <Setter Property="BorderThickness" Value="0,5,0,0" />
+        <Setter Property="CornerRadius" Value="{StaticResource BcRadiusPaper}" />
+        <Setter Property="Padding" Value="20,20" />
     </Style>
 
-    <Style x:Key="BcButton" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+    <!-- With large text in a narrow window the words of a button go on in a second line. A button that holds more than
+         words, such as an icon, takes the style with "Bare". -->
+    <DataTemplate x:Key="BcButtonWords"><TextBlock Text="{Binding}" TextWrapping="Wrap" TextAlignment="Center" /></DataTemplate>
+    <Style x:Key="BcButtonBare" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
         <Setter Property="MinHeight" Value="{StaticResource BcTarget}" />
         <Setter Property="CornerRadius" Value="{StaticResource BcRadiusControl}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Padding" Value="16,8" />
     </Style>
-    <Style x:Key="BcMain" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
+    <Style x:Key="BcMainBare" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
         <Setter Property="MinHeight" Value="{StaticResource BcTarget}" />
         <Setter Property="CornerRadius" Value="{StaticResource BcRadiusControl}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Padding" Value="16,8" />
+    </Style>
+    <Style x:Key="BcButton" TargetType="Button" BasedOn="{StaticResource BcButtonBare}">
+        <Setter Property="ContentTemplate" Value="{StaticResource BcButtonWords}" />
+    </Style>
+    <Style x:Key="BcMain" TargetType="Button" BasedOn="{StaticResource BcMainBare}">
+        <Setter Property="ContentTemplate" Value="{StaticResource BcButtonWords}" />
     </Style>
     <Style TargetType="Button" BasedOn="{StaticResource BcButton}" />
 
@@ -64,11 +115,18 @@
     </Style>
 
     <Style TargetType="CheckBox" BasedOn="{StaticResource DefaultCheckBoxStyle}">
+        <Setter Property="CornerRadius" Value="{StaticResource BcRadiusPaper}" />
         <Setter Property="MinHeight" Value="{StaticResource BcTarget}" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Padding" Value="8,0,0,8" />
     </Style>
 
+    <Style x:Key="BcRows" TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Margin" Value="0,0,0,2" />
+        <Setter Property="MinHeight" Value="{StaticResource BcTarget}" />
+    </Style>
     <Style x:Key="BcList" TargetType="ListView">
         <Setter Property="SelectionMode" Value="None" />
         <Setter Property="IsItemClickEnabled" Value="True" />
@@ -79,7 +137,7 @@
                 <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
                     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                     <Setter Property="Padding" Value="0" />
-                    <Setter Property="Margin" Value="0,4" />
+                    <Setter Property="Margin" Value="0,0,0,12" />
                     <Setter Property="MinHeight" Value="{StaticResource BcTarget}" />
                 </Style>
             </Setter.Value>

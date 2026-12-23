@@ -7,7 +7,7 @@
     xmlns:views="using:BusinessConnector.App.Views">
     <controls:PageBody Title="Needs you" Notice="{x:Bind ViewModel.Notice, Mode=OneWay}" NoticeTone="{x:Bind ViewModel.NoticeTone, Mode=OneWay}" IsBusy="{x:Bind ViewModel.IsBusy, Mode=OneWay}">
         <StackPanel Spacing="16">
-            <TextBlock Style="{StaticResource BcSoft}" Text="Nothing needs you." Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}" />
+            <Border Style="{StaticResource BcEmpty}" Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}"><TextBlock Style="{StaticResource BcSoft}" Text="Nothing needs you." /></Border>
             <Border Style="{StaticResource BcSlip}" Visibility="{x:Bind ViewModel.AsksNumbers, Mode=OneWay}">
                 <StackPanel Spacing="12">
                     <TextBlock Style="{StaticResource BcHeading}" Text="Confirm your last numbers" />

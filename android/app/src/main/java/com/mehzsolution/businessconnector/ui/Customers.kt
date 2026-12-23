@@ -2,6 +2,7 @@ package com.mehzsolution.businessconnector.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
@@ -47,7 +48,7 @@ fun Customers(go: Go) {
     var search by rememberSaveable { mutableStateOf("") }
     val found = customers(search)
     Page(
-        title = stringResource(R.string.customers), pull = true,
+        title = stringResource(R.string.customers), gap = ROWS, pull = true,
         bottom = {
             MainButton(
                 stringResource(R.string.add_a_customer), { go.to(At.Customer(null)) },
@@ -55,15 +56,20 @@ fun Customers(go: Go) {
             )
         },
     ) {
-        item(key = "search") { Field(stringResource(R.string.search), search, { search = it }) }
+        item(key = "search") {
+            Field(stringResource(R.string.search), search, { search = it }, Modifier.padding(bottom = Space.medium))
+        }
         when {
             found == null -> item { Loading() }
-            found.isEmpty() && search.isBlank() -> item { Soft(stringResource(R.string.customers_empty)) }
-            found.isEmpty() -> item { Soft(stringResource(R.string.nothing_found)) }
+            found.isEmpty() && search.isBlank() -> item { Empty(stringResource(R.string.customers_empty)) }
+            found.isEmpty() -> item { Empty(stringResource(R.string.nothing_found)) }
         }
         items(found.orEmpty().size, { found.orEmpty()[it].value.id }) { at ->
             val (customer, waiting) = found.orEmpty()[at]
-            ListRow(customer.name, below(customer, waiting), { go.to(At.Customer(customer.id)) })
+            ListRow(
+                customer.name, below(customer, waiting), { go.to(At.Customer(customer.id)) },
+                at, found.orEmpty().size,
+            )
         }
     }
 }
@@ -165,22 +171,23 @@ fun CustomerFields(form: CustomerForm) {
 
 /** Who a note or a document is for. */
 @Composable
-fun CustomerChoice(id: String?, enabled: Boolean = true, onChoose: (String?) -> Unit) {
+fun CustomerChoice(id: String?, enabled: Boolean = true, onPaper: Boolean = false, onChoose: (String?) -> Unit) {
     val store = LocalServices.current.store
     val chosen by remember(id) { store.one<Customer>(Kind.CUSTOMER, id.orEmpty()) }.collectAsStateWithLifecycle(null)
     var choosing by rememberSaveable { mutableStateOf(false) }
-    Block(touch = if (enabled) ({ choosing = true }) else null) {
-        Heading(stringResource(R.string.customer))
+    val touch = if (enabled) ({ choosing = true }) else null
+    val words: @Composable ColumnScope.() -> Unit = {
+        Soft(stringResource(R.string.customer))
         val customer = chosen?.value
         when {
             customer != null -> {
-                Text(customer.name)
+                Heading(customer.name)
                 if (customer.address.isNotBlank()) Soft(customer.address)
             }
-            id != null -> Soft(stringResource(R.string.customer_gone))
-            else -> Soft(stringResource(R.string.choose_a_customer))
+            else -> Heading(stringResource(if (id == null) R.string.choose_a_customer else R.string.customer_gone))
         }
     }
+    if (onPaper) PaperPart(first = true, touch = touch, content = words) else Block(touch = touch, content = words)
     if (choosing) {
         CustomerPicker(close = { choosing = false }, canClear = id != null) {
             onChoose(it)

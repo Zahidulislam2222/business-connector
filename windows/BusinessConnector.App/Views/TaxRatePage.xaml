@@ -9,8 +9,12 @@
         <Grid>
         <Grid.ColumnDefinitions><ColumnDefinition MaxWidth="{StaticResource BcFieldWidth}" /></Grid.ColumnDefinitions>
         <StackPanel Spacing="16">
+            <Border Style="{StaticResource BcCard}">
+            <StackPanel Spacing="16">
             <TextBox Header="Name, for example VAT" Text="{x:Bind ViewModel.Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="{x:Bind rules:Limits.TaxName}" />
             <TextBox Header="Percent" Text="{x:Bind ViewModel.Percent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="10" InputScope="Number" />
+            </StackPanel>
+            </Border>
             <controls:Notice Text="{x:Bind ViewModel.Problem, Mode=OneWay}" Tone="Bad" />
             <controls:WrapPanel>
                 <Button Style="{StaticResource BcMain}" Content="Save" Command="{x:Bind ViewModel.SaveCommand}" ToolTipService.ToolTip="Ctrl+S">

@@ -15,8 +15,12 @@ namespace BusinessConnector.App;
 /// <summary>The one window: menu, page, and the line that says whether everything is saved.</summary>
 public sealed partial class MainWindow : Window, INavigator
 {
-    private const int UsualWidth = 1100;
-    private const int UsualHeight = 780;
+    /// <summary>The menu grows with the text size, but never takes more than half again.</summary>
+    private const double MenuWidth = 260, WidestMenu = 1.5;
+
+    private readonly Microsoft.UI.System.ThemeSettings _contrast;
+    private const int UsualWidth = 1280;
+    private const int UsualHeight = 840;
     private const int LeastWidth = 360;
     private const int LeastHeight = 480;
     private const int LongestHistory = 20;
@@ -41,6 +45,11 @@ public sealed partial class MainWindow : Window, INavigator
         Shell = new ShellScreen(_parts);
         InitializeComponent();
         AppWindow.SetIcon(Places.Icon);
+        Menu.OpenPaneLength = MenuWidth * Math.Min(Controls.Room.TextSize, WidestMenu);
+        _contrast = Microsoft.UI.System.ThemeSettings.CreateForWindowId(AppWindow.Id);
+        PaintTitleBar();
+        Root.ActualThemeChanged += (_, _) => PaintTitleBar();
+        _contrast.Changed += (_, _) => PaintTitleBar();
         Activated += OnActivated;
         AppWindow.Closing += OnClosing;
         Shell.MayLeave = MayLeaveAsync;
@@ -341,6 +350,28 @@ public sealed partial class MainWindow : Window, INavigator
         Shell.Left();
         _platform.StopNotifications();
         _parts.Dispose();
+    }
+
+    /// <summary>The bar of the window continues the band of the menu. In a contrast theme it stays as Windows draws it.</summary>
+    private void PaintTitleBar()
+    {
+        var bar = AppWindow.TitleBar;
+        if (_contrast.HighContrast)
+        {
+            bar.ResetToDefault();
+            return;
+        }
+        var themes = (ResourceDictionary)Application.Current.Resources.MergedDictionaries
+            .First(d => d.ThemeDictionaries.TryGetValue("Light", out var light) && ((ResourceDictionary)light).ContainsKey("BcMastBrush"))
+            .ThemeDictionaries[Root.ActualTheme == ElementTheme.Dark ? "Default" : "Light"];
+        Windows.UI.Color Color(string name) => ((Microsoft.UI.Xaml.Media.SolidColorBrush)themes[name]).Color;
+        var (mast, over, words, soft) = (Color("BcMastBrush"), Color("BcMastLightBrush"), Color("BcOnMastBrush"), Color("BcOnMastSoftBrush"));
+        (bar.BackgroundColor, bar.ForegroundColor) = (mast, words);
+        (bar.InactiveBackgroundColor, bar.InactiveForegroundColor) = (mast, soft);
+        (bar.ButtonBackgroundColor, bar.ButtonForegroundColor) = (mast, words);
+        (bar.ButtonInactiveBackgroundColor, bar.ButtonInactiveForegroundColor) = (mast, soft);
+        (bar.ButtonHoverBackgroundColor, bar.ButtonHoverForegroundColor) = (over, words);
+        (bar.ButtonPressedBackgroundColor, bar.ButtonPressedForegroundColor) = (over, soft);
     }
 
     private void SetSize()

@@ -14,12 +14,12 @@
             <StaticResource x:Key="AccentButtonBorderBrush" ResourceKey="BcBrandBrush" />
             <StaticResource x:Key="AccentButtonBorderBrushPointerOver" ResourceKey="BcBrandDarkBrush" />
             <StaticResource x:Key="AccentButtonBorderBrushPressed" ResourceKey="BcBrandDarkBrush" />
-            <StaticResource x:Key="ButtonBackground" ResourceKey="BcCardBrush" />
-            <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="BcPaperBrush" />
-            <StaticResource x:Key="ButtonForeground" ResourceKey="BcInkBrush" />
-            <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="BcInkBrush" />
-            <StaticResource x:Key="ButtonBorderBrush" ResourceKey="BcLineBrush" />
-            <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="BcInkBrush" />
+            <StaticResource x:Key="ButtonBackground" ResourceKey="BcBrandSoftBrush" />
+            <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="BcHairlineBrush" />
+            <StaticResource x:Key="ButtonForeground" ResourceKey="BcBrandBrush" />
+            <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="BcBrandDarkBrush" />
+            <StaticResource x:Key="ButtonBorderBrush" ResourceKey="BcEdgeBrush" />
+            <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="BcEdgeBrush" />
             <StaticResource x:Key="CheckBoxCheckBackgroundFillChecked" ResourceKey="BcBrandBrush" />
             <StaticResource x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" ResourceKey="BcBrandDarkBrush" />
             <StaticResource x:Key="CheckBoxCheckBackgroundFillCheckedPressed" ResourceKey="BcBrandDarkBrush" />
@@ -49,13 +49,32 @@
             <StaticResource x:Key="ComboBoxItemPillFillBrush" ResourceKey="BcBrandBrush" />
             <StaticResource x:Key="ProgressBarForeground" ResourceKey="BcBrandBrush" />
             <StaticResource x:Key="ProgressRingForegroundThemeBrush" ResourceKey="BcBrandBrush" />
-            <StaticResource x:Key="NavigationViewSelectionIndicatorForeground" ResourceKey="BcBrandBrush" />
-            <StaticResource x:Key="NavigationViewContentBackground" ResourceKey="BcPaperBrush" />
-            <StaticResource x:Key="NavigationViewContentGridBorderBrush" ResourceKey="BcHairlineBrush" />
-            <StaticResource x:Key="NavigationViewDefaultPaneBackground" ResourceKey="BcCardBrush" />
-            <StaticResource x:Key="NavigationViewExpandedPaneBackground" ResourceKey="BcCardBrush" />
-            <StaticResource x:Key="NavigationViewItemForeground" ResourceKey="BcInkBrush" />
-            <StaticResource x:Key="NavigationViewItemForegroundSelected" ResourceKey="BcInkBrush" />
+            <StaticResource x:Key="NavigationViewSelectionIndicatorForeground" ResourceKey="BcOnMastBrush" />
+            <StaticResource x:Key="NavigationViewContentBackground" ResourceKey="BcMastBrush" />
+            <StaticResource x:Key="NavigationViewContentGridBorderBrush" ResourceKey="BcMastBrush" />
+            <StaticResource x:Key="NavigationViewDefaultPaneBackground" ResourceKey="BcMastBrush" />
+            <StaticResource x:Key="NavigationViewExpandedPaneBackground" ResourceKey="BcMastBrush" />
+            <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="BcHairlineBrush" />
+            <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="BcBrandDarkBrush" />
+            <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="BcEdgeBrush" />
+            <StaticResource x:Key="NavigationViewItemSeparatorForeground" ResourceKey="BcMastLightBrush" />
+            <StaticResource x:Key="NavigationViewItemBackgroundPointerOver" ResourceKey="BcMastLightBrush" />
+            <StaticResource x:Key="NavigationViewItemBackgroundPressed" ResourceKey="BcMastLightBrush" />
+            <StaticResource x:Key="NavigationViewItemBackgroundSelected" ResourceKey="BcMastLightBrush" />
+            <StaticResource x:Key="NavigationViewItemBackgroundSelectedPointerOver" ResourceKey="BcMastLightBrush" />
+            <StaticResource x:Key="NavigationViewItemBackgroundSelectedPressed" ResourceKey="BcMastLightBrush" />
+            <StaticResource x:Key="NavigationViewItemForegroundPointerOver" ResourceKey="BcOnMastBrush" />
+            <StaticResource x:Key="NavigationViewItemForegroundPressed" ResourceKey="BcOnMastBrush" />
+            <StaticResource x:Key="NavigationViewItemForegroundSelectedPointerOver" ResourceKey="BcOnMastBrush" />
+            <StaticResource x:Key="NavigationViewItemForegroundSelectedPressed" ResourceKey="BcOnMastBrush" />
+            <StaticResource x:Key="NavigationViewButtonBackgroundPointerOver" ResourceKey="BcMastLightBrush" />
+            <StaticResource x:Key="NavigationViewButtonBackgroundPressed" ResourceKey="BcMastLightBrush" />
+            <StaticResource x:Key="NavigationViewButtonForegroundPointerOver" ResourceKey="BcOnMastBrush" />
+            <StaticResource x:Key="NavigationViewButtonForegroundPressed" ResourceKey="BcOnMastBrush" />
+            <StaticResource x:Key="NavigationViewButtonForegroundDisabled" ResourceKey="BcMastLightBrush" />
+            <StaticResource x:Key="SelectorBarItemPillFill" ResourceKey="BcBrandBrush" />
+            <StaticResource x:Key="NavigationViewItemForeground" ResourceKey="BcOnMastBrush" />
+            <StaticResource x:Key="NavigationViewItemForegroundSelected" ResourceKey="BcOnMastBrush" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Default">
             <StaticResource x:Key="AccentButtonBackground" ResourceKey="BcBrandBrush" />
@@ -67,12 +86,12 @@
             <StaticResource x:Key="AccentButtonBorderBrush" ResourceKey="BcBrandBrush" />
             <StaticResource x:Key="AccentButtonBorderBrushPointerOver" ResourceKey="BcBrandDarkBrush" />
             <StaticResource x:Key="AccentButtonBorderBrushPressed" ResourceKey="BcBrandDarkBrush" />
-            <StaticResource x:Key="ButtonBackground" ResourceKey="BcCardBrush" />
-            <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="BcPaperBrush" />
-            <StaticResource x:Key="ButtonForeground" ResourceKey="BcInkBrush" />
-            <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="BcInkBrush" />
-            <StaticResource x:Key="ButtonBorderBrush" ResourceKey="BcLineBrush" />
-            <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="BcInkBrush" />
+            <StaticResource x:Key="ButtonBackground" ResourceKey="BcBrandSoftBrush" />
+            <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="BcHairlineBrush" />
+            <StaticResource x:Key="ButtonForeground" ResourceKey="BcBrandBrush" />
+            <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="BcBrandDarkBrush" />
+            <StaticResource x:Key="ButtonBorderBrush" ResourceKey="BcEdgeBrush" />
+            <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="BcEdgeBrush" />
             <StaticResource x:Key="CheckBoxCheckBackgroundFillChecked" ResourceKey="BcBrandBrush" />
             <StaticResource x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" ResourceKey="BcBrandDarkBrush" />
             <StaticResource x:Key="CheckBoxCheckBackgroundFillCheckedPressed" ResourceKey="BcBrandDarkBrush" />
@@ -102,15 +121,36 @@
             <StaticResource x:Key="ComboBoxItemPillFillBrush" ResourceKey="BcBrandBrush" />
             <StaticResource x:Key="ProgressBarForeground" ResourceKey="BcBrandBrush" />
             <StaticResource x:Key="ProgressRingForegroundThemeBrush" ResourceKey="BcBrandBrush" />
-            <StaticResource x:Key="NavigationViewSelectionIndicatorForeground" ResourceKey="BcBrandBrush" />
-            <StaticResource x:Key="NavigationViewContentBackground" ResourceKey="BcPaperBrush" />
-            <StaticResource x:Key="NavigationViewContentGridBorderBrush" ResourceKey="BcHairlineBrush" />
-            <StaticResource x:Key="NavigationViewDefaultPaneBackground" ResourceKey="BcCardBrush" />
-            <StaticResource x:Key="NavigationViewExpandedPaneBackground" ResourceKey="BcCardBrush" />
-            <StaticResource x:Key="NavigationViewItemForeground" ResourceKey="BcInkBrush" />
-            <StaticResource x:Key="NavigationViewItemForegroundSelected" ResourceKey="BcInkBrush" />
+            <StaticResource x:Key="NavigationViewSelectionIndicatorForeground" ResourceKey="BcOnMastBrush" />
+            <StaticResource x:Key="NavigationViewContentBackground" ResourceKey="BcMastBrush" />
+            <StaticResource x:Key="NavigationViewContentGridBorderBrush" ResourceKey="BcMastBrush" />
+            <StaticResource x:Key="NavigationViewDefaultPaneBackground" ResourceKey="BcMastBrush" />
+            <StaticResource x:Key="NavigationViewExpandedPaneBackground" ResourceKey="BcMastBrush" />
+            <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="BcHairlineBrush" />
+            <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="BcBrandDarkBrush" />
+            <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="BcEdgeBrush" />
+            <StaticResource x:Key="NavigationViewItemSeparatorForeground" ResourceKey="BcMastLightBrush" />
+            <StaticResource x:Key="NavigationViewItemBackgroundPointerOver" ResourceKey="BcMastLightBrush" />
+            <StaticResource x:Key="NavigationViewItemBackgroundPressed" ResourceKey="BcMastLightBrush" />
+            <StaticResource x:Key="NavigationViewItemBackgroundSelected" ResourceKey="BcMastLightBrush" />
+            <StaticResource x:Key="NavigationViewItemBackgroundSelectedPointerOver" ResourceKey="BcMastLightBrush" />
+            <StaticResource x:Key="NavigationViewItemBackgroundSelectedPressed" ResourceKey="BcMastLightBrush" />
+            <StaticResource x:Key="NavigationViewItemForegroundPointerOver" ResourceKey="BcOnMastBrush" />
+            <StaticResource x:Key="NavigationViewItemForegroundPressed" ResourceKey="BcOnMastBrush" />
+            <StaticResource x:Key="NavigationViewItemForegroundSelectedPointerOver" ResourceKey="BcOnMastBrush" />
+            <StaticResource x:Key="NavigationViewItemForegroundSelectedPressed" ResourceKey="BcOnMastBrush" />
+            <StaticResource x:Key="NavigationViewButtonBackgroundPointerOver" ResourceKey="BcMastLightBrush" />
+            <StaticResource x:Key="NavigationViewButtonBackgroundPressed" ResourceKey="BcMastLightBrush" />
+            <StaticResource x:Key="NavigationViewButtonForegroundPointerOver" ResourceKey="BcOnMastBrush" />
+            <StaticResource x:Key="NavigationViewButtonForegroundPressed" ResourceKey="BcOnMastBrush" />
+            <StaticResource x:Key="NavigationViewButtonForegroundDisabled" ResourceKey="BcMastLightBrush" />
+            <StaticResource x:Key="SelectorBarItemPillFill" ResourceKey="BcBrandBrush" />
+            <StaticResource x:Key="NavigationViewItemForeground" ResourceKey="BcOnMastBrush" />
+            <StaticResource x:Key="NavigationViewItemForegroundSelected" ResourceKey="BcOnMastBrush" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
+    <CornerRadius x:Key="ControlCornerRadius">8</CornerRadius>
+    <CornerRadius x:Key="OverlayCornerRadius">12</CornerRadius>
     <!-- Fields as high as buttons. -->
     <x:Double x:Key="TextControlThemeMinHeight">40</x:Double>
     <Thickness x:Key="TextControlThemePadding">10,9,6,10</Thickness>

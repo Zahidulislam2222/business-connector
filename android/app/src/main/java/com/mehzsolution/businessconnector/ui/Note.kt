@@ -216,11 +216,11 @@ private fun Voice(note: UnsavedNote, recording: com.mehzsolution.businessconnect
             view.keepScreenOn = true
             onDispose { view.keepScreenOn = false }
         }
-        Block(edge = MaterialTheme.colorScheme.primary) {
+        Block(edge = toneColor(Tone.BAD)) {
             StateWords(stringResource(R.string.recording), Tone.BAD)
             Text(
                 stringResource(R.string.recording_time, clock(recording.seconds), clock(longest)),
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.displaySmall,
             )
             val level = stringResource(R.string.recording_level)
             LinearProgressIndicator(
@@ -253,7 +253,7 @@ private fun Voice(note: UnsavedNote, recording: com.mehzsolution.businessconnect
         val voice = note.voiceId
         when {
             voice != null -> {
-                StateWords(stringResource(R.string.recorded), Tone.GOOD)
+                StateMark(stringResource(R.string.recorded), Tone.GOOD)
                 Buttons {
                     Play(voice)
                     SideButton(stringResource(R.string.record_again), { again = true })

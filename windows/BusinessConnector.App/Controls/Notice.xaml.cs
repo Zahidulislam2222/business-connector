@@ -6,13 +6,16 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace BusinessConnector.App.Controls;
 
-/// <summary>A sentence with a colored edge, read aloud when it appears. Without text it takes no room.</summary>
+/// <summary>A sentence on the color of its kind, read aloud when it appears. Without text it takes no room.</summary>
 public sealed partial class Notice : UserControl
 {
     public static readonly DependencyProperty TextProperty = DependencyProperty.Register(nameof(Text), typeof(string), typeof(Notice), new PropertyMetadata("", OnText));
     public static readonly DependencyProperty ToneProperty = DependencyProperty.Register(nameof(Tone), typeof(Tone), typeof(Notice), new PropertyMetadata(Tone.Plain, OnTone));
     public static readonly DependencyProperty ButtonProperty = DependencyProperty.Register(nameof(Button), typeof(string), typeof(Notice), new PropertyMetadata("", OnButton));
     public static readonly DependencyProperty CommandProperty = DependencyProperty.Register(nameof(Command), typeof(ICommand), typeof(Notice), new PropertyMetadata(null, OnButton));
+
+    private const double SideBySide = 560;
+    private const double Gap = 8;
 
     public Notice()
     {
@@ -42,6 +45,14 @@ public sealed partial class Notice : UserControl
     {
         get => (ICommand?)GetValue(CommandProperty);
         set => SetValue(CommandProperty, value);
+    }
+
+    private void OnSize(object sender, SizeChangedEventArgs e)
+    {
+        var wide = Room.For(SideBySide, this);
+        Row.RowSpacing = wide || Act.Visibility == Visibility.Collapsed ? 0 : Gap;
+        Grid.SetRow(Act, wide ? 0 : 1);
+        Grid.SetColumn(Act, wide ? 1 : 0);
     }
 
     private static void OnText(DependencyObject sender, DependencyPropertyChangedEventArgs e)

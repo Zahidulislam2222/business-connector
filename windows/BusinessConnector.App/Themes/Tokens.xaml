@@ -16,6 +16,20 @@
             <SolidColorBrush x:Key="BcGoodBrush" Color="#0B5D4B" />
             <SolidColorBrush x:Key="BcBadBrush" Color="#9C2419" />
             <SolidColorBrush x:Key="BcWaitBrush" Color="#7A4B00" />
+            <SolidColorBrush x:Key="BcBenchBrush" Color="#E6EDEA" />
+            <SolidColorBrush x:Key="BcMastBrush" Color="#0C3B31" />
+            <SolidColorBrush x:Key="BcOnMastBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="BcOnMastSoftBrush" Color="#B9D3CB" />
+            <SolidColorBrush x:Key="BcMastLightBrush" Color="#1C5447" />
+            <SolidColorBrush x:Key="BcSignalBrush" Color="#FFC72C" />
+            <SolidColorBrush x:Key="BcSignalDarkBrush" Color="#F0B400" />
+            <SolidColorBrush x:Key="BcOnSignalBrush" Color="#14231F" />
+            <SolidColorBrush x:Key="BcBrandSoftBrush" Color="#CBE3D9" />
+            <SolidColorBrush x:Key="BcGoodSoftBrush" Color="#D3EADF" />
+            <SolidColorBrush x:Key="BcBadSoftBrush" Color="#F9DCD7" />
+            <SolidColorBrush x:Key="BcWaitSoftBrush" Color="#FCEBC7" />
+            <SolidColorBrush x:Key="BcPlainSoftBrush" Color="#EEF3F1" />
+            <SolidColorBrush x:Key="BcEdgeBrush" Color="Transparent" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Default">
             <SolidColorBrush x:Key="BcPaperBrush" Color="#0E1614" />
@@ -30,6 +44,20 @@
             <SolidColorBrush x:Key="BcGoodBrush" Color="#7FD6BD" />
             <SolidColorBrush x:Key="BcBadBrush" Color="#FFA79C" />
             <SolidColorBrush x:Key="BcWaitBrush" Color="#F2C46D" />
+            <SolidColorBrush x:Key="BcBenchBrush" Color="#0E1614" />
+            <SolidColorBrush x:Key="BcMastBrush" Color="#0C2C25" />
+            <SolidColorBrush x:Key="BcOnMastBrush" Color="#EEF5F2" />
+            <SolidColorBrush x:Key="BcOnMastSoftBrush" Color="#A9C6BD" />
+            <SolidColorBrush x:Key="BcMastLightBrush" Color="#1A453B" />
+            <SolidColorBrush x:Key="BcSignalBrush" Color="#FFC72C" />
+            <SolidColorBrush x:Key="BcSignalDarkBrush" Color="#FFD766" />
+            <SolidColorBrush x:Key="BcOnSignalBrush" Color="#14231F" />
+            <SolidColorBrush x:Key="BcBrandSoftBrush" Color="#1B3A32" />
+            <SolidColorBrush x:Key="BcGoodSoftBrush" Color="#163B31" />
+            <SolidColorBrush x:Key="BcBadSoftBrush" Color="#47221D" />
+            <SolidColorBrush x:Key="BcWaitSoftBrush" Color="#3B2E13" />
+            <SolidColorBrush x:Key="BcPlainSoftBrush" Color="#1F2C28" />
+            <SolidColorBrush x:Key="BcEdgeBrush" Color="Transparent" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="HighContrast">
             <SolidColorBrush x:Key="BcPaperBrush" Color="{ThemeResource SystemColorWindowColor}" />
@@ -44,11 +72,27 @@
             <SolidColorBrush x:Key="BcGoodBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="BcBadBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="BcWaitBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="BcBenchBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="BcMastBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="BcOnMastBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="BcOnMastSoftBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="BcMastLightBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="BcSignalBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="BcSignalDarkBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="BcOnSignalBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+            <SolidColorBrush x:Key="BcBrandSoftBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="BcGoodSoftBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="BcBadSoftBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="BcWaitSoftBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="BcPlainSoftBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="BcEdgeBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
     <x:Double x:Key="BcSpaceSmall">8</x:Double>
     <x:Double x:Key="BcSpaceMedium">16</x:Double>
     <x:Double x:Key="BcSpaceLarge">24</x:Double>
     <CornerRadius x:Key="BcRadiusCard">10</CornerRadius>
-    <CornerRadius x:Key="BcRadiusControl">6</CornerRadius>
+    <CornerRadius x:Key="BcRadiusControl">10</CornerRadius>
+    <CornerRadius x:Key="BcRadiusDocket">14</CornerRadius>
+    <CornerRadius x:Key="BcRadiusPaper">4</CornerRadius>
 </ResourceDictionary>

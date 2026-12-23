@@ -1,9 +1,11 @@
 package com.mehzsolution.businessconnector
 
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.browser.auth.AuthTabIntent
@@ -43,7 +45,8 @@ class MainActivity : ComponentActivity(), Entrance {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // The band behind the clock is dark by day and by night.
+        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT))
         unlock = Unlock(this, services.keys, getString(R.string.unlock_title))
         if (savedInstanceState == null) look(intent)
         lifecycleScope.launch {

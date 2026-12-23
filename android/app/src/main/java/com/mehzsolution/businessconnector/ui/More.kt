@@ -1,5 +1,9 @@
 package com.mehzsolution.businessconnector.ui
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -8,10 +12,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mehzsolution.businessconnector.R
 import com.mehzsolution.businessconnector.data.Kind
@@ -26,6 +30,7 @@ import com.mehzsolution.businessconnector.rules.Money
 import com.mehzsolution.businessconnector.rules.Reminder
 import com.mehzsolution.businessconnector.rules.RestoreState
 import com.mehzsolution.businessconnector.rules.remindersOf
+import com.mehzsolution.businessconnector.ui.theme.Space
 import java.time.LocalDate
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -48,21 +53,22 @@ fun More(go: Go) {
     val asked = requests?.requests.orEmpty().count { it.waiting }
     val parked by remember { store.waiting() }.collectAsStateWithLifecycle(emptyList())
     val stuck = parked.count { it.parked }
-    Page(title = stringResource(R.string.more)) {
+    Page(title = stringResource(R.string.more), gap = ROWS) {
         item {
             val words = if (reminders > 0) pluralStringResource(R.plurals.waiting_count, reminders, reminders) else ""
-            ListRow(stringResource(R.string.reminders), words, { go.to(At.Reminders) })
+            ListRow(stringResource(R.string.reminders), words, { go.to(At.Reminders) }, 0, 3) { Count(reminders) }
         }
         item {
             val words = if (asked > 0) pluralStringResource(R.plurals.waiting_count, asked, asked) else ""
-            ListRow(stringResource(R.string.requests), words, { go.to(At.Requests) })
+            ListRow(stringResource(R.string.requests), words, { go.to(At.Requests) }, 1, 3) { Count(asked) }
         }
         item {
             val words = if (stuck > 0) pluralStringResource(R.plurals.waiting_count, stuck, stuck) else ""
-            ListRow(stringResource(R.string.needs_you), words, { go.to(At.NeedsYou) })
+            ListRow(stringResource(R.string.needs_you), words, { go.to(At.NeedsYou) }, 2, 3) { Count(stuck) }
         }
-        item { ListRow(stringResource(R.string.activity), onClick = { go.to(At.Activity) }) }
-        item { ListRow(stringResource(R.string.settings), onClick = { go.to(At.Settings) }) }
+        item { Spacer(Modifier.height(Space.medium)) }
+        item { ListRow(stringResource(R.string.activity), "", { go.to(At.Activity) }, 0, 2) }
+        item { ListRow(stringResource(R.string.settings), "", { go.to(At.Settings) }, 1, 2) }
     }
 }
 
@@ -78,15 +84,15 @@ fun RemindersScreen(go: Go) {
         if (restore?.checksOpen == true) item { Notice(stringResource(R.string.reminders_after_restore), Tone.WAIT) }
         when {
             found == null -> item { Loading() }
-            found.isEmpty() -> item { Soft(stringResource(R.string.reminders_empty)) }
+            found.isEmpty() -> item { Empty(stringResource(R.string.reminders_empty)) }
         }
         items(found.orEmpty().size, { found.orEmpty()[it].document.id }) { at ->
             val (document, late, days) = found.orEmpty()[at]
             Block {
                 Heading(listOfNotNull(document.customer?.name, document.number).joinToString(": "))
-                Text(Money.written(document.total, document.currency))
+                Text(Money.written(document.total, document.currency), style = MaterialTheme.typography.headlineSmall)
                 val words = if (late) R.plurals.days_late else R.plurals.days_quiet
-                StateWords(pluralStringResource(words, days.toInt(), days.toInt()), Tone.WAIT)
+                StateMark(pluralStringResource(words, days.toInt(), days.toInt()), Tone.WAIT)
                 Buttons {
                     SideButton(stringResource(R.string.write_message), { go.to(At.Message(document.id)) })
                     SideButton(stringResource(R.string.open), { go.document(document) })
@@ -109,7 +115,7 @@ fun RequestsScreen(go: Go) {
         val rows = requests?.requests
         when {
             rows == null -> item { Loading() }
-            rows.isEmpty() -> item { Soft(stringResource(R.string.requests_empty)) }
+            rows.isEmpty() -> item { Empty(stringResource(R.string.requests_empty)) }
         }
         items(rows.orEmpty().size, { rows.orEmpty()[it].id }) { RequestCard(rows.orEmpty()[it], doing) }
     }
@@ -131,7 +137,7 @@ private fun RequestCard(request: ClaudeRequest, doing: Doing) {
         for (row in request.details) {
             Text(stringResource(R.string.is_now, row.firstOrNull().orEmpty(), row.getOrNull(1).orEmpty()))
         }
-        StateWords(request.state, if (request.waiting) Tone.WAIT else Tone.GOOD)
+        StateMark(request.state, if (request.waiting) Tone.WAIT else Tone.GOOD)
         if (request.message.isNotBlank()) Soft(request.message)
         if (!request.waiting) return@Block
         Soft(stringResource(R.string.request_until, momentWords(request.expiresAt)))
@@ -163,18 +169,15 @@ fun ActivityScreen(go: Go) {
     }
     LaunchedEffect(Unit) { load(null) }
     val lines = (kept?.lines.orEmpty() + older).distinctBy { it.id }
-    Page(title = stringResource(R.string.activity), back = go::back) {
+    Page(title = stringResource(R.string.activity), back = go::back, gap = ROWS) {
         doing.trouble?.let { item { Notice(troubleWords(it), Tone.WAIT) } }
         if (lines.isEmpty()) item { if (doing.busy) Loading() else Soft(stringResource(R.string.activity_empty)) }
         items(lines.size, { lines[it].id }) { at ->
             val line = lines[at]
-            androidx.compose.foundation.layout.Column {
-                Text(line.what, fontWeight = FontWeight.Medium)
-                Soft(stringResource(R.string.activity_line, momentWords(line.at), line.who, line.outcome))
-            }
+            ListLine(line.what, stringResource(R.string.activity_line, momentWords(line.at), line.who, line.outcome), at, lines.size)
         }
         next?.let { before ->
-            item { SideButton(stringResource(R.string.older_lines), { load(before) }, enabled = !doing.busy) }
+            item { SideButton(stringResource(R.string.older_lines), { load(before) }, Modifier.padding(top = Space.medium), enabled = !doing.busy) }
         }
     }
 }

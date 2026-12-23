@@ -4,7 +4,7 @@
     xmlns:controls="using:BusinessConnector.App.Controls"
     xmlns:views="using:BusinessConnector.App.Views"
     Title="Business Connector">
-    <Grid x:Name="Root" Background="{ThemeResource BcPaperBrush}" PointerPressed="OnPointer">
+    <Grid x:Name="Root" Background="{ThemeResource BcMastBrush}" PointerPressed="OnPointer">
         <Grid.KeyboardAccelerators>
             <KeyboardAccelerator Key="F5" Invoked="OnSyncKey" />
             <KeyboardAccelerator Key="F" Modifiers="Control" Invoked="OnFindKey" />
@@ -13,7 +13,10 @@
 
         <NavigationView x:Name="Menu" Visibility="{x:Bind views:Ui.Not(Shell.ShowsWelcome), Mode=OneWay}"
                         IsBackButtonVisible="Visible" BackRequested="OnBack" ItemInvoked="OnMenu"
-                        IsSettingsVisible="False" OpenPaneLength="260" PaneTitle="{x:Bind Shell.Business, Mode=OneWay}" AutomationProperties.Name="Menu">
+                        IsSettingsVisible="False" AutomationProperties.Name="Menu">
+            <NavigationView.PaneHeader>
+                <TextBlock Style="{StaticResource BcMoney}" FontSize="20" Foreground="{ThemeResource BcOnMastBrush}" Margin="4,8,12,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{x:Bind Shell.Business, Mode=OneWay}" />
+            </NavigationView.PaneHeader>
             <NavigationView.MenuItems>
                 <NavigationViewItem Content="Quotes and invoices" Tag="Documents"><NavigationViewItem.Icon><FontIcon Glyph="&#xE8A5;" /></NavigationViewItem.Icon></NavigationViewItem>
                 <NavigationViewItem Content="Notes" Tag="Notes"><NavigationViewItem.Icon><FontIcon Glyph="&#xE70B;" /></NavigationViewItem.Icon></NavigationViewItem>
@@ -22,15 +25,15 @@
                 <NavigationViewItemSeparator />
                 <NavigationViewItem Content="Needs you" Tag="NeedsYou" AutomationProperties.Name="{x:Bind views:Ui.Counted('Needs you', Shell.NeedsYou), Mode=OneWay}">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE7BA;" /></NavigationViewItem.Icon>
-                    <NavigationViewItem.InfoBadge><InfoBadge Background="{ThemeResource BcBrandBrush}" Foreground="{ThemeResource BcOnBrandBrush}" Value="{x:Bind views:Ui.Badge(Shell.NeedsYou), Mode=OneWay}" Opacity="{x:Bind views:Ui.Seen(Shell.NeedsYou), Mode=OneWay}" /></NavigationViewItem.InfoBadge>
+                    <NavigationViewItem.InfoBadge><InfoBadge Background="{ThemeResource BcOnMastBrush}" Foreground="{ThemeResource BcMastBrush}" Value="{x:Bind views:Ui.Badge(Shell.NeedsYou), Mode=OneWay}" Opacity="{x:Bind views:Ui.Seen(Shell.NeedsYou), Mode=OneWay}" /></NavigationViewItem.InfoBadge>
                 </NavigationViewItem>
                 <NavigationViewItem Content="Reminders" Tag="Reminders" AutomationProperties.Name="{x:Bind views:Ui.Counted('Reminders', Shell.RemindersDue), Mode=OneWay}">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE823;" /></NavigationViewItem.Icon>
-                    <NavigationViewItem.InfoBadge><InfoBadge Background="{ThemeResource BcBrandBrush}" Foreground="{ThemeResource BcOnBrandBrush}" Value="{x:Bind views:Ui.Badge(Shell.RemindersDue), Mode=OneWay}" Opacity="{x:Bind views:Ui.Seen(Shell.RemindersDue), Mode=OneWay}" /></NavigationViewItem.InfoBadge>
+                    <NavigationViewItem.InfoBadge><InfoBadge Background="{ThemeResource BcOnMastBrush}" Foreground="{ThemeResource BcMastBrush}" Value="{x:Bind views:Ui.Badge(Shell.RemindersDue), Mode=OneWay}" Opacity="{x:Bind views:Ui.Seen(Shell.RemindersDue), Mode=OneWay}" /></NavigationViewItem.InfoBadge>
                 </NavigationViewItem>
                 <NavigationViewItem Content="Requests" Tag="Requests" AutomationProperties.Name="{x:Bind views:Ui.Counted('Requests from Claude', Shell.RequestsWaiting), Mode=OneWay}">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE8BD;" /></NavigationViewItem.Icon>
-                    <NavigationViewItem.InfoBadge><InfoBadge Background="{ThemeResource BcBrandBrush}" Foreground="{ThemeResource BcOnBrandBrush}" Value="{x:Bind views:Ui.Badge(Shell.RequestsWaiting), Mode=OneWay}" Opacity="{x:Bind views:Ui.Seen(Shell.RequestsWaiting), Mode=OneWay}" /></NavigationViewItem.InfoBadge>
+                    <NavigationViewItem.InfoBadge><InfoBadge Background="{ThemeResource BcOnMastBrush}" Foreground="{ThemeResource BcMastBrush}" Value="{x:Bind views:Ui.Badge(Shell.RequestsWaiting), Mode=OneWay}" Opacity="{x:Bind views:Ui.Seen(Shell.RequestsWaiting), Mode=OneWay}" /></NavigationViewItem.InfoBadge>
                 </NavigationViewItem>
                 <NavigationViewItem Content="Activity" Tag="Activity"><NavigationViewItem.Icon><FontIcon Glyph="&#xE81C;" /></NavigationViewItem.Icon></NavigationViewItem>
             </NavigationView.MenuItems>
@@ -38,19 +41,19 @@
                 <NavigationViewItem Content="Business details" Tag="Business"><NavigationViewItem.Icon><FontIcon Glyph="&#xE779;" /></NavigationViewItem.Icon></NavigationViewItem>
                 <NavigationViewItem Content="Settings" Tag="Settings"><NavigationViewItem.Icon><FontIcon Glyph="&#xE713;" /></NavigationViewItem.Icon></NavigationViewItem>
             </NavigationView.FooterMenuItems>
-            <Grid Margin="{x:Bind views:Ui.BelowButtons(Menu.DisplayMode), Mode=OneWay}">
+            <Grid Margin="{x:Bind views:Ui.BelowButtons(Menu.DisplayMode), Mode=OneWay}" Background="{ThemeResource BcBenchBrush}" CornerRadius="8,0,0,0">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <StackPanel Spacing="8" MaxWidth="{StaticResource BcPageWidth}" HorizontalAlignment="Stretch">
-                    <controls:Notice Margin="16,12,16,0" Text="{x:Bind Shell.Notice, Mode=OneWay}" Tone="{x:Bind Shell.NoticeTone, Mode=OneWay}" />
-                    <controls:Notice Margin="16,12,16,0" Text="{x:Bind Shell.Banner, Mode=OneWay}" Tone="{x:Bind Shell.BannerTone, Mode=OneWay}"
+                    <controls:Notice Margin="24,16,24,0" Text="{x:Bind Shell.Notice, Mode=OneWay}" Tone="{x:Bind Shell.NoticeTone, Mode=OneWay}" />
+                    <controls:Notice Margin="24,16,24,0" Text="{x:Bind Shell.Banner, Mode=OneWay}" Tone="{x:Bind Shell.BannerTone, Mode=OneWay}"
                                      Button="{x:Bind Shell.BannerButton, Mode=OneWay}" Command="{x:Bind Shell.BannerActionCommand}" />
                 </StackPanel>
                 <Frame x:Name="Pages" Grid.Row="1" IsNavigationStackEnabled="True" />
-                <Grid Grid.Row="2" Padding="16,4,8,4" ColumnSpacing="8" BorderBrush="{ThemeResource BcHairlineBrush}" BorderThickness="0,1,0,0">
+                <Grid Grid.Row="2" Padding="24,6,12,6" ColumnSpacing="8" Background="{ThemeResource BcCardBrush}" BorderBrush="{ThemeResource BcHairlineBrush}" BorderThickness="0,1,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -60,6 +63,6 @@
                 </Grid>
             </Grid>
         </NavigationView>
-        <Frame x:Name="WelcomePlace" IsNavigationStackEnabled="False" Visibility="{x:Bind Shell.ShowsWelcome, Mode=OneWay}" />
+        <Frame x:Name="WelcomePlace" Background="{ThemeResource BcBenchBrush}" IsNavigationStackEnabled="False" Visibility="{x:Bind Shell.ShowsWelcome, Mode=OneWay}" />
     </Grid>
 </Window>

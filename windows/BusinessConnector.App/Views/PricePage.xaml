@@ -9,11 +9,15 @@
         <Grid>
         <Grid.ColumnDefinitions><ColumnDefinition MaxWidth="{StaticResource BcFieldWidth}" /></Grid.ColumnDefinitions>
         <StackPanel Spacing="16">
+            <Border Style="{StaticResource BcCard}">
+            <StackPanel Spacing="16">
             <TextBox Header="Name" Text="{x:Bind ViewModel.Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="{x:Bind rules:Limits.Name}" />
             <TextBox Header="Unit, for example each or hour" Text="{x:Bind ViewModel.Unit, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="{x:Bind rules:Limits.Unit}" />
             <TextBox Header="Price" Text="{x:Bind ViewModel.Price, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="20" InputScope="Number" />
             <ComboBox Header="Tax" ItemsSource="{x:Bind ViewModel.Rates}" SelectedItem="{x:Bind ViewModel.Rate, Mode=TwoWay}" />
             <TextBox Header="Also called (helps to match notes)" Text="{x:Bind ViewModel.AlsoCalled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" MaxLength="{x:Bind rules:Limits.AlsoCalled}" />
+            </StackPanel>
+            </Border>
             <controls:Notice Text="{x:Bind ViewModel.Problem, Mode=OneWay}" Tone="Bad" />
             <controls:WrapPanel>
                 <Button Style="{StaticResource BcMain}" Content="Save" Command="{x:Bind ViewModel.SaveCommand}" ToolTipService.ToolTip="Ctrl+S">

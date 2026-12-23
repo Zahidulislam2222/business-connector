@@ -8,7 +8,7 @@
     <controls:PageBody Title="Requests from Claude" Notice="{x:Bind ViewModel.Notice, Mode=OneWay}" NoticeTone="{x:Bind ViewModel.NoticeTone, Mode=OneWay}" IsBusy="{x:Bind ViewModel.IsBusy, Mode=OneWay}">
         <StackPanel Spacing="16">
             <TextBlock Style="{StaticResource BcSoft}" Text="Claude can only ask. Nothing is done before you approve exactly what is shown here." />
-            <TextBlock Style="{StaticResource BcSoft}" Text="No requests." Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}" />
+            <Border Style="{StaticResource BcEmpty}" Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}"><TextBlock Style="{StaticResource BcSoft}" Text="No requests." /></Border>
             <ItemsControl ItemsSource="{x:Bind ViewModel.Items}" IsTabStop="False" AutomationProperties.Name="Requests">
                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>

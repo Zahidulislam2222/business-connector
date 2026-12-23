@@ -126,6 +126,7 @@ internal static partial class Hooks
                 root.RequestedTheme = Enum.Parse<ElementTheme>(name, ignoreCase: true);
                 break;
             case ["text", var factor]:
+                Controls.Room.Tried = Number(factor);
                 Grow(root, Number(factor));
                 break;
             case ["tab", var times]:

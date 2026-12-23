@@ -5,31 +5,34 @@
     xmlns:rules="using:BusinessConnector.Core.Rules"
     xmlns:screens="using:BusinessConnector.Core.Screens"
     xmlns:views="using:BusinessConnector.App.Views">
-    <ListView Style="{StaticResource BcList}" ItemsSource="{x:Bind ViewModel.Items}" ItemClick="OnOpen" AutomationProperties.Name="Customers">
+    <ListView Style="{StaticResource BcList}" ItemsSource="{x:Bind ViewModel.Items}" ItemContainerStyle="{StaticResource BcRows}" ItemClick="OnOpen" AutomationProperties.Name="Customers">
         <ListView.Header>
-            <StackPanel Spacing="12" Margin="0,0,0,8">
-                <controls:PageHead Title="Customers" Notice="{x:Bind ViewModel.Notice, Mode=OneWay}" NoticeTone="{x:Bind ViewModel.NoticeTone, Mode=OneWay}" IsBusy="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
-                <Button Style="{StaticResource BcMain}" Content="Add a customer" Command="{x:Bind ViewModel.AddCommand}" ToolTipService.ToolTip="Ctrl+N">
-                    <Button.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="N" /></Button.KeyboardAccelerators>
-                </Button>
+            <StackPanel Spacing="16" Margin="0,0,0,16">
+                <controls:PageHead Title="Customers" Notice="{x:Bind ViewModel.Notice, Mode=OneWay}" NoticeTone="{x:Bind ViewModel.NoticeTone, Mode=OneWay}" IsBusy="{x:Bind ViewModel.IsBusy, Mode=OneWay}">
+                    <controls:PageHead.Actions>
+                        <Button Style="{StaticResource BcMain}" Content="Add a customer" Command="{x:Bind ViewModel.AddCommand}" ToolTipService.ToolTip="Ctrl+N">
+                            <Button.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="N" /></Button.KeyboardAccelerators>
+                        </Button>
+                    </controls:PageHead.Actions>
+                </controls:PageHead>
                 <TextBox x:Name="SearchBox" Header="Search" PlaceholderText="Name, phone, email or address" Text="{x:Bind ViewModel.Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                <TextBlock Style="{StaticResource BcSoft}" Text="{x:Bind ViewModel.Empty, Mode=OneWay}" Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}" />
+                <Border Style="{StaticResource BcEmpty}" Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}"><TextBlock Style="{StaticResource BcSoft}" Text="{x:Bind ViewModel.Empty, Mode=OneWay}" /></Border>
             </StackPanel>
         </ListView.Header>
         <ListView.ItemTemplate>
             <DataTemplate x:DataType="screens:RowItem">
-                <Border Style="{StaticResource BcCard}" Padding="16,12" AutomationProperties.Name="{x:Bind Spoken}">
+                <Border Style="{StaticResource BcRow}" AutomationProperties.Name="{x:Bind Spoken}">
                     <Grid ColumnSpacing="16">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel>
+                        <StackPanel VerticalAlignment="Center">
                             <TextBlock Style="{StaticResource BcStrong}" Text="{x:Bind Name}" />
                             <TextBlock Style="{StaticResource BcSoft}" Text="{x:Bind More}" Visibility="{x:Bind HasMore}" />
                             <controls:StateText Text="{x:Bind State}" Tone="{x:Bind Tone}" Visibility="{x:Bind HasState}" />
                         </StackPanel>
-                        <TextBlock Grid.Column="1" Style="{StaticResource BcText}" Text="{x:Bind Right}" TextWrapping="NoWrap" />
+                        <TextBlock Grid.Column="1" Style="{StaticResource BcMoney}" FontSize="20" VerticalAlignment="Center" Text="{x:Bind Right}" />
                     </Grid>
                 </Border>
             </DataTemplate>

@@ -1,8 +1,6 @@
 package com.mehzsolution.businessconnector.ui
 
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,6 +10,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mehzsolution.businessconnector.R
 import com.mehzsolution.businessconnector.data.Kind
@@ -21,7 +20,6 @@ import com.mehzsolution.businessconnector.rules.Document
 import com.mehzsolution.businessconnector.rules.Kinds
 import com.mehzsolution.businessconnector.rules.Profile
 import com.mehzsolution.businessconnector.rules.States
-import com.mehzsolution.businessconnector.ui.theme.Space
 import kotlinx.coroutines.launch
 
 private enum class Filter(val words: Int, val fits: (Document) -> Boolean) {
@@ -67,26 +65,26 @@ fun Documents(go: Go) {
         title = stringResource(R.string.documents), pull = true,
         bottom = {
             Buttons {
-                SideButton(stringResource(R.string.new_invoice), { make(Kinds.INVOICE) })
+                SideButton(
+                    stringResource(R.string.new_invoice), { make(Kinds.INVOICE) },
+                    Modifier.weight(1f).heightIn(min = 56.dp),
+                )
+                MainButton(stringResource(R.string.new_quote), { make(Kinds.QUOTE) }, Modifier.weight(1f))
             }
-            MainButton(stringResource(R.string.new_quote), { make(Kinds.QUOTE) })
         },
     ) {
         item(key = "filters") {
             Buttons {
                 for (each in Filter.entries) {
-                    FilterChip(
-                        selected = each == filter, onClick = { filter = each },
-                        label = { Text(stringResource(each.words)) }, modifier = Modifier.heightIn(min = Space.target),
-                    )
+                    Chip(stringResource(each.words), each == filter, { filter = each })
                 }
             }
         }
         item(key = "search") { Field(stringResource(R.string.search), search, { search = it }) }
         when {
             found == null -> item { Loading() }
-            found.isEmpty() && search.isBlank() -> item { Soft(stringResource(R.string.documents_empty)) }
-            found.isEmpty() -> item { Soft(stringResource(R.string.nothing_found)) }
+            found.isEmpty() && search.isBlank() -> item { Empty(stringResource(R.string.documents_empty)) }
+            found.isEmpty() -> item { Empty(stringResource(R.string.nothing_found)) }
         }
         items(found.orEmpty().size, { found.orEmpty()[it].value.id }) { at ->
             val (document, waiting) = found.orEmpty()[at]

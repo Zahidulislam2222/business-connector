@@ -2,8 +2,11 @@ using System.ComponentModel;
 using BusinessConnector.Core.Screens;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
 
 namespace BusinessConnector.App.Views;
@@ -78,8 +81,43 @@ public abstract partial class ScreenPage : Page
         if (_movesFocus && FocusManager.FindFirstFocusableElement(this) is UIElement first)
         {
             _movesFocus = false;
-            first.Focus(FocusState.Programmatic);
+            if (first is ButtonBase)
+            {
+                RestOnPage();
+            }
+            else
+            {
+                first.Focus(FocusState.Programmatic);
+            }
         }
+    }
+
+    /// <summary>A second Enter, meant for the list, must not press the first button here. The page holds the keyboard until
+    /// the next Tab, which goes to that button.</summary>
+    private void RestOnPage()
+    {
+        AutomationProperties.SetName(this, Title(this));
+        IsTabStop = true;
+        Focus(FocusState.Programmatic);
+    }
+
+    private static string Title(DependencyObject from)
+    {
+        for (var at = 0; at < VisualTreeHelper.GetChildrenCount(from); at++)
+        {
+            var child = VisualTreeHelper.GetChild(from, at);
+            if ((child is Controls.PageHead head ? head.Title : Title(child)) is { Length: > 0 } title)
+            {
+                return title;
+            }
+        }
+        return "";
+    }
+
+    protected override void OnLostFocus(RoutedEventArgs e)
+    {
+        base.OnLostFocus(e);
+        IsTabStop = false;
     }
 }
 

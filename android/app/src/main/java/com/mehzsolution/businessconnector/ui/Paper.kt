@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -33,8 +34,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.core.graphics.createBitmap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -88,28 +91,27 @@ fun PaperScreen(go: Go, id: String) {
         },
     ) {
         item {
-            Block {
-                val (words, tone) = stateWords(document)
-                StateWords(words, tone)
-                if (seen?.waiting == true) Soft(stringResource(R.string.saved_on_this_phone))
-                document.customer?.let { Heading(it.name) }
-                if (document.about.isNotBlank()) Text(document.about)
-                Text(Money.written(document.total, document.currency), style = androidx.compose.material3.MaterialTheme.typography.headlineSmall)
-                Soft(stringResource(R.string.issued_on, dayWords(document.issuedOn)))
-                if (document.dueOn != null) {
-                    val words = if (document.kind == Kinds.QUOTE) R.string.valid_until else R.string.due_on
-                    Soft(stringResource(words, dayWords(document.dueOn)))
-                }
-                document.correctsNumber?.let { Soft(stringResource(R.string.corrects, it)) }
-                document.chasedOn?.let { Soft(stringResource(R.string.wrote_on, dayWords(it))) }
-                if (document.recovered) Soft(stringResource(R.string.recovered))
-            }
+            val (words, tone) = stateWords(document)
+            val until = if (document.kind == Kinds.QUOTE) R.string.valid_until else R.string.due_on
+            val more = listOfNotNull(
+                stringResource(R.string.issued_on, dayWords(document.issuedOn)),
+                document.correctsNumber?.let { stringResource(R.string.corrects, it) },
+                document.chasedOn?.let { stringResource(R.string.wrote_on, dayWords(it)) },
+                if (document.recovered) stringResource(R.string.recovered) else null,
+                if (seen?.waiting == true) stringResource(R.string.saved_on_this_phone) else null,
+            )
+            Docket(
+                title = document.customer?.name ?: titleOf(document), about = document.about,
+                amount = Money.written(document.total, document.currency),
+                stub = document.dueOn?.let { stringResource(until, dayWords(it)) }.orEmpty(),
+                state = words, tone = tone, more = more.joinToString("\n"),
+            )
         }
         if (can.isNotEmpty() || made.isNotEmpty()) item {
             Buttons {
-                if (Can.ACCEPTED in can) SideButton(stringResource(R.string.accepted), { mark("accepted") })
+                if (Can.ACCEPTED in can) SideButton(stringResource(R.string.accepted), { mark("accepted") }, icon = { Icon(Icons.Filled.Check, null) })
                 if (Can.DECLINED in can) SideButton(stringResource(R.string.declined), { mark("declined") })
-                if (Can.PAID in can) SideButton(stringResource(R.string.paid), { mark("paid") })
+                if (Can.PAID in can) SideButton(stringResource(R.string.paid), { mark("paid") }, icon = { Icon(Icons.Filled.Check, null) })
                 for (other in made) SideButton(titleOf(other), { go.document(other) })
                 if (Can.INVOICE in can && made.none { it.fromQuoteId == id }) {
                     SideButton(stringResource(R.string.make_invoice), {
@@ -212,7 +214,7 @@ private fun Pdf(document: Document) {
     Column(verticalArrangement = Arrangement.spacedBy(Space.small)) {
         val ready = file
         when {
-            pdf == null || making -> StateWords(stringResource(R.string.pdf_being_made), Tone.WAIT)
+            pdf == null || making -> StateMark(stringResource(R.string.pdf_being_made), Tone.WAIT)
             problem == "file_missing" || problem == "not_found" -> {
                 StateWords(stringResource(R.string.pdf_missing), Tone.BAD)
                 SideButton(stringResource(R.string.pdf_again), {
@@ -227,12 +229,15 @@ private fun Pdf(document: Document) {
             ready == null -> Loading()
             else -> {
                 Buttons {
-                    SideButton(
-                        stringResource(R.string.share_pdf), { share(context, services, ready, number, null) },
-                        icon = { Icon(Icons.Filled.Share, null) },
-                    )
-                    SideButton(stringResource(R.string.open_pdf), { open(context, services, ready, number) })
-                    SideButton(stringResource(R.string.save_pdf), { save.launch("$number.pdf") })
+                    Tile(stringResource(R.string.share_pdf), rememberVectorPainter(Icons.Filled.Share), {
+                        share(context, services, ready, number, null)
+                    })
+                    Tile(stringResource(R.string.open_pdf), painterResource(R.drawable.ic_document), {
+                        open(context, services, ready, number)
+                    })
+                    Tile(stringResource(R.string.save_pdf), painterResource(R.drawable.ic_save), {
+                        save.launch("$number.pdf")
+                    })
                 }
                 for ((at, page) in pages.withIndex()) {
                     Image(

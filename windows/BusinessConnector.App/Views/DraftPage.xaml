@@ -10,7 +10,7 @@
             <controls:Notice Text="{x:Bind ViewModel.Problem, Mode=OneWay}" Tone="Bad" />
             <Button Content="Choose a version" Command="{x:Bind ViewModel.DecideCommand}" Visibility="{x:Bind ViewModel.HasTwoVersions, Mode=OneWay}" />
 
-            <Border Style="{StaticResource BcCard}" Visibility="{x:Bind ViewModel.IsByAi, Mode=OneWay}">
+            <Border Style="{StaticResource BcCard}" Background="{ThemeResource BcWaitSoftBrush}" Visibility="{x:Bind ViewModel.IsByAi, Mode=OneWay}">
                 <StackPanel Spacing="8">
                     <TextBlock Style="{StaticResource BcHeading}" Text="Made by AI. Check every line." />
                     <TextBlock Style="{StaticResource BcSoft}" Text="From this note:" Visibility="{x:Bind ViewModel.HasHeardText, Mode=OneWay}" />
@@ -37,76 +37,57 @@
                 </StackPanel>
             </Border>
 
+            <!-- From here to the total it is one paper. -->
+            <Border Style="{StaticResource BcSheet}">
+            <StackPanel Spacing="12">
             <StackPanel Spacing="12">
                 <controls:WrapPanel>
-                    <ComboBox x:Name="CustomerBox" Header="Customer" MinWidth="280" IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}" ItemsSource="{x:Bind ViewModel.Customers}" SelectedItem="{x:Bind ViewModel.Customer, Mode=TwoWay}" />
+                    <ComboBox x:Name="CustomerBox" Header="Customer" MinWidth="240" IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}" ItemsSource="{x:Bind ViewModel.Customers}" SelectedItem="{x:Bind ViewModel.Customer, Mode=TwoWay}" />
                     <Button Content="New customer" VerticalAlignment="Bottom" IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}" Command="{x:Bind ViewModel.NewCustomerCommand}" />
                 </controls:WrapPanel>
                 <TextBox Header="What it is for" IsReadOnly="{x:Bind ViewModel.IsReadOnly, Mode=OneWay}" MaxLength="{x:Bind rules:Limits.About}" Text="{x:Bind ViewModel.About, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
             </StackPanel>
-
-            <TextBlock Style="{StaticResource BcHeading}" Text="Lines" />
+            <TextBlock Style="{StaticResource BcHeading}" Margin="0,8,0,0" Text="Lines" />
             <TextBlock Style="{StaticResource BcSoft}" Text="No lines yet. Add one from your price list or by hand." Visibility="{x:Bind ViewModel.HasNoLines, Mode=OneWay}" />
             <ItemsControl ItemsSource="{x:Bind ViewModel.Lines}" IsTabStop="False" AutomationProperties.Name="Lines">
                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="screens:LineEditor">
-                        <Border Style="{StaticResource BcCard}">
-                            <StackPanel Spacing="8">
-                                <TextBox Header="What" IsEnabled="{x:Bind CanEdit, Mode=OneWay}" MaxLength="{x:Bind rules:Limits.LineName}" Text="{x:Bind Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                <controls:WrapPanel>
-                                    <TextBox Header="Quantity" MinWidth="96" MaxLength="13" InputScope="Number" IsEnabled="{x:Bind CanEdit, Mode=OneWay}" Text="{x:Bind Quantity, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{x:Bind views:Ui.For('Quantity', SpokenName), Mode=OneWay}" />
-                                    <TextBox Header="Unit" MinWidth="112" MaxLength="{x:Bind rules:Limits.LineUnit}" IsEnabled="{x:Bind CanEdit, Mode=OneWay}" Text="{x:Bind Unit, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{x:Bind views:Ui.For('Unit', SpokenName), Mode=OneWay}" />
-                                    <TextBox Header="Price" MinWidth="120" MaxLength="20" InputScope="Number" IsEnabled="{x:Bind CanEdit, Mode=OneWay}" Text="{x:Bind Price, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{x:Bind views:Ui.For('Price', SpokenName), Mode=OneWay}" />
-                                    <ComboBox Header="Tax" MinWidth="140" IsEnabled="{x:Bind CanEdit, Mode=OneWay}" ItemsSource="{x:Bind Rates}" SelectedItem="{x:Bind Rate, Mode=TwoWay}" AutomationProperties.Name="{x:Bind views:Ui.For('Tax', SpokenName), Mode=OneWay}" />
-                                </controls:WrapPanel>
-                                <controls:StateText Text="{x:Bind Heard, Mode=OneWay}" Tone="{x:Bind HeardTone, Mode=OneWay}" Visibility="{x:Bind HasHeard, Mode=OneWay}" />
-                                <controls:StateText Text="{x:Bind Problem, Mode=OneWay}" Tone="Bad" Visibility="{x:Bind HasProblem, Mode=OneWay}" />
-                                <controls:WrapPanel Visibility="{x:Bind HasNewer, Mode=OneWay}">
-                                    <controls:StateText Text="{x:Bind Newer, Mode=OneWay}" Tone="Wait" />
-                                    <Button Content="Take the new price" Command="{x:Bind TakeNewerCommand}" AutomationProperties.Name="{x:Bind views:Ui.For('Take the new price', SpokenName), Mode=OneWay}" />
-                                </controls:WrapPanel>
-                                <Grid ColumnSpacing="8">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel>
-                                        <TextBlock Style="{StaticResource BcStrong}" Text="{x:Bind Amount, Mode=OneWay}" />
-                                        <TextBlock Style="{StaticResource BcSoft}" Text="{x:Bind Source, Mode=OneWay}" Visibility="{x:Bind views:Ui.Has(Source), Mode=OneWay}" />
-                                    </StackPanel>
-                                    <Button Grid.Column="1" Content="Remove" IsEnabled="{x:Bind CanEdit, Mode=OneWay}" Command="{x:Bind RemoveCommand}" AutomationProperties.Name="{x:Bind views:Ui.For('Remove', SpokenName), Mode=OneWay}" />
-                                </Grid>
-                            </StackPanel>
-                        </Border>
+                        <controls:LineRow Line="{x:Bind}" />
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
             <controls:WrapPanel>
-                <ComboBox x:Name="PriceBox" Header="From your price list" MinWidth="280" PlaceholderText="Choose" IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}" ItemsSource="{x:Bind ViewModel.PriceItems}" SelectedItem="{x:Bind ViewModel.PickedItem, Mode=TwoWay}" />
+                <ComboBox x:Name="PriceBox" Header="From your price list" MinWidth="240" PlaceholderText="Choose" IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}" ItemsSource="{x:Bind ViewModel.PriceItems}" SelectedItem="{x:Bind ViewModel.PickedItem, Mode=TwoWay}" />
                 <Button Content="Add this line" VerticalAlignment="Bottom" IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}" Command="{x:Bind ViewModel.AddFromListCommand}" />
                 <Button Content="Add a line by hand" VerticalAlignment="Bottom" IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}" Command="{x:Bind ViewModel.AddByHandCommand}" />
             </controls:WrapPanel>
 
-            <Border Style="{StaticResource BcCard}">
-                <StackPanel Spacing="8">
+                <StackPanel Spacing="8" HorizontalAlignment="Right" MinWidth="240">
                     <controls:SumList Rows="{x:Bind ViewModel.Sums}" Total="{x:Bind ViewModel.Total, Mode=OneWay}" />
                     <controls:StateText Text="Not final yet. The server works it out when the draft is sent." Tone="Wait" Visibility="{x:Bind ViewModel.IsNotFinal, Mode=OneWay}" />
                 </StackPanel>
+            </StackPanel>
             </Border>
 
+            <Border Style="{StaticResource BcCard}">
+            <StackPanel Spacing="16">
             <TextBox Header="{x:Bind ViewModel.DaysLabel, Mode=OneWay}" MaxLength="3" MinWidth="200" HorizontalAlignment="Left" InputScope="Number" IsReadOnly="{x:Bind ViewModel.IsReadOnly, Mode=OneWay}" Text="{x:Bind ViewModel.Days, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
             <CalendarDatePicker Header="Day of the work (empty: the day you issue it)" MinHeight="40" IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}" Date="{x:Bind ViewModel.SupplyOn, Mode=TwoWay}" Visibility="{x:Bind ViewModel.ShowsSupplyDay, Mode=OneWay}" />
             <TextBox Header="Notes on the paper" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="96" MaxHeight="320" MaxLength="{x:Bind rules:Limits.DocumentNotes}" IsReadOnly="{x:Bind ViewModel.IsReadOnly, Mode=OneWay}" Text="{x:Bind ViewModel.Notes, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+            </Border>
 
-            <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.HasMissing, Mode=OneWay}">
+            <Border Style="{StaticResource BcCard}" Background="{ThemeResource BcWaitSoftBrush}" Visibility="{x:Bind ViewModel.HasMissing, Mode=OneWay}">
+            <StackPanel Spacing="8">
                 <TextBlock Style="{StaticResource BcHeading}" Text="Before you can issue it" />
                 <ItemsControl ItemsSource="{x:Bind ViewModel.Missing}" IsTabStop="False" AutomationProperties.Name="Before you can issue it">
                     <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><controls:StateText Text="{x:Bind}" Tone="Wait" /></DataTemplate></ItemsControl.ItemTemplate>
                 </ItemsControl>
                 <Button Content="Open Needs you" Command="{x:Bind ViewModel.DecideCommand}" Visibility="{x:Bind ViewModel.MustDecide, Mode=OneWay}" />
             </StackPanel>
+            </Border>
             <TextBlock Style="{StaticResource BcSoft}" Text="{x:Bind ViewModel.Saved, Mode=OneWay}" controls:Live.Speaks="True" />
             <controls:WrapPanel>
                 <Button Style="{StaticResource BcMain}" Content="Look and issue" IsEnabled="{x:Bind ViewModel.CanIssue, Mode=OneWay}" Command="{x:Bind ViewModel.LookAndIssueCommand}" ToolTipService.ToolTip="Ctrl+Enter">

@@ -205,9 +205,9 @@ class ScreensTest {
     @Test
     fun `an AI draft shows what was heard, what is unsure and what is missing`() {
         show(true, own, Customer("anna", 1, "Anna Cole"), draft)
-        waitFor("Anna Cole: New tap")
+        waitFor("New tap")
         check()
-        rule.onNodeWithText("Anna Cole: New tap").performClick()
+        rule.onNodeWithText("New tap").performClick()
         waitFor("Made by AI. Check every line.")
         rule.onNodeWithText("The old pipe has no price in your list.").assertIsDisplayed()
         check()
@@ -222,9 +222,9 @@ class ScreensTest {
     @Test
     fun `a changed line gives a sum that is not final until the server answers`() {
         val services = show(true, own, Customer("anna", 1, "Anna Cole"), draft)
-        waitFor("Anna Cole: New tap")
+        waitFor("New tap")
         server.instead["PUT /documents/quote"] = ArrayDeque(List(9) { problem(500, "our_side") })
-        rule.onNodeWithText("Anna Cole: New tap").performClick()
+        rule.onNodeWithText("New tap").performClick()
         waitFor("Made by AI")
         scrollTo("Take away old pipe")
         rule.onNodeWithText("Take away old pipe").performClick()
@@ -248,8 +248,8 @@ class ScreensTest {
     @Test
     fun `a change from another device while a line is open is not overwritten and both prices are shown`() {
         val services = show(true, own, Customer("anna", 1, "Anna Cole"), draft)
-        waitFor("Anna Cole: New tap")
-        rule.onNodeWithText("Anna Cole: New tap").performClick()
+        waitFor("New tap")
+        rule.onNodeWithText("New tap").performClick()
         waitFor("Made by AI")
         scrollTo("Kitchen tap")
         rule.onNodeWithText("Kitchen tap").performClick()
@@ -271,8 +271,8 @@ class ScreensTest {
     @Test
     fun `title and notes that were open are not written over another device's`() {
         val services = show(true, own, Customer("anna", 1, "Anna Cole"), draft)
-        waitFor("Anna Cole: New tap")
-        rule.onNodeWithText("Anna Cole: New tap").performClick()
+        waitFor("New tap")
+        rule.onNodeWithText("New tap").performClick()
         waitFor("Made by AI")
         scrollTo("New tap")
         rule.onNodeWithText("New tap").performClick()
@@ -327,8 +327,8 @@ class ScreensTest {
         val lost = own.copy(paymentWords = "The new account").details
         runBlocking { services.store.put(Values.LOST_DETAILS, wire.encodeToString(lost)) }
         waitFor("1 thing needs your decision")
-        scrollTo("Anna Cole: New tap")
-        rule.onNodeWithText("Anna Cole: New tap").performClick()
+        scrollTo("New tap")
+        rule.onNodeWithText("New tap").performClick()
         waitFor("Look and issue")
         rule.onNodeWithText("Look and issue").performClick()
         waitFor("the server has older payment words")
@@ -424,9 +424,9 @@ class ScreensTest {
     fun `a paper that waits for a decision after a restore names the way to it`() {
         val waits = ready.copy(missing = listOf("restore_check_open"), complete = false)
         show(true, own, Customer("anna", 1, "Anna Cole"), waits)
-        waitFor("Anna Cole: New tap")
+        waitFor("New tap")
         server.instead["GET /documents/quote"] = ArrayDeque(List(2) { json(200, waits.text()) })
-        rule.onNodeWithText("Anna Cole: New tap").performClick()
+        rule.onNodeWithText("New tap").performClick()
         waitFor("Look and issue")
         rule.onNodeWithText("Look and issue").performClick()
         waitFor("Decide on this document, or on its quote, under Needs you first.")
@@ -472,12 +472,12 @@ class ScreensTest {
     fun `issuing signs the fingerprint that was on the screen`() {
         val ready = draft.copy(lines = draft.lines.take(1), missing = emptyList(), complete = true, madeBy = "owner")
         show(true, own, Customer("anna", 1, "Anna Cole"), ready)
-        waitFor("Anna Cole: New tap")
+        waitFor("New tap")
         val fresh = ready.copy(fingerprint = "a".repeat(64))
         server.instead["GET /documents/quote"] = ArrayDeque(List(2) { json(200, fresh.text()) })
         val issued = fresh.copy(version = 2, state = States.ISSUED, number = "Q-0001", issuedOn = "2026-12-23", dueOn = "2027-01-22")
         server.instead["POST /documents/quote/issue"] = ArrayDeque(listOf(lost(), json(200, issued.text())))
-        rule.onNodeWithText("Anna Cole: New tap").performClick()
+        rule.onNodeWithText("New tap").performClick()
         waitFor("Look and issue")
         rule.onNodeWithText("Look and issue").performClick()
         waitFor("This is the whole paper")
@@ -496,8 +496,8 @@ class ScreensTest {
         val ready = draft.copy(lines = draft.lines.take(1), missing = emptyList(), detailsChanged = true)
         show(true, own, ready)
         server.instead["GET /documents/quote"] = ArrayDeque(List(2) { json(200, ready.text()) })
-        waitFor("Anna Cole: New tap")
-        rule.onNodeWithText("Anna Cole: New tap").performClick()
+        waitFor("New tap")
+        rule.onNodeWithText("New tap").performClick()
         waitFor("Look and issue")
         rule.onNodeWithText("Look and issue").performClick()
         waitFor("This is the whole paper")
@@ -614,8 +614,8 @@ class ScreensTest {
     fun `letters that the PDF cannot print are named`() {
         val strange = draft.copy(lines = draft.lines.take(1), missing = listOf("letters_not_printable"), cannotPrint = listOf("\u2603"))
         show(true, own, Customer("anna", 1, "Anna Cole"), strange)
-        waitFor("Anna Cole: New tap")
-        rule.onNodeWithText("Anna Cole: New tap").performClick()
+        waitFor("New tap")
+        rule.onNodeWithText("New tap").performClick()
         scrollTo("The PDF cannot print these letters. Please take them out: \u2603")
     }
 
@@ -640,10 +640,10 @@ class ScreensTest {
     @Config(qualifiers = "w411dp-h891dp-night-xxhdpi", fontScale = 2f)
     fun `large text in the dark keeps every action within reach`() {
         show(true, own, Customer("anna", 1, "Anna Cole"), draft)
-        waitFor("Anna Cole: New tap")
+        waitFor("New tap")
         rule.onNodeWithText("Speak a note").assertIsDisplayed()
         check()
-        rule.onNodeWithText("Anna Cole: New tap").performClick()
+        rule.onNodeWithText("New tap").performClick()
         waitFor("Look and issue")
         rule.onNodeWithText("Look and issue").assertIsDisplayed()
         check()
