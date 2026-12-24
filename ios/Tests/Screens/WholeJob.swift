@@ -25,6 +25,8 @@ final class WholeJob: XCTestCase {
     private func show(_ element: XCUIElement, _ name: String) {
         XCTAssertTrue(element.waitForExistence(timeout: 20) || scroll(to: element), "not found: \(name)")
         if !element.isHittable { _ = scroll(to: element) }
+        // Under the main action a line counts as reachable, but the tap would hit the main action.
+        if element.frame.midY > app.frame.height * 0.7 { app.swipeUp(velocity: .slow) }
     }
 
     @discardableResult private func scroll(to element: XCUIElement) -> Bool {
