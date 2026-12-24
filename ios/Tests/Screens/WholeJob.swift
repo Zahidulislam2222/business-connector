@@ -100,6 +100,18 @@ final class WholeJob: XCTestCase {
         return String(format: "%06d", number)
     }
 
+    /// Into a field of the web page. The keyboard may lie on it; then the page is pushed up a little, as a person does.
+    private func type(_ text: String, into field: XCUIElement) {
+        for _ in 0..<6 {
+            field.tap()
+            let focus = expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: field)
+            if XCTWaiter().wait(for: [focus], timeout: 3) == .completed { return field.typeText(text) }
+            let middle = app.webViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+            middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: -120)))
+        }
+        XCTFail("no keyboard for \(field)")
+    }
+
     private func signIn() throws {
         let email = try XCTUnwrap(words["BC_EMAIL"], "start Tests/server.py and hand its account to the test")
         let password = try XCTUnwrap(words["BC_PASSWORD"])
@@ -108,15 +120,9 @@ final class WholeJob: XCTestCase {
         let page = app.webViews.firstMatch
         let first = page.textFields.firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 60), "the sign-in page did not open")
-        first.tap()
-        first.typeText(email)
-        let hidden = page.secureTextFields.firstMatch
-        hidden.tap()
-        hidden.typeText(password)
-        let last = page.textFields.element(boundBy: 1)
-        if !last.isHittable { page.swipeUp() }
-        last.tap()
-        last.typeText(code(secret) + "\n")
+        type(email, into: first)
+        type(password, into: page.secureTextFields.firstMatch)
+        type(code(secret) + "\n", into: page.textFields.element(boundBy: 1))
         let allow = page.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Allow'")).firstMatch
         XCTAssertTrue(allow.waitForExistence(timeout: 30), "the permission page did not come")
         picture("02 permission in the browser")
@@ -275,6 +281,7 @@ final class WholeJob: XCTestCase {
     private func audit(_ place: String) throws {
         try app.performAccessibilityAudit { issue in
             self.findings.append("\(place): \(issue.compactDescription) | \(issue.element?.label ?? "-")")
+            print("AUDIT \(self.findings.last ?? "")")  // also there when the job stops before its end
             return true
         }
     }
