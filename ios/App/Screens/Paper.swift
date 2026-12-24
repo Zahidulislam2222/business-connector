@@ -34,12 +34,10 @@ struct PaperScreen: View {
             TextField(Words.reason, text: $reason)
             Button(Words.creditMake) {
                 let why = reason.trimmed
-                if why.isEmpty { return }
-                Task {
-                    do { go.to(.draft(try await services.store.makeCreditNote(document, reason: String(why.prefix(300))))) }
-                    catch { services.notSaved = true }
-                }
-            }
+                services.make({
+                    try await services.store.makeCreditNote(document, reason: String(why.prefix(300)))
+                }) { go.to(.draft($0)) }
+            }.disabled(reason.isBlank)
             Button(Words.goBack, role: .cancel) {}
         } message: { Text(Words.creditText) }
     }
@@ -69,12 +67,8 @@ struct PaperScreen: View {
             ForEach(made) { other in SideButton(Say.title(other)) { go.to(other) } }
             if can.contains(.invoice), !made.contains(where: { $0.fromQuoteId == id }) {
                 SideButton(Words.makeInvoice) {
-                    Task {
-                        do {
-                            let days = shelf.profile?.invoiceDueDays ?? 0
-                            go.to(.draft(try await services.store.makeInvoice(document, days: days)))
-                        } catch { services.notSaved = true }
-                    }
+                    let days = shelf.profile?.invoiceDueDays ?? 0
+                    services.make({ try await services.store.makeInvoice(document, days: days) }) { go.to(.draft($0)) }
                 }
             }
             if can.contains(.credit), !made.contains(where: { $0.correctsId == id }) {

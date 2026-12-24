@@ -3,19 +3,33 @@ import SwiftUI
 /// Holds the paper that is on the screen, so that only its own fingerprint can be signed.
 @MainActor @Observable
 final class Issuing {
-    private(set) var shown: Document?
+    private(set) var shown: Document? {
+        // The tick is for the details that are on the screen, not for those that come after them.
+        didSet { if oldValue?.fingerprint != shown?.fingerprint { ticked = false } }
+    }
+    /// The owner read the changed payment and tax details.
+    var ticked = false
     private(set) var busy = false
     var trouble: Trouble?
     private(set) var mustConfirm = false
     /// The answer to this one got lost. Asking again gives the first answer, never a second number.
     private(set) var unanswered: (approval: Approval, confirmed: Bool)?
 
-    @ObservationIgnored private let services: Services
     @ObservationIgnored private let id: String
+    @ObservationIgnored private let store: Store
+    @ObservationIgnored private let sync: Sync
+    @ObservationIgnored private let online: Online
+    @ObservationIgnored private let courier: Courier
+    @ObservationIgnored private let keys: any Approver
+    /// Opens the web page on which it can be approved, when the server names one.
+    @ObservationIgnored private let opened: @MainActor (Problem) -> Bool
 
-    init(_ services: Services, _ id: String) {
-        self.services = services
-        self.id = id
+    init(
+        _ id: String, _ store: Store, _ sync: Sync, _ online: Online, _ courier: Courier, _ keys: any Approver,
+        opened: @escaping @MainActor (Problem) -> Bool
+    ) {
+        (self.id, self.store, self.sync, self.online) = (id, store, sync, online)
+        (self.courier, self.keys, self.opened) = (courier, keys, opened)
     }
 
     private func work(_ what: @escaping @MainActor () async -> Void) {
@@ -32,10 +46,10 @@ final class Issuing {
     /// What waits on this phone goes first: the paper comes from the server's copy.
     private func fetch(_ why: Trouble?) async {
         trouble = why
-        try? await services.sync.endPauses()
-        await services.sync.run(quick: true)
-        guard let waiting = try? await services.store.waitingNow() else { return trouble = Trouble("not_saved") }
-        let document = try? await services.store.find(Document.self, id)
+        try? await sync.endPauses()
+        await sync.run(quick: true)
+        guard let waiting = try? await store.waitingNow() else { return trouble = Trouble("not_saved") }
+        let document = try? await store.find(Document.self, id)
         let about = (document?.record.needs ?? []).union([Kind.document.key(id)])
         let before = waiting.filter { about.contains($0.record) || Kind.split($0.record).word == Kind.profile.rawValue }
         if !before.isEmpty {
@@ -43,7 +57,7 @@ final class Issuing {
             return
         }
         if await detailsLost() { return }
-        switch await services.online.document(id) {
+        switch await online.document(id) {
         case .done(let answer): (shown, mustConfirm) = (answer, answer.detailsChanged)
         case .no(let problem): trouble = Trouble(problem)
         case .noSignal: trouble = Trouble("no_signal")
@@ -53,7 +67,7 @@ final class Issuing {
 
     /// The paper would name the older account.
     private func detailsLost() async -> Bool {
-        guard (try? await services.store.read { try $0.lostDetails() == nil }) != true else { return false }
+        guard (try? await store.read { try $0.lostDetails() == nil }) != true else { return false }
         shown = nil
         trouble = Trouble("details_lost")
         return true
@@ -65,12 +79,16 @@ final class Issuing {
         if waited || shown?.missing.isEmpty == false { load() }
     }
 
-    func approve(_ paper: Document, confirmed: Bool) {
+    var ready: Bool { shown?.missing.isEmpty == true && (!mustConfirm || ticked) }
+
+    func approve() {
+        guard ready, let paper = shown else { return }
+        let confirmed = mustConfirm
         work {
             let question = Words.unlockIssue(
                 Say.kind(paper.kind).lowercased(), Money.written(paper.total, paper.currency), paper.customer?.name ?? "")
-            switch await self.services.keys.approve(question, "issue", self.id, paper.fingerprint) {
-            case .yes(let approval): await self.issue(approval, self.mustConfirm && confirmed)
+            switch await self.keys.approve(question, "issue", self.id, paper.fingerprint) {
+            case .yes(let approval): await self.issue(approval, confirmed)
             case .cancelled: self.trouble = Trouble("not_unlocked")
             // Without a key the server names the page on which it can be done.
             case .noKey: await self.issue(.without(paper.fingerprint), confirmed)
@@ -87,10 +105,10 @@ final class Issuing {
         trouble = nil
         // An answer that got lost is asked for again in any case: it may be issued already.
         if unanswered == nil, await detailsLost() { return }
-        switch await services.online.issue(id, approval, confirmed: confirmed) {
+        switch await online.issue(id, approval, confirmed: confirmed) {
         case .done(let answer):
             (unanswered, shown) = (nil, answer)
-            services.courier.ask()  // the PDF follows
+            courier.ask()  // the PDF follows
         case .no(let problem):
             unanswered = nil
             await refused(problem)
@@ -102,7 +120,7 @@ final class Issuing {
     }
 
     private func refused(_ problem: Problem) async {
-        if services.openedPage(problem) { return }
+        if opened(problem) { return }
         switch problem.error {
         case "confirm_details":
             mustConfirm = true
@@ -123,7 +141,9 @@ struct IssueScreen: View {
         Group { if let model { IssuePage(id: id, model: model) } else { Page(Words.lookAndIssue) { Loading() } } }
             .onAppear {
                 if let model { return model.lookAgain() }
-                let new = Issuing(services, id)
+                let new = Issuing(
+                    id, services.store, services.sync, services.online, services.courier, services.keys,
+                    opened: services.openedPage)
                 model = new
                 new.load()
             }
@@ -132,9 +152,8 @@ struct IssueScreen: View {
 
 private struct IssuePage: View {
     let id: String
-    let model: Issuing
+    @Bindable var model: Issuing
     @Environment(Go.self) private var go
-    @State private var ticked = false
 
     var body: some View {
         let document = model.shown
@@ -145,14 +164,9 @@ private struct IssuePage: View {
             if model.unanswered != nil {
                 MainButton(Words.askAgain, busy: model.busy, action: model.askAgain)
             } else {
-                let ready = document?.missing.isEmpty == true && (!model.mustConfirm || ticked)
-                MainButton(Words.issue, busy: model.busy) {
-                    if let document { model.approve(document, confirmed: ticked) }
-                }.disabled(!ready)
+                MainButton(Words.issue, busy: model.busy, action: model.approve).disabled(!model.ready)
             }
         }
-        // The tick is for the details that are on the screen, not for those that come after them.
-        .onChange(of: document?.fingerprint) { ticked = false }
         .onChange(of: document?.state) { _, state in if let state, state != States.draft { go.isIssued(id) } }
     }
 
@@ -185,7 +199,7 @@ private struct IssuePage: View {
                 Text(Words.isNow(Words.legalName, document.business.legalName))
                 Text(Words.isNow(Words.taxNumber, document.business.taxNumber))
                 Text(Words.isNow(Words.paymentWords, document.business.paymentWords))
-                Tick(Words.detailsChecked, $ticked)
+                Tick(Words.detailsChecked, $model.ticked)
             }
         }
         WholePaper(document: document)

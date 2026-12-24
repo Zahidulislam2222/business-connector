@@ -85,7 +85,7 @@ struct Jobs: View {
 
     private func note(speak: Bool = false, photo: Bool = false) {
         let id = newId()
-        services.act({ _ = try await services.store.startNote(id) }) { go.to(.note(id, speak: speak, photo: photo)) }
+        services.make({ _ = try await services.store.startNote(id) }) { go.to(.note(id, speak: speak, photo: photo)) }
     }
 }
 

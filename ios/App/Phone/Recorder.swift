@@ -1,6 +1,7 @@
 import AVFoundation
 import Foundation
 import Observation
+import UIKit
 
 /// Records while the app is on the screen. The sound goes to the disk as it is spoken, in a form that stays readable
 /// when the app is killed, and becomes an M4A file when the recording ends or at the next start.
@@ -72,6 +73,7 @@ final class Recorder {
             return false
         }
         recording = Recording(note: note)
+        UIApplication.shared.isIdleTimerDisabled = true  // a locked phone would end the recording
         watchForCalls()
         meter = Task { await measure(file, longestSeconds - Self.spareSeconds, longestBytes - Self.spareBytes) }
         return true
@@ -94,7 +96,10 @@ final class Recorder {
         while !Task.isCancelled, let recorder {
             try? await Task.sleep(for: .milliseconds(100))
             guard !Task.isCancelled else { return }
-            guard recorder.isRecording else { return stop() }
+            guard recorder.isRecording else {
+                interrupted = true  // something took the microphone, and its message may come later
+                return stop()
+            }
             recorder.updateMeters()
             let seconds = Int(recorder.currentTime)
             let level = max(0, 1 - Double(recorder.averagePower(forChannel: 0)) / Self.quietest)
@@ -118,6 +123,7 @@ final class Recorder {
         watch?.cancel()
         old.stop()
         quiet()
+        UIApplication.shared.isIdleTimerDisabled = false
         recording = nil
         finishSoon(note)
     }
@@ -210,10 +216,12 @@ final class Player: NSObject, AVAudioPlayerDelegate {
         player = try? AVAudioPlayer(contentsOf: file)
         player?.delegate = self
         plays = player?.play() ?? false
+        if !plays { stop() }
     }
 
     func stop() {
-        player?.stop()
+        guard let old = player else { return }  // the sound may belong to a recording
+        old.stop()
         player = nil
         plays = false
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)

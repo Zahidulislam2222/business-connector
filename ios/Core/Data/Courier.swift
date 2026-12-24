@@ -10,7 +10,8 @@ final class Courier: Sendable {
     private let store: Store
     private let now: Clock
     private let bell = Bell()
-    private let open = Locked(false)
+    /// Counted: the app can be back on the screen while the loop from before still waits for its sync.
+    private let open = Locked(0)
 
     init(_ sync: Sync, _ store: Store, now: @escaping Clock = systemClock) {
         self.sync = sync
@@ -18,8 +19,11 @@ final class Courier: Sendable {
         self.now = now
     }
 
+    /// True while a loop listens to the bell.
+    var isOpen: Bool { open.value > 0 }
+
     func ask() {
-        if open.value { Task { await bell.ring() } } else { Task { await sync.run() } }
+        if isOpen { Task { await bell.ring() } } else { Task { await sync.run() } }
     }
 
     /// The owner pulled the list, or the signal is back: nothing waits for the end of a pause.
@@ -30,8 +34,8 @@ final class Courier: Sendable {
 
     /// Runs while the app is on the screen. A sync that is under way when it leaves the screen is not cut off.
     func whileOpen() async {
-        open.change { $0 = true }
-        defer { open.change { $0 = false } }
+        open.change { $0 += 1 }
+        defer { open.change { $0 -= 1 } }
         var pause = Self.firstPause
         await run(opened: true)
         // Nothing helps but an update, so the server is left alone until the app is opened again.

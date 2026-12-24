@@ -40,7 +40,7 @@ serve() {
     LC_ALL=C "$base/pg_ctl" -D "$out/db" -w -l "$out/db.log" -o "-p 55418 -k /tmp" start > /dev/null
   fi
   (cd .. && nohup uv run python ios/Tests/server.py "$out/account.json" > "$out/pictures/server.log" 2>&1 &)
-  for _ in $(seq 60); do
+  for _ in $(seq 480); do  # a busy Mac needs minutes for the first start
     if curl -fs http://localhost:8400/readyz > /dev/null; then return; fi
     sleep 1
   done
@@ -52,7 +52,13 @@ word() { python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))[sys.ar
 
 case "${1:-}" in
   build) xcode build build-for-testing -destination "platform=iOS Simulator,id=$(phone)" ;;
-  parts) tests parts BusinessConnectorTests ;;
+  parts)
+    # The tests record for a second. Nobody is there to answer the question of the iPhone.
+    xcrun simctl bootstatus "$(phone)" -b > /dev/null
+    xcrun simctl install "$(phone)" "$out/Build/Products/Debug-iphonesimulator/BusinessConnector.app"
+    xcrun simctl privacy "$(phone)" grant microphone com.mehzsolution.businessconnector
+    tests parts BusinessConnectorTests
+    ;;
   job)
     serve
     # xcodebuild hands TEST_RUNNER_X to the test as X.

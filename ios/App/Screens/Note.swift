@@ -94,7 +94,9 @@ struct NoteScreen: View {
         // The camera covers this screen, but does not end it.
         guard !done, !services.go.paths.values.contains(where: { $0.contains { $0.isNote(id) } }) else { return }
         services.recorder.stop()
+        let words = text
         services.act {
+            if let words { try await services.store.changeNote(id) { $0.text = words } }
             await services.photos.finish()
             guard await services.recorder.finish(id) else { return }
             if try await services.store.note(id)?.isEmpty == true { try await services.store.dropNote(id) }
@@ -150,8 +152,6 @@ private struct Voice: View {
             ProgressView(value: recording.level).tint(Tint.brand).accessibilityLabel(Words.recordingLevel)
             MainButton(Words.stop, icon: "stop.fill") { services.recorder.stop() }
         }
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
     }
 
     private var rest: some View {
@@ -217,6 +217,7 @@ private struct NotePhotos: View {
 
     private var most: Int { shelf.small?.config?.photosPerNote ?? Usual.photos }
     private var room: Int { most - note.photoIds.count }
+    private var waiting: [Data] { services.photos.unsaved[note.id] ?? [] }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.small) {
@@ -237,8 +238,13 @@ private struct NotePhotos: View {
                 SideButton(Words.takeAPhoto, icon: "camera", action: take)
                 SideButton(Words.choosePhotos, icon: "photo.on.rectangle") { choosing = true }
             }
-            .disabled(room <= 0)
+            .disabled(room <= 0 || services.photos.busy > 0)
             if let problem { StateWords(problem, .bad) }
+            if !waiting.isEmpty {
+                StateWords(Words.notSavedText, .bad)
+                SideButton(Words.tryAgain) { add(services.photos.takeUnsaved(note.id)) }
+                    .disabled(services.photos.busy > 0)
+            }
             if refused { SideButton(Words.openSettings, action: services.openPhoneSettings) }
         }
         .photosPicker(isPresented: $choosing, selection: $chosen, maxSelectionCount: max(room, 1), matching: .images)
@@ -254,7 +260,7 @@ private struct NotePhotos: View {
         .fullScreenCover(isPresented: $taking) {
             Camera { picture in
                 taking = false
-                if let picture { services.photos.begin { await add(picture) } }
+                if let picture { add([picture]) }
             }.ignoresSafeArea()
         }
         .onAppear {
@@ -263,11 +269,17 @@ private struct NotePhotos: View {
         }
     }
 
+    private func add(_ pictures: [Data]) {
+        services.photos.begin { for picture in pictures { await add(picture) } }
+    }
+
     private func add(_ picture: Data?) async {
+        guard let picture else { return problem = Words.photoBroken }
         let largest = shelf.small?.config?.photoMaxBytes ?? Photos.usualBytes
-        guard let picture, await services.photos.add(picture, to: note.id, largest: largest) else {
-            problem = Words.photoBroken
-            return
+        switch await services.photos.add(picture, to: note.id, largest: largest, most: most) {
+        case .added, .noNote, .notSaved: break
+        case .broken: problem = Words.photoBroken
+        case .tooMany: problem = Words.photoTooMany(most)
         }
     }
 
@@ -412,6 +424,6 @@ struct CaptureScreen: View {
             $0.customerId = capture.customerId
             $0.captureId = capture.id
         }
-        services.act({ try await services.store.save(quote) }) { go.instead(of: .capture(id), .draft(quote.id)) }
+        services.make({ try await services.store.save(quote) }) { go.instead(of: .capture(id), .draft(quote.id)) }
     }
 }

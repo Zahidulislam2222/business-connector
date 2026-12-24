@@ -61,6 +61,7 @@ final class Reminding: NSObject, UNUserNotificationCenterDelegate {
         let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(Self.name) }
         center.removePendingNotificationRequests(withIdentifiers: old)
         for (day, words) in days {
+            if days != planned { return }  // a newer plan has taken over
             guard let parts = Day(day)?.parts else { continue }
             let content = UNMutableNotificationContent()
             content.title = Words.reminders

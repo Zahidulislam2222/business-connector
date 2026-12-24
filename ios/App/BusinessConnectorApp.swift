@@ -53,6 +53,8 @@ private struct Whole: View {
                 if new == .background { services.leave() }
                 if new == .active { Task { await services.reminding.look() } }
             }
+            // Another business, or none: nothing of the one before stays on the screen.
+            .onChange(of: services.shelf.small?.business) { old, _ in if old != nil { services.go.paths = [:] } }
             .onChange(of: services.reminding.opened, initial: true) {
                 if services.reminding.opened { services.go.showReminders() }
                 services.reminding.opened = false

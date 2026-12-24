@@ -7,6 +7,8 @@ import XCTest
 final class WholeJob: XCTestCase {
     private let app = XCUIApplication()
     private let words = ProcessInfo.processInfo.environment
+    /// What Apple's accessibility check found. All of it is wanted, so the job goes on until the end.
+    private var findings: [String] = []
 
     override func setUp() async throws {
         continueAfterFailure = false
@@ -126,9 +128,11 @@ final class WholeJob: XCTestCase {
         write("2 Mill Lane, Leeds LS1 4AB", in: "Address")
         write("Bank transfer to 00-00-00 00000000", in: "How to pay")
         picture("03 business details")
+        try audit("03 business details")
         tap("Save")
         see("You approve exactly this")
         picture("04 approve details")
+        try audit("04 approve details")
         tap("Approve")
         see("AI can turn a note into a quote draft", seconds: 40)
 
@@ -152,18 +156,21 @@ final class WholeJob: XCTestCase {
         app.tabBars.buttons["Jobs"].tap()
         tap("Read about AI drafts")
         picture("07 what AI gets")
+        try audit("07 what AI gets")
         tap("I agree. Switch AI drafts on")
         see("AI drafts are on.")
         back()
         tap("Type a note")
         write("Job for Anna Cole. Two kitchen taps and one old pipe to take away.", in: "What is the job?")
         picture("08 note")
+        try audit("08 note")
         tap("Save note")
         see("Draft made by AI", seconds: 90)
         picture("09 jobs")
         app.buttons.matching(NSPredicate(format: "label CONTAINS 'Draft made by AI'")).firstMatch.tap()
         see("Made by AI. Check every line.")
         picture("10 draft")
+        try audit("10 draft")
 
         // AI found no price for one line, and this app never guesses one.
         let pipe = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Take away old pipe'")).firstMatch
@@ -171,15 +178,18 @@ final class WholeJob: XCTestCase {
         pipe.tap()
         write("25", in: "Price in £")
         picture("11 line")
+        try audit("11 line")
         tap("Done")
         see("£204.00")
         tap("Look and issue")
         see("This is the whole paper", seconds: 60)
         picture("12 look and issue")
+        try audit("12 look and issue")
         app.buttons["Issue"].firstMatch.tap()
         see("Issued, no answer yet", seconds: 60)
         see("Share the PDF", seconds: 90)
         picture("13 issued quote")
+        try audit("13 issued quote")
 
         // The customer said yes: an invoice, and a message about it.
         tap("Accepted")
@@ -198,6 +208,7 @@ final class WholeJob: XCTestCase {
         tap("Make the message")
         XCTAssertTrue(app.buttons["I sent it"].waitForExistence(timeout: 60))
         picture("14 message")
+        try audit("14 message")
         tap("I sent it")
         tap("Paid")
         XCTAssertTrue(app.buttons["Undo"].waitForExistence(timeout: 20))
@@ -210,15 +221,21 @@ final class WholeJob: XCTestCase {
         tap("All")
         see("Invoiced")
         see("Paid")
-        continueAfterFailure = true  // from here all findings are wanted, not only the first
         try look(around: "light")
         XCUIDevice.shared.appearance = .dark
         try look(around: "dark")
         XCUIDevice.shared.appearance = .light
         app.terminate()
-        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"]
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
-        try look(around: "large text")
+        try look(around: "largest text")
+        app.terminate()
+        app.launchArguments.removeLast(2)
+        app.launch()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        try look(around: "turned")
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertEqual(findings, [], "accessibility")
     }
 
     /// The main screens once more, with Apple's own check for people who see or tap less well.
@@ -246,9 +263,8 @@ final class WholeJob: XCTestCase {
 
     private func audit(_ place: String) throws {
         try app.performAccessibilityAudit { issue in
-            // Everything is said in the log first, and then it fails.
-            print("AUDIT \(place): \(issue.compactDescription) | \(issue.element?.label ?? "-")")
-            return false
+            self.findings.append("\(place): \(issue.compactDescription) | \(issue.element?.label ?? "-")")
+            return true
         }
     }
 }

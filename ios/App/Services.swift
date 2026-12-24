@@ -47,6 +47,7 @@ final class Services {
     /// The browser is open for a sign-in.
     private(set) var signingIn = false
     private(set) var signInAnswer: SignIn.Result?
+    @ObservationIgnored private var making = false
     /// Something the owner did could not be written down. It is never silently given up.
     var notSaved = false
 
@@ -96,9 +97,12 @@ final class Services {
         recorder.stop()
         let time = BackgroundTime()
         time.task = Task {
-            await photos.finish()
             await recorder.finishAll()
-            await sync.run()
+            await sync.run()  // before the photos: one from iCloud can take all the time there is
+            if photos.busy > 0 {
+                await photos.finish()
+                await sync.run()
+            }
             time.end()
         }
     }
@@ -111,6 +115,16 @@ final class Services {
                 try await work()
                 then()
             } catch { notSaved = true }
+        }
+    }
+
+    /// Makes something new, once: a second tap while the first is being written down does nothing.
+    func make<T: Sendable>(_ work: @escaping @MainActor () async throws -> T, then: @escaping @MainActor (T) -> Void) {
+        if making { return }
+        making = true
+        Task {
+            defer { making = false }
+            do { then(try await work()) } catch { notSaved = true }
         }
     }
 

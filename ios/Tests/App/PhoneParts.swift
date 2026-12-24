@@ -76,7 +76,7 @@ struct FileTests {
 
 @MainActor struct PhotoTests {
     /// A picture as a camera makes it: lying on its side, with a place in it.
-    private func camera(_ width: Int, _ height: Int) throws -> Data {
+    func camera(_ width: Int, _ height: Int) throws -> Data {
         let ground = try #require(CGContext(
             data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
@@ -117,7 +117,24 @@ struct FileTests {
     }
 }
 
-@MainActor struct RecordingTests {
+@MainActor struct PhotoLimitTests {
+    @Test func `a note never takes more photos than the server does`() async throws {
+        let phone = try Phone()
+        _ = try await phone.store.startNote("note")
+        let photos = Photos(phone.store)
+        let picture = try PhotoTests().camera(300, 200)
+        #expect(await photos.add(picture, to: "note", largest: 1_000_000, most: 2) == .added)
+        #expect(await photos.add(picture, to: "note", largest: 1_000_000, most: 2) == .added)
+        #expect(await photos.add(picture, to: "note", largest: 1_000_000, most: 2) == .tooMany)
+        #expect(await photos.add(picture, to: "gone", largest: 1_000_000, most: 2) == .noNote)
+        #expect(await photos.add(Data([1]), to: "note", largest: 1_000_000, most: 9) == .broken)
+        #expect(try await phone.store.note("note")?.photoIds.count == 2)
+        let left = try FileManager.default.contentsOfDirectory(atPath: phone.store.files.notes.path)
+        #expect(left.count == 2)
+    }
+}
+
+@Suite(.serialized) @MainActor struct RecordingTests {
     /// Sound in the form in which the recorder writes it.
     private func adts(seconds: Double, to file: URL) throws {
         let settings: [String: Any] = [
@@ -149,6 +166,36 @@ struct FileTests {
         #expect(made.dropFirst(4).prefix(4) == Data("ftyp".utf8))
         let length = try await AVURLAsset(url: target).load(.duration).seconds
         #expect(abs(length - 4) < 0.2)
+    }
+
+    @Test func `a recording from before the app was killed is put into its note at the next start`() async throws {
+        let phone = try Phone()
+        _ = try await phone.store.startNote("note")
+        let raw = phone.store.files.note("note.aac")
+        try adts(seconds: 2, to: raw)
+        let recorder = Recorder(phone.store)
+        await recorder.recover()
+        let voice = try #require(try await phone.store.note("note")?.voiceId)
+        #expect(phone.store.files.isHere(phone.store.files.note("\(voice).m4a")))
+        #expect(!phone.store.files.isHere(raw))
+        #expect(recorder.unfinished.isEmpty)
+    }
+
+    @Test func `a phone call ends the recording, keeps what was said, and the app says so`() async throws {
+        let phone = try Phone()
+        _ = try await phone.store.startNote("note")
+        let recorder = Recorder(phone.store)
+        try #require(recorder.start("note", longestSeconds: 60, longestBytes: 1_000_000), "no microphone here")
+        try await until { (recorder.recording?.seconds ?? 0) >= 1 }
+        Player().stop()  // a player that never played leaves the sound alone
+        #expect(recorder.recording != nil)
+        NotificationCenter.default.post(
+            name: AVAudioSession.interruptionNotification, object: nil,
+            userInfo: [AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.began.rawValue])
+        try await until { recorder.recording == nil }
+        #expect(recorder.interrupted)
+        #expect(await recorder.finish("note"))
+        #expect(try await phone.store.note("note")?.voiceId != nil)
     }
 
     @Test func `a file without sound is no recording`() async throws {
@@ -206,5 +253,94 @@ struct FileTests {
         #expect(URL(string: Build.this.server)?.host() != nil)
         #expect(Build.this.number > 0)
         #expect(!Build.this.wayBack.isEmpty)
+    }
+}
+
+@MainActor struct IssuingTests {
+    /// Says yes and remembers what it was asked to sign.
+    private final class Owner: Approver {
+        let signed = Locked<[String]>([])
+        let hasLock = true
+
+        func approve(_ words: String, _ command: String, _ target: String, _ fingerprint: String) async -> Approved {
+            signed.change { $0.append("\(command) \(target) \(fingerprint)") }
+            return .yes(Approval(fingerprint: fingerprint, key: newId(), signature: "signed"))
+        }
+    }
+
+    private let phone: Phone
+    private let owner = Owner()
+    private let model: Issuing
+    private let draft = changed(Document(id: "quote", version: 1)) {
+        ($0.fingerprint, $0.complete) = (String(repeating: "a", count: 64), true)
+    }
+
+    init() throws {
+        phone = try Phone()
+        model = Issuing(
+            "quote", phone.store, phone.sync, Online(api: phone.api, store: phone.store), phone.courier, owner,
+            opened: { _ in false })
+    }
+
+    private func answer(_ call: String, _ replies: Reply...) { phone.server.state.change { $0.instead[call] = replies } }
+
+    private func paper(_ document: Document) throws -> Reply { Reply(status: 200, text: try document.record.text()) }
+
+    private func rest() async throws { try await until { !model.busy } }
+
+    @Test func `issuing signs the fingerprint that was on the screen, and a lost answer never makes a second number`()
+        async throws {
+        let issued = changed(draft) { ($0.version, $0.state, $0.number) = (2, States.issued, "Q-0001") }
+        answer("GET /documents/quote", try paper(draft))
+        phone.server.state.change { $0.losesAll = ["POST /documents/quote/issue"] }
+        model.load()
+        try await rest()
+        #expect(model.shown == draft)
+        #expect(model.ready)
+        model.approve()
+        try await rest()
+        #expect(model.trouble?.code == "issue_unanswered")
+        #expect(owner.signed.value == ["issue quote " + draft.fingerprint])
+        let key = try #require(model.unanswered?.approval.key)
+
+        phone.server.state.change { $0.losesAll = [] }
+        answer("POST /documents/quote/issue", try paper(issued))
+        model.askAgain()
+        #expect(model.unanswered?.approval.key == key, "the same tap has the same key")
+        try await rest()
+        #expect(model.shown?.number == "Q-0001")
+        #expect(owner.signed.value.count == 1, "the owner is not asked twice for one tap")
+    }
+
+    @Test func `changed payment details must be ticked before issuing, and once more when they change again`()
+        async throws {
+        let first = changed(draft) { $0.detailsChanged = true }
+        let other = changed(first) {
+            ($0.fingerprint, $0.business.paymentWords) = (String(repeating: "e", count: 64), "Another account")
+        }
+        answer("GET /documents/quote", try paper(first), try paper(other))
+        answer("POST /documents/quote/issue", problem(409, "changed_elsewhere"))
+        model.load()
+        try await rest()
+        #expect(!model.ready)
+        model.approve()
+        #expect(!model.busy)
+        #expect(owner.signed.value.isEmpty)
+        model.ticked = true
+        model.approve()
+        try await rest()
+        #expect(model.shown?.business.paymentWords == "Another account")
+        #expect(!model.ticked)
+        #expect(!model.ready)
+    }
+
+    @Test func `nothing is shown for signing while a change of it waits on this phone`() async throws {
+        try await phone.store.save(draft)
+        phone.server.state.change { $0.instead["PUT /documents/quote"] = [problem(422, "check_fields")] }
+        model.load()
+        try await rest()
+        #expect(model.trouble?.code == "parked_first")
+        #expect(model.shown == nil)
+        #expect(!model.ready)
     }
 }

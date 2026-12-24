@@ -38,11 +38,25 @@ final class Photos {
         if busy > 0 { await withCheckedContinuation { waiting.append($0) } }
     }
 
-    /// False when this picture cannot be read or the phone is full.
-    func add(_ picture: Data, to note: String, largest: Int) async -> Bool {
+    enum Outcome { case added, broken, tooMany, notSaved, noNote }
+
+    struct TooMany: Error {}
+
+    /// What could not be written, for another try. Only as long as the app runs: a full phone keeps nothing.
+    private(set) var unsaved: [String: [Data]] = [:]
+
+    func takeUnsaved(_ note: String) -> [Data] { unsaved.removeValue(forKey: note) ?? [] }
+
+    func add(_ picture: Data, to note: String, largest: Int, most: Int) async -> Outcome {
+        let done = await write(picture, note, largest, most)
+        if done == .notSaved { unsaved[note, default: []].append(picture) }
+        return done
+    }
+
+    private func write(_ picture: Data, _ note: String, _ largest: Int, _ most: Int) async -> Outcome {
         let store = store
         return await Task.detached {
-            guard let content = Self.smaller(picture, largest: largest) else { return false }
+            guard let content = Self.smaller(picture, largest: largest) else { return .broken }
             let id = newId()
             let target = store.files.note("\(id).jpg")
             do {
@@ -50,10 +64,15 @@ final class Photos {
                 let file = FileRow(
                     id: id, kind: "photo", name: target.lastPathComponent, sha256: hex(sha256(content)),
                     size: content.count)
-                return try await store.addFile(file, to: note) { $0.photoIds.append(id) }
+                let added = try await store.addFile(file, to: note) {
+                    // Counted here, because several choices can be on their way at once.
+                    guard $0.photoIds.count < most else { throw TooMany() }
+                    $0.photoIds.append(id)
+                }
+                return added ? .added : .noNote
             } catch {
                 store.files.remove(target)
-                return false
+                return error is TooMany ? .tooMany : .notSaved
             }
         }.value
     }

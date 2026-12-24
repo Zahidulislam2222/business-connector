@@ -35,6 +35,53 @@ struct SyncTests {
         #expect(try await store.addFile(row, to: note) { $0.photoIds = ["photo"] })
     }
 
+    @Test func `a loop that is still ending does not silence the one that came after it`() async throws {
+        let slow = Locked(false)
+        server.state.change { $0.meanwhile["GET /changes"] = {
+            while !slow.value { try await Task.sleep(for: .milliseconds(5)) }
+        } }
+        let old = Task { await phone.courier.whileOpen() }
+        try await until { server.count("GET /changes") == 1 }
+        old.cancel()  // to the background and back while a sync hangs
+        let new = Task { await phone.courier.whileOpen() }
+        try await Task.sleep(for: .milliseconds(50))
+        slow.change { $0 = true }
+        await old.value
+        #expect(phone.courier.isOpen, "otherwise nothing is asked for again while a note is being read")
+        try await until { server.count("GET /changes") >= 2 }
+        try await Task.sleep(for: .milliseconds(100))
+        let before = server.count("GET /changes")
+        // Several times, because each must reach the loop that is left.
+        for more in 1...3 {
+            phone.courier.ask()
+            try await until { server.count("GET /changes") >= before + more }
+        }
+        new.cancel()
+        await new.value
+        #expect(!phone.courier.isOpen)
+    }
+
+    @Test func `a bell wakes everybody who sleeps, also when one is being stopped`() async throws {
+        let bell = Bell()
+        let first = Task { await bell.sleep(milliseconds: 60_000) }
+        try await Task.sleep(for: .milliseconds(30))
+        let second = Task { await bell.sleep(milliseconds: 60_000) }
+        try await Task.sleep(for: .milliseconds(30))
+        first.cancel()
+        #expect(await first.value == false)
+        await bell.ring()
+        #expect(await second.value)
+    }
+
+    @Test func `words are kept only for a message that is here`() async throws {
+        server.put(Message(id: "m", version: 1))
+        await sync.run()
+        try await store.keepWords("typed", of: "m")
+        try await store.keepWords("typed", of: "gone")
+        #expect(try await store.value(Values.message("m")) == "typed")
+        #expect(try await store.value(Values.message("gone")) == nil)
+    }
+
     // Work without a signal
 
     @Test func `work without a signal waits, survives a stop of the app and then arrives once`() async throws {

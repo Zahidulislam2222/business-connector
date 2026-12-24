@@ -247,9 +247,16 @@ final class Store: Sendable {
 
     func file(_ id: String) async throws -> FileRow? { try await read { try $0.file(id) } }
 
-    /// False when the note was deleted meanwhile. Then the file goes too.
+    /// What the owner typed over a message. Nothing is kept for a message that is not here any more.
+    func keepWords(_ text: String, of message: String) async throws {
+        try await write { work in
+            if try work.find(.message, message) != nil { try work.put(Values.message(message), text) }
+        }
+    }
+
+    /// False when the note was deleted meanwhile. Then the file goes too. What `how` throws stops all of it.
     func addFile(
-        _ file: FileRow, to note: String, _ how: @escaping @Sendable (inout UnsavedNote) -> Void
+        _ file: FileRow, to note: String, _ how: @escaping @Sendable (inout UnsavedNote) throws -> Void
     ) async throws -> Bool {
         let added = try await write { work in
             guard let old = try work.note(note) else { return false }

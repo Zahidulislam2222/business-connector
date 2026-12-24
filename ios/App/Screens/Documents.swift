@@ -58,6 +58,6 @@ struct Documents: View {
 
     private func make(_ kind: String) {
         let document = Document(new: kind, for: shelf.profile)
-        services.act({ try await services.store.save(document) }) { go.to(.draft(document.id)) }
+        services.make({ try await services.store.save(document) }) { go.to(.draft(document.id)) }
     }
 }

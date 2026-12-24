@@ -196,9 +196,9 @@ struct Seen<Value: Kept>: Equatable, Sendable, Identifiable {
 }
 
 /// `value` with some of its fields changed.
-func changed<T>(_ value: T, _ change: (inout T) -> Void) -> T {
+func changed<T>(_ value: T, _ change: (inout T) throws -> Void) rethrows -> T {
     var copy = value
-    change(&copy)
+    try change(&copy)
     return copy
 }
 

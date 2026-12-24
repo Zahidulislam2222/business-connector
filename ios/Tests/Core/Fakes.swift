@@ -46,6 +46,16 @@ func api(_ carrier: any Carrier, _ vault: Vault, now: @escaping Clock = systemCl
 
 struct Lost: Error {}
 
+struct TooSlow: Error {}
+
+@MainActor func until(_ what: @MainActor () -> Bool) async throws {
+    for _ in 0..<1000 {
+        if what() { return }
+        try await Task.sleep(for: .milliseconds(10))
+    }
+    throw TooSlow()
+}
+
 func problem(_ status: Int, _ code: String, _ more: String = "") -> Reply {
     Reply(status: status, text: #"{"error":"\#(code)","message":"The server's words"\#(more)}"#)
 }

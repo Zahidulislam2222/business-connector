@@ -70,14 +70,16 @@ actor Gate {
     }
 }
 
-/// Wakes one sleeper early.
+/// Wakes sleepers early.
 actor Bell {
     private var rung = false
-    private var sleeper: CheckedContinuation<Bool, Never>?
+    /// For a moment there can be two: one that is being stopped, and the one after it.
+    private var sleepers: [Int: CheckedContinuation<Bool, Never>] = [:]
     private var night = 0
 
     func ring() {
-        if sleeper == nil { rung = true } else { wake(true) }
+        rung = sleepers.isEmpty
+        for tonight in sleepers.keys { wake(tonight, true) }
     }
 
     /// True when it was rung, false when the time is over or the task was stopped.
@@ -90,24 +92,17 @@ actor Bell {
         let tonight = night
         let clock = Task {
             try? await Task.sleep(for: .milliseconds(milliseconds))
-            morning(tonight)
+            wake(tonight, false)
         }
         defer { clock.cancel() }
         return await withTaskCancellationHandler {
-            await withCheckedContinuation { sleeper = $0 }
+            await withCheckedContinuation { sleepers[tonight] = $0 }
         } onCancel: {
-            Task { await morning(tonight) }
+            Task { await wake(tonight, false) }
         }
     }
 
-    private func morning(_ of: Int) {
-        if of == night { wake(false) }
-    }
-
-    private func wake(_ rung: Bool) {
-        sleeper?.resume(returning: rung)
-        sleeper = nil
-    }
+    private func wake(_ tonight: Int, _ rung: Bool) { sleepers.removeValue(forKey: tonight)?.resume(returning: rung) }
 }
 
 /// Milliseconds since 1970.

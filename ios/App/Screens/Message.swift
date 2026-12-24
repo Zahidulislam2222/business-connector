@@ -117,9 +117,15 @@ private struct ReadyMessage: View {
         }
         // What was typed stays, also when the app is closed.
         .onChange(of: text) { old, new in
-            if old != nil, let new { services.act { try await services.store.put(Values.message(message.id), new) } }
+            if old != nil, new != nil { keep() }
         }
+        .onDisappear(perform: keep)
         .sheet(item: $sharing) { ShareSheet(shared: $0) }
+    }
+
+    private func keep() {
+        guard let text else { return }
+        services.act { try await services.store.keepWords(text, of: message.id) }
     }
 
     private func share() {
