@@ -22,7 +22,7 @@ uv run python design/export.py --check     # after a change in design/tokens.jso
 bash deploy/rehearse.sh     # when something in deploy/ changed
 ```
 
-For the apps: the commands in the [Android](android/README.md) and [Windows](windows/README.md) guides.
+For the apps: the commands in the [Android](android/README.md), [iPhone](ios/README.md) and [Windows](windows/README.md) guides.
 
 Please open an issue before a larger change. The [license](LICENSE) lets you read, run and evaluate the code on your own computer and propose changes here; it does not grant other uses. By sending a change you agree that it may be used in this project.
 

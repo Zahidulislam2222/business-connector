@@ -4,7 +4,7 @@ Speak a job note on site, check the draft, issue the quote with the phone's unlo
 
 ![The list of documents, an issued invoice, and an example of an AI draft that still needs a price](../docs/img/android.png)
 
-How the app must behave is written in [`docs/apps.md`](../docs/apps.md), every address in [`contract/openapi.json`](../contract/openapi.json), the colors in [`design/tokens.json`](../design/tokens.json), and the look in [`DESIGN.md`](../DESIGN.md#android-and-windows-apps). A change of any of these starts there.
+How the app must behave is written in [`docs/apps.md`](../docs/apps.md), every address in [`contract/openapi.json`](../contract/openapi.json), the colors in [`design/tokens.json`](../design/tokens.json), and the look in [`DESIGN.md`](../DESIGN.md#android-iphone-and-windows-apps). A change of any of these starts there.
 
 ## Build and test
 

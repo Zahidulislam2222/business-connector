@@ -84,11 +84,13 @@ The connector keeps its own records: customers, a price list, quotes, invoices a
 flowchart LR
   subgraph devices[The owner's devices]
     android[Android app: Kotlin, Jetpack Compose, local copy and outbox]
+    iphone["iPhone app: Swift, SwiftUI, simulator only so far"]
     windows["Windows app: C#, WinUI 3"]
     browser[Browser: sign-in and approval]
   end
   claude[Claude] -->|OAuth token, MCP| caddy[Caddy, HTTPS]
   android -->|OAuth token, JSON API| caddy
+  iphone -->|OAuth token, JSON API| caddy
   windows -->|OAuth token, JSON API| caddy
   browser -->|password and one-time code| caddy
   caddy --> front
@@ -150,7 +152,7 @@ stateDiagram-v2
 
 | Choice | Why | Not chosen |
 |---|---|---|
-| Native apps: Kotlin with Jetpack Compose on Android, C# with WinUI 3 on Windows, Swift on iPhone later | each platform's own toolkit fits its habits, its accessibility tools and its store rules | one shared toolkit for all platforms |
+| Native apps: Kotlin with Jetpack Compose on Android, C# with WinUI 3 on Windows, Swift with SwiftUI on iPhone | each platform's own toolkit fits its habits, its accessibility tools and its store rules | one shared toolkit for all platforms |
 | The server owns prices, tax, totals, numbers and states | several apps cannot disagree about an invoice | rules inside each app |
 | One written contract in the repository: an OpenAPI file and rule cases as data | the server and every app are tested against the same file | each side with its own idea of the API |
 | Apps sign in through the system browser with OAuth 2.0 and PKCE, at their own addresses and in their own tables | the password is typed only on the sign-in page; a token for an app does not work at Claude's address, and the other way round | a password field inside the apps |
@@ -167,4 +169,4 @@ stateDiagram-v2
 
 ### Limits of this part
 
-Issuing needs a connection. The first version has one user for each business, no payments, no customer page, and no tax filing or e-invoicing network: it is not tax software. The iPhone app is planned and not started ([roadmap](roadmap.md), step 9). Removing an account waits a set time, and the owner can cancel it until then. Speech goes to Mistral AI through OpenRouter, text to Anthropic; photos go to no AI company. The [scored test](../evals/README.md) shows how well that works, with invented notes and computer voices only. Before any real data is used, see [law and privacy](legal.md).
+Issuing needs a connection. The first version has one user for each business, no payments, no customer page, and no tax filing or e-invoicing network: it is not tax software. The iPhone app is being built and has only been tested on a simulator ([roadmap](roadmap.md), step 9). Removing an account waits a set time, and the owner can cancel it until then. Speech goes to Mistral AI through OpenRouter, text to Anthropic; photos go to no AI company. The [scored test](../evals/README.md) shows how well that works, with invented notes and computer voices only. Before any real data is used, see [law and privacy](legal.md).

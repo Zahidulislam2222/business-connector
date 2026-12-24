@@ -3,7 +3,7 @@
 | Read this | If you want to know |
 |---|---|
 | [Architecture](architecture.md) | how the parts work together, why they were chosen, and the part for job paperwork and own apps |
-| [Apps](apps.md) | how the Android and Windows apps behave; how to build them: [Android](../android/README.md), [Windows](../windows/README.md) |
+| [Apps](apps.md) | how the Android, iPhone and Windows apps behave; how to build them: [Android](../android/README.md), [iPhone](../ios/README.md), [Windows](../windows/README.md) |
 | [What Claude can use](tools.md) | the 16 tools, their inputs and their limits |
 | [Security](../SECURITY.md) | how to report a problem, the threats and the controls |
 | [Law and privacy](legal.md) | which rules matter, what is in place and what a customer launch needs |
