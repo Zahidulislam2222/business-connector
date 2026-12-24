@@ -1,0 +1,53 @@
+# For a short time only: which way makes the buttons in the dark band readable on iOS 26?
+name: iphone-glass
+on:
+  push:
+    branches: [feat/iphone-app]
+    paths: [".github/glass/**", ".github/workflows/ios-glass.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: iphone-glass
+  cancel-in-progress: true
+jobs:
+  look:
+    if: github.event.repository.private == false
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {machine: macos-26, phone: iPhone 17}
+          - {machine: xcode-27, phone: iPhone 18 Pro}
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Look
+        working-directory: .github/glass
+        env:
+          PHONE: ${{ matrix.phone }}
+        run: |
+          sudo mdutil -a -i off
+          brew install xcodegen
+          xcodegen generate
+          mkdir -p out
+          xcodebuild -project Glass.xcodeproj -scheme Glass -destination "platform=iOS Simulator,name=$PHONE" -derivedDataPath dd build > out/build.log 2>&1 || { grep error: out/build.log; exit 1; }
+          id=$(xcrun simctl list devices available --json | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print([p["udid"] for s in sorted(d) for p in d[s] if p["name"]==sys.argv[1]][-1])' "$PHONE")
+          xcrun simctl bootstatus "$id" -b > /dev/null
+          pkill -x mediaanalysisd || true
+          xcrun simctl install "$id" dd/Build/Products/Debug-iphonesimulator/Glass.app
+          for look in light dark; do
+            xcrun simctl ui "$id" appearance $look
+            for way in a b c d e f g h i; do
+              xcrun simctl launch --terminate-running-process --stderr="$PWD/out/$look-$way.txt" "$id" test.glass -way $way || true
+              sleep 12
+              xcrun simctl io "$id" screenshot "out/$look-$way.png" || true
+            done
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: glass-${{ matrix.phone }}
+          path: .github/glass/out
