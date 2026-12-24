@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# The checks that need a Mac with Xcode: bash ios/Tests/gates.sh build|parts|job|phone|pictures
+set -euo pipefail
+cd "$(dirname "$0")/.."
+out="$PWD/DerivedData"
+mkdir -p "$out/pictures"
+
+phone() {  # the first iPhone of the newest iOS on this Mac
+  if [ ! -s "$out/phone" ]; then
+    xcrun simctl list devices available --json | python3 -c '
+import json, re, sys
+found = json.load(sys.stdin)["devices"]
+def age(name): return [int(n) for n in re.findall(r"\d+", name.rsplit(".", 1)[-1])]
+systems = sorted((s for s in found if ".iOS-" in s), key=age, reverse=True)
+print(next(d["udid"] for s in systems for d in found[s] if d["name"].startswith("iPhone")))' > "$out/phone"
+    xcrun simctl boot "$(cat "$out/phone")" >&2 || true
+    xcrun simctl bootstatus "$(cat "$out/phone")" -b >&2
+  fi
+  cat "$out/phone"
+}
+
+xcode() {  # only what matters goes to the screen; all of it is kept beside the pictures
+  local name=$1 result=0; shift
+  xcodebuild -project BusinessConnector.xcodeproj -scheme BusinessConnector -derivedDataPath "$out" "$@" \
+    > "$out/pictures/$name.log" 2>&1 || result=$?
+  grep -E "error:|warning:|✘|Executed|Test run with|AUDIT|\*\* " "$out/pictures/$name.log" | sort -u | head -150 || true
+  return $result
+}
+
+tests() {  # the result must not be there from an earlier run
+  xcode "$1" test-without-building -destination "platform=iOS Simulator,id=$(phone)" -parallel-testing-enabled NO \
+    -only-testing:"$2" -resultBundlePath "$out/$1.xcresult"
+}
+
+serve() {
+  local base; base="$(brew --prefix postgresql@18)/bin"
+  export BC_TEST_ADMIN_URL="postgresql://postgres:throwaway@127.0.0.1:55418/postgres"
+  if [ ! -d "$out/db" ]; then
+    echo throwaway > "$out/word"
+    LC_ALL=C "$base/initdb" -D "$out/db" -U postgres -A scram-sha-256 --pwfile="$out/word" -E UTF8 --locale=C > /dev/null
+    LC_ALL=C "$base/pg_ctl" -D "$out/db" -w -l "$out/db.log" -o "-p 55418 -k /tmp" start > /dev/null
+  fi
+  (cd .. && nohup uv run python ios/Tests/server.py "$out/account.json" > "$out/pictures/server.log" 2>&1 &)
+  for _ in $(seq 60); do
+    if curl -fs http://localhost:8400/readyz > /dev/null; then return; fi
+    sleep 1
+  done
+  tail -30 "$out/pictures/server.log"
+  return 1
+}
+
+word() { python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' "$out/account.json" "$1"; }
+
+case "${1:-}" in
+  build) xcode build build-for-testing -destination "platform=iOS Simulator,id=$(phone)" ;;
+  parts) tests parts BusinessConnectorTests ;;
+  job)
+    serve
+    # xcodebuild hands TEST_RUNNER_X to the test as X.
+    TEST_RUNNER_BC_EMAIL=$(word email)
+    TEST_RUNNER_BC_PASSWORD=$(word password)
+    TEST_RUNNER_BC_CODE_SECRET=$(word secret)
+    export TEST_RUNNER_BC_EMAIL TEST_RUNNER_BC_PASSWORD TEST_RUNNER_BC_CODE_SECRET
+    tests job BusinessConnectorScreenTests
+    ;;
+  phone)
+    xcode phone build -configuration Release -destination "generic/platform=iOS" CODE_SIGNING_ALLOWED=NO
+    app="$out/Build/Products/Release-iphoneos/BusinessConnector.app"
+    # The simulated unlock and its ordinary keys must not be in anything that runs on a phone.
+    if strings -a "$app/BusinessConnector" | grep "simulated-unlock"; then
+      echo "the simulated unlock is in a build for a phone"
+      exit 1
+    fi
+    test "$(/usr/libexec/PlistBuddy -c 'Print BCServer' "$app/Info.plist")" = "https://connect.mehzsolution.com"
+    test "$(/usr/libexec/PlistBuddy -c 'Print BCWayBack' "$app/Info.plist")" = "https://connect.mehzsolution.com/app/back"
+    test -f "$app/PrivacyInfo.xcprivacy"
+    ;;
+  pictures)
+    if [ -d "$out/job.xcresult" ]; then
+      xcrun xcresulttool export attachments --path "$out/job.xcresult" --output-path "$out/pictures/job" || true
+    fi
+    ;;
+  *) echo "build, parts, job, phone or pictures"; exit 2 ;;
+esac

@@ -144,7 +144,7 @@ def approval_text(command: str, target: str, fingerprint: str, key: str) -> byte
 
 
 def read_approval_key(text: str) -> bytes:
-    """A P-256 key (Android) or an RSA key of 2048 bits or more (Windows Hello), as a public key in DER."""
+    """A P-256 key (Android, iPhone) or an RSA key of 2048 bits or more (Windows Hello), as a public key in DER."""
     raw = unb64(text)
     try:
         key = load_der_public_key(raw)
@@ -238,8 +238,10 @@ class AppAccess:
         return token
 
     def _known_return(self, client: AppClient, url: str) -> bool:
-        debug = self._settings.android_debug_return and client.platform == "android"
-        return is_known_return(client, url) or (debug and url == f"{self._settings.android_package}:/back")
+        own = self._settings
+        debug = {"android": own.android_debug_return, "ios": own.ios_debug_return}.get(client.platform, False)
+        name = own.ios_bundle if client.platform == "ios" else own.android_package
+        return is_known_return(client, url) or (debug and url == f"{name}:/back")
 
     def waiting(self, token: str) -> dict[str, Any] | None:
         row = AppRequest.objects.filter(token_hash=digest(token), expires_at__gt=timezone.now()).first()

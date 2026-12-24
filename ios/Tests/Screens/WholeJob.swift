@@ -1,0 +1,253 @@
+import CryptoKit
+import XCTest
+
+/// One whole job as an owner does it, with the real app and our own server on the same computer (Tests/server.py).
+/// Only the unlock is simulated, because a simulator has no Secure Enclave.
+@MainActor
+final class WholeJob: XCTestCase {
+    private let app = XCUIApplication()
+    private let words = ProcessInfo.processInfo.environment
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+    }
+
+    // Small steps
+
+    private func field(_ name: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(
+            format: "label == %@ AND (elementType == %d OR elementType == %d)", name,
+            XCUIElement.ElementType.textField.rawValue, XCUIElement.ElementType.textView.rawValue)).firstMatch
+    }
+
+    private func show(_ element: XCUIElement, _ name: String) {
+        XCTAssertTrue(element.waitForExistence(timeout: 20) || scroll(to: element), "not found: \(name)")
+        if !element.isHittable { _ = scroll(to: element) }
+    }
+
+    @discardableResult private func scroll(to element: XCUIElement) -> Bool {
+        for down in [true, false] {
+            for _ in 0..<12 {
+                if element.exists, element.isHittable { return true }
+                if down { app.swipeUp(velocity: .slow) } else { app.swipeDown(velocity: .slow) }
+            }
+        }
+        return false
+    }
+
+    private func tap(_ name: String) {
+        let button = app.buttons[name].firstMatch
+        show(button, name)
+        button.tap()
+    }
+
+    private func write(_ text: String, in name: String) {
+        let field = field(name)
+        show(field, name)
+        field.tap()
+        if !app.keyboards.firstMatch.waitForExistence(timeout: 5) { field.tap() }
+        if let old = field.value as? String, !old.isEmpty {
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count))
+        }
+        field.typeText(text)
+    }
+
+    private func see(_ text: String, seconds: TimeInterval = 30) {
+        let found = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+        XCTAssertTrue(found.waitForExistence(timeout: seconds), "not shown: \(text)")
+    }
+
+    private func picture(_ name: String) {
+        let picture = XCTAttachment(screenshot: app.screenshot())
+        picture.name = name
+        picture.lifetime = .keepAlways
+        add(picture)
+    }
+
+    private func back() { app.navigationBars.buttons.firstMatch.tap() }
+
+    /// The code of an authenticator app (RFC 6238).
+    private func code(_ secret: String) -> String {
+        let signs = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567")
+        var (bits, count, key) = (0, 0, Data())
+        for sign in secret.uppercased() {
+            guard let value = signs.firstIndex(of: sign) else { continue }
+            (bits, count) = (bits << 5 | value, count + 5)
+            if count >= 8 {
+                count -= 8
+                key.append(UInt8(bits >> count & 0xFF))
+                bits &= (1 << count) - 1
+            }
+        }
+        let step = UInt64(Date.now.timeIntervalSince1970 / 30)
+        let moment = Data((0..<8).reversed().map { UInt8(step >> ($0 * 8) & 0xFF) })
+        let sum = Array(HMAC<Insecure.SHA1>.authenticationCode(for: moment, using: SymmetricKey(data: key))).map(Int.init)
+        let at = sum[19] & 15
+        let number = ((sum[at] & 127) << 24 | sum[at + 1] << 16 | sum[at + 2] << 8 | sum[at + 3]) % 1_000_000
+        return String(format: "%06d", number)
+    }
+
+    private func signIn() throws {
+        let email = try XCTUnwrap(words["BC_EMAIL"], "start Tests/server.py and hand its account to the test")
+        let password = try XCTUnwrap(words["BC_PASSWORD"])
+        let secret = try XCTUnwrap(words["BC_CODE_SECRET"])
+        tap("Sign in")
+        let page = app.webViews.firstMatch
+        let first = page.textFields.firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 60), "the sign-in page did not open")
+        first.tap()
+        first.typeText(email)
+        let hidden = page.secureTextFields.firstMatch
+        hidden.tap()
+        hidden.typeText(password)
+        let last = page.textFields.element(boundBy: 1)
+        if !last.isHittable { page.swipeUp() }
+        last.tap()
+        last.typeText(code(secret) + "\n")
+        let allow = page.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Allow'")).firstMatch
+        XCTAssertTrue(allow.waitForExistence(timeout: 30), "the permission page did not come")
+        picture("02 permission in the browser")
+        if !allow.isHittable { page.swipeUp() }
+        allow.tap()
+    }
+
+    // The job
+
+    func testWholeJobFromSignInToPaid() throws {
+        app.launchArguments = ["-simulated-unlock", "yes"]
+        app.launch()
+        see("From a spoken note to a quote")
+        picture("01 welcome")
+        try signIn()
+
+        // Business details: legal name and payment words need the owner's approval.
+        tap("Business details")
+        write("Hill Plumbing Ltd", in: "Legal name")
+        write("2 Mill Lane, Leeds LS1 4AB", in: "Address")
+        write("Bank transfer to 00-00-00 00000000", in: "How to pay")
+        picture("03 business details")
+        tap("Save")
+        see("You approve exactly this")
+        picture("04 approve details")
+        tap("Approve")
+        see("AI can turn a note into a quote draft", seconds: 40)
+
+        // One price and one customer.
+        app.tabBars.buttons["Prices"].tap()
+        tap("Add a price")
+        write("Kitchen tap", in: "What is it?")
+        write("89.50", in: "Price in £")
+        tap("Save")
+        see("£89.50")
+        picture("05 prices")
+        app.tabBars.buttons["Customers"].tap()
+        tap("Add a customer")
+        write("Anna Cole", in: "Name")
+        write("9 High Street, Leeds LS2 7AA", in: "Address")
+        tap("Save")
+        see("Anna Cole")
+        picture("06 customers")
+
+        // The owner agrees to AI, types a note, and gets a draft.
+        app.tabBars.buttons["Jobs"].tap()
+        tap("Read about AI drafts")
+        picture("07 what AI gets")
+        tap("I agree. Switch AI drafts on")
+        see("AI drafts are on.")
+        back()
+        tap("Type a note")
+        write("Job for Anna Cole. Two kitchen taps and one old pipe to take away.", in: "What is the job?")
+        picture("08 note")
+        tap("Save note")
+        see("Draft made by AI", seconds: 90)
+        picture("09 jobs")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Draft made by AI'")).firstMatch.tap()
+        see("Made by AI. Check every line.")
+        picture("10 draft")
+
+        // AI found no price for one line, and this app never guesses one.
+        let pipe = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Take away old pipe'")).firstMatch
+        show(pipe, "the line without a price")
+        pipe.tap()
+        write("25", in: "Price in £")
+        picture("11 line")
+        tap("Done")
+        see("£204.00")
+        tap("Look and issue")
+        see("This is the whole paper", seconds: 60)
+        picture("12 look and issue")
+        app.buttons["Issue"].firstMatch.tap()
+        see("Issued, no answer yet", seconds: 60)
+        see("Share the PDF", seconds: 90)
+        picture("13 issued quote")
+
+        // The customer said yes: an invoice, and a message about it.
+        tap("Accepted")
+        tap("Make an invoice")
+        see("Invoice draft")
+        let look = app.buttons["Look and issue"].firstMatch
+        XCTAssertTrue(look.waitForExistence(timeout: 20))
+        expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: look)
+        waitForExpectations(timeout: 60)
+        look.tap()
+        see("This is the whole paper", seconds: 60)
+        app.buttons["Issue"].firstMatch.tap()
+        see("Issued, not paid yet", seconds: 60)
+        see("Share the PDF", seconds: 90)
+        tap("Write a message")
+        tap("Make the message")
+        XCTAssertTrue(app.buttons["I sent it"].waitForExistence(timeout: 60))
+        picture("14 message")
+        tap("I sent it")
+        tap("Paid")
+        XCTAssertTrue(app.buttons["Undo"].waitForExistence(timeout: 20))
+        picture("15 paid invoice")
+
+        // All of it is still here after a new start.
+        app.terminate()
+        app.launch()
+        app.tabBars.buttons["Documents"].tap()
+        tap("All")
+        see("Invoiced")
+        see("Paid")
+        try look(around: "light")
+        XCUIDevice.shared.appearance = .dark
+        try look(around: "dark")
+        XCUIDevice.shared.appearance = .light
+        app.terminate()
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"]
+        app.launch()
+        try look(around: "large text")
+    }
+
+    /// The main screens once more, with Apple's own check for people who see or tap less well.
+    private func look(around how: String) throws {
+        for name in ["Jobs", "Documents", "Customers", "Prices", "More"] {
+            app.tabBars.buttons[name].tap()
+            if name == "Documents" { tap("All") }
+            picture("\(how) \(name)")
+            try audit("\(how) \(name)")
+        }
+        app.tabBars.buttons["Documents"].tap()
+        let paper = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Anna Cole'")).firstMatch
+        show(paper, "a document")
+        paper.tap()
+        see("Kitchen taps")
+        picture("\(how) paper")
+        try audit("\(how) paper")
+        back()
+        app.tabBars.buttons["More"].tap()
+        tap("Settings")
+        picture("\(how) settings")
+        try audit("\(how) settings")
+        back()
+    }
+
+    private func audit(_ place: String) throws {
+        try app.performAccessibilityAudit { issue in
+            // Everything is said in the log first, and then it fails.
+            print("AUDIT \(place): \(issue.compactDescription) | \(issue.element?.label ?? "-")")
+            return false
+        }
+    }
+}

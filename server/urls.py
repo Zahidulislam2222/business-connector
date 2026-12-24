@@ -48,6 +48,7 @@ urlpatterns = [
     path("app/token", api_views.token, name="app_token"),
     path("app/back", pages.app_back, name="app_back"),
     path(".well-known/assetlinks.json", pages.asset_links, name="asset_links"),
+    path(".well-known/apple-app-site-association", pages.apple_app, name="apple_app"),
     path("api/v1/<path:path>", api_views.api, name="api"),
 ]
 handler404 = "connector.views.not_found"

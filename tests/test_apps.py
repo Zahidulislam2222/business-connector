@@ -12,7 +12,7 @@ from uuid import uuid4
 import httpx
 import psycopg
 import pytest
-from apps import ORIGIN, App, b64, pack
+from apps import BACK, ORIGIN, App, b64, pack
 from checks import WRONG, check
 from conftest import Business, in_thread
 
@@ -229,6 +229,50 @@ async def test_removing_a_device_ends_it_and_the_web_sign_ins(shop: Business) ->
     check((await pc.send("GET", "/me")).status_code == 200)
     check((await shop.web.get("/home")).status_code == 302)  # a lost phone may hold a web sign-in too
     check([d["name"] for d in (await pc.do("GET", "/devices"))["devices"]] == [f"{shop.name}'s windows"])
+
+
+def iphone(shop: Business, monkeypatch: pytest.MonkeyPatch, way_back: str) -> App:
+    monkeypatch.setitem(BACK, "ios", way_back)
+    app = App(shop, "ios", approves=False)
+    app.approval_key = app.key  # both keys of an iPhone are of the same kind
+    return app
+
+
+async def test_an_iphone_signs_in_and_approves(shop: Business, monkeypatch: pytest.MonkeyPatch) -> None:
+    app = await iphone(shop, monkeypatch, BACK["android"]).sign_in()
+    me = await app.do("GET", "/me")
+    check(me["device"]["platform"] == "ios" and me["device"]["can_approve"], me)
+    issued = await (await app.ready()).issue(await app.draft())
+    check(issued["number"], issued)
+    page = await shop.web.get("/account")
+    check("iPhone" in page.text, page.text)
+
+
+async def test_the_short_way_back_of_an_iphone_is_only_for_developers(
+    shop: Business, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    short = f"{shop.settings.ios_bundle}:/back"
+    check((await iphone(shop, monkeypatch, short).start()).status_code == 400)
+    monkeypatch.setitem(shop.settings.__dict__, "android_debug_return", True)
+    check((await iphone(shop, monkeypatch, short).start()).status_code == 400)
+    monkeypatch.setitem(shop.settings.__dict__, "ios_debug_return", True)
+    app = iphone(shop, monkeypatch, short)
+    done = await app.post(await app.type_password(await app.start()), "/app/allow", choice="allow")
+    check("intent:" not in done.text, done.text)  # only Android understands such a link
+    code = re.search(rf'content="0;url={short}\?code=([^&"]+)', done.text)
+    check(code is not None, done.text)
+    check((await app.swap(code[1])).status_code == 200)  # type: ignore[index]
+
+
+async def test_iphones_are_told_which_app_may_end_a_sign_in(
+    shop: Business, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    place = "/.well-known/apple-app-site-association"
+    check((await shop.web.get(place)).json() == {"webcredentials": {"apps": []}})
+    monkeypatch.setitem(shop.settings.__dict__, "ios_team", "A1B2C3D4E5")
+    answer = await shop.web.get(place)
+    check(answer.headers["content-type"] == "application/json", answer.headers)
+    check(answer.json() == {"webcredentials": {"apps": ["A1B2C3D4E5.com.mehzsolution.businessconnector"]}})
 
 
 async def test_an_old_app_is_asked_to_update_and_nothing_starts(shop: Business) -> None:

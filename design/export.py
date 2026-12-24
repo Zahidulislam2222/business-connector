@@ -1,4 +1,4 @@
-"""Writes the values of design/tokens.json into the page styles and both apps.
+"""Writes the values of design/tokens.json into the page styles and the apps.
 
 uv run python design/export.py          write
 uv run python design/export.py --check  only say whether something is out of date
@@ -48,6 +48,33 @@ def kotlin(tokens: dict[str, Any]) -> str:
     out += [f"    val {name} = {size}.dp" for name, size in tokens["space"].items()]
     out += [f"    val {name}Radius = {size}.dp" for name, size in tokens["radius"].items()]
     out += [f"    val target = {tokens['target']['android']}.dp", "}", ""]
+    return "\n".join(out)
+
+
+def swift(tokens: dict[str, Any]) -> str:
+    out = [f"// {NOTE}", "", "import SwiftUI", "import UIKit", ""]
+    out += ["/// Each color changes by itself between light and dark.", "enum Tint {"]
+    for name, color in tokens["colors"].items():
+        value = words(name)[0].lower() + words(name)[1:]
+        out.append(
+            f"    static let {value} = color(0x{color['light'][1:].upper()}, 0x{color['dark'][1:].upper()})"
+        )
+    out += [
+        "",
+        "    private static func color(_ light: UInt32, _ dark: UInt32) -> Color {",
+        "        Color(uiColor: UIColor { about in",
+        "            let value = about.userInterfaceStyle == .dark ? dark : light",
+        "            func part(_ shift: UInt32) -> CGFloat { CGFloat(value >> shift & 0xFF) / 255 }",
+        "            return UIColor(red: part(16), green: part(8), blue: part(0), alpha: 1)",
+        "        })",
+        "    }",
+        "}",
+        "",
+        "enum Space {",
+    ]
+    out += [f"    static let {name}: CGFloat = {size}" for name, size in tokens["space"].items()]
+    out += [f"    static let {name}Radius: CGFloat = {size}" for name, size in tokens["radius"].items()]
+    out += [f"    static let target: CGFloat = {tokens['target']['ios']}", "}", ""]
     return "\n".join(out)
 
 
@@ -101,6 +128,7 @@ def main() -> int:
         css: styles(tokens, css.read_text(encoding="utf-8")),
         ROOT / "android" / "app" / "src" / "main" / theme: kotlin(tokens),
         ROOT / "windows" / "BusinessConnector.App" / "Themes" / "Tokens.xaml": xaml(tokens),
+        ROOT / "ios" / "App" / "Tokens.swift": swift(tokens),
     }
     old = [path for path, text in wanted.items() if not path.exists() or path.read_text(encoding="utf-8") != text]
     if "--check" in sys.argv:

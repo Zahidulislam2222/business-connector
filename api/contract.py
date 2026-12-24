@@ -14,11 +14,12 @@ from .routes import ADDRESSES, Address
 
 CONTRACT = Path(__file__).resolve().parent.parent / "contract"
 REF = "#/components/schemas/{model}"
-ABOUT = """The API of the Business Connector apps for Android and Windows.
+ABOUT = """The API of the Business Connector apps for Android, iPhone and Windows.
 
 Every request needs three headers. `Authorization: DPoP <access token>`. `DPoP: <proof>`, a JWT signed with the
-device's own P-256 key as in RFC 9449, new for every request. `X-App-Version: android/12`, the platform and the
-whole-number version of the app; below the lowest supported version the answer is 426 `update_needed`.
+device's own P-256 key as in RFC 9449, new for every request. `X-App-Version: android/12`, the platform
+(`android`, `ios` or `windows`) and the whole-number version of the app; below the lowest supported version the
+answer is 426 `update_needed`.
 
 A problem is always a `Problem` object. Its `error` is a stable code and the app chooses its words by it:
 401 `sign_in_again`, `bad_proof`, or `clock_is_off` with `server_time`; 409 `changed_elsewhere` with `current`, the

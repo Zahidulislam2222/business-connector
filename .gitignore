@@ -81,3 +81,16 @@ local.properties
 /windows/**/bin/
 /windows/**/obj/
 /windows/**/AppPackages/
+
+# iPhone: signing files never come here, and the project file is made from ios/project.yml
+*.p8
+*.cer
+*.certSigningRequest
+*.mobileprovision
+*.provisionprofile
+/ios/**/.build/
+/ios/**/.swiftpm/
+/ios/*.xcodeproj/
+/ios/DerivedData/
+/ios/**/xcuserdata/
+/ios/App/Info.plist
