@@ -126,7 +126,12 @@ final class WholeJob: XCTestCase {
         type(password, into: page.secureTextFields.firstMatch)
         type(code(secret) + "\n", into: page.textFields.element(boundBy: 1))
         let allow = page.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Allow'")).firstMatch
-        XCTAssertTrue(allow.waitForExistence(timeout: 30), "the permission page did not come")
+        // The browser may ask to keep the password. Its question lies over the page and hides it from the test.
+        let keep = app.buttons["Not Now"].firstMatch
+        for _ in 0..<15 {
+            if keep.waitForExistence(timeout: 2) { keep.tap() } else if allow.exists { break }
+        }
+        XCTAssertTrue(allow.waitForExistence(timeout: 10), "the permission page did not come")
         picture("02 permission in the browser")
         if !allow.isHittable { page.swipeUp() }
         allow.tap()
