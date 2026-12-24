@@ -107,6 +107,7 @@ private struct Band: ViewModifier {
     let title: String
     let below: String?
     @Environment(\.dynamicTypeSize) private var size
+    @Environment(\.colorScheme) private var look
 
     func body(content: Content) -> some View {
         content
@@ -126,15 +127,47 @@ private struct Band: ViewModifier {
                     .accessibilityAddTraits(.isHeader)
                 }
             }
-            .toolbarBackground(Tint.mast, for: .navigationBar)
+            .toolbarBackground(ground, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
+            // The band is always dark, the tabs are not. Without this they become white on light gray at the side.
+            .toolbarColorScheme(look, for: .tabBar)
+            .background { DarkBar() }
             // On a phone with two screens the band starts below the edge, and the list would show above it.
             .overlay(alignment: .top) {
-                Tint.mast.ignoresSafeArea(edges: [.top, .horizontal]).frame(height: 0)
+                ground.ignoresSafeArea(edges: [.top, .horizontal]).frame(height: 0)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
+    }
+
+    /// The bar is dark in both looks. A color that follows the bar would always be the one for the dark look.
+    private var ground: Color {
+        var around = EnvironmentValues()
+        around.colorScheme = look
+        return Color(Tint.mast.resolve(in: around))
+    }
+}
+
+/// Since iOS 26 the buttons in the band lie on glass that is as light as the phone, not as the band. White words
+/// cannot be read on it, so the bar itself is told that it is dark.
+private struct DarkBar: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> Finder { Finder() }
+
+    func updateUIViewController(_ finder: Finder, context: Context) {}
+
+    final class Finder: UIViewController {
+        override func didMove(toParent parent: UIViewController?) {
+            super.didMove(toParent: parent)
+            darken()
+        }
+
+        override func viewWillAppear(_ animated: Bool) {
+            super.viewWillAppear(animated)
+            darken()
+        }
+
+        private func darken() { navigationController?.navigationBar.overrideUserInterfaceStyle = .dark }
     }
 }
 
@@ -154,7 +187,7 @@ private struct Dock<Content: View>: View {
             .frame(maxWidth: 640)
             .frame(maxWidth: .infinity)
             .background { Tint.card.ignoresSafeArea() }
-            .overlay(alignment: .top) { Tint.hairline.frame(height: 1) }
+            .overlay(alignment: .top) { Tint.hairline.ignoresSafeArea(edges: .horizontal).frame(height: 1) }
     }
 }
 

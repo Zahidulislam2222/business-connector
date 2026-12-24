@@ -61,6 +61,11 @@ final class WholeJob: XCTestCase {
         XCTAssertTrue(found.waitForExistence(timeout: seconds), "not shown: \(text)")
     }
 
+    private func comes(_ what: String, _ element: XCUIElement, seconds: TimeInterval) -> Bool {
+        let state = XCTNSPredicateExpectation(predicate: NSPredicate(format: what), object: element)
+        return XCTWaiter().wait(for: [state], timeout: seconds) == .completed
+    }
+
     private func picture(_ name: String) {
         let picture = XCTAttachment(screenshot: app.screenshot())
         picture.name = name
@@ -106,8 +111,7 @@ final class WholeJob: XCTestCase {
     private func type(_ text: String, into field: XCUIElement) {
         for _ in 0..<6 {
             field.tap()
-            let focus = expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: field)
-            if XCTWaiter().wait(for: [focus], timeout: 3) == .completed { return field.typeText(text) }
+            if comes("hasKeyboardFocus == true", field, seconds: 3) { return field.typeText(text) }
             let middle = app.webViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
             middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: -120)))
         }
@@ -221,8 +225,7 @@ final class WholeJob: XCTestCase {
         see("Invoice draft")
         let next = app.buttons["Look and issue"].firstMatch
         XCTAssertTrue(next.waitForExistence(timeout: 20))
-        expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: next)
-        waitForExpectations(timeout: 60)
+        XCTAssertTrue(comes("isEnabled == true", next, seconds: 60), "the invoice draft cannot be issued")
         next.tap()
         see("This is the whole paper", seconds: 60)
         app.buttons["Issue"].firstMatch.tap()
@@ -285,10 +288,21 @@ final class WholeJob: XCTestCase {
         back()
     }
 
+    /// Printed at once, so that it is also there when the job stops before its end. Three things do not fail the job:
+    /// what the keyboard covers, words that scroll inside a field of one line, and "Dynamic Type partially
+    /// unsupported". The last one also names words that only left the screen when the text grew; for it, the main
+    /// screens are looked at with the largest text.
     private func audit(_ place: String) throws {
+        let keyboard = app.keyboards.firstMatch
+        let covered = keyboard.exists ? keyboard.frame : .null
         try app.performAccessibilityAudit { issue in
-            self.findings.append("\(place): \(issue.compactDescription) | \(issue.element?.label ?? "-")")
-            print("AUDIT \(self.findings.last ?? "")")  // also there when the job stops before its end
+            let element = issue.element
+            let line = "\(place): \(issue.compactDescription) | \(element?.label ?? "-")"
+            let known = issue.auditType == .dynamicType
+                || issue.auditType == .textClipped && element?.elementType == .textField
+                || element?.frame.intersects(covered) == true
+            print("AUDIT\(known ? " (known)" : "") \(line)")
+            if !known { self.findings.append(line) }
             return true
         }
     }
