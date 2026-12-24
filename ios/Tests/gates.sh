@@ -30,6 +30,12 @@ ready() {  # a simulator that just started keeps the Mac busy for minutes, and t
   local app=com.mehzsolution.businessconnector
   busy
   xcrun simctl bootstatus "$(phone)" -b > /dev/null
+  # A new simulator looks through its sample photos for many minutes and takes the whole Mac. Nothing here needs that.
+  for service in mediaanalysisd photoanalysisd; do
+    xcrun simctl spawn "$(phone)" launchctl disable "system/com.apple.$service" || true
+    xcrun simctl spawn "$(phone)" launchctl bootout "system/com.apple.$service" || true
+    pkill -x "$service" || true
+  done
   xcrun simctl install "$(phone)" "$out/Build/Products/Debug-iphonesimulator/BusinessConnector.app"
   # The tests record for a second. Nobody is there to answer the question of the iPhone.
   xcrun simctl privacy "$(phone)" grant microphone "$app"
@@ -76,16 +82,6 @@ word() { python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))[sys.ar
 
 case "${1:-}" in
   build) xcode build build-for-testing -destination "platform=iOS Simulator,id=$(phone)" ;;
-  measure)  # for a short time only, with ios-band.yml: what the app costs while nobody touches it
-    {
-      ready
-      xcrun simctl launch "$(phone)" com.mehzsolution.businessconnector
-      for _ in $(seq 6); do sleep 10; busy; ps -Aceo %cpu,rss,comm | grep BusinessConn || true; done
-      xcrun simctl terminate "$(phone)" com.mehzsolution.businessconnector || true
-      tests "$2" BusinessConnectorTests
-      busy
-    } 2>&1 | tee "$out/pictures/$2.txt"
-    ;;
   parts)
     ready
     tests parts BusinessConnectorTests
