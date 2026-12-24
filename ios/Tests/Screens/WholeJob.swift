@@ -185,11 +185,11 @@ final class WholeJob: XCTestCase {
         tap("Accepted")
         tap("Make an invoice")
         see("Invoice draft")
-        let look = app.buttons["Look and issue"].firstMatch
-        XCTAssertTrue(look.waitForExistence(timeout: 20))
-        expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: look)
+        let next = app.buttons["Look and issue"].firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 20))
+        expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: next)
         waitForExpectations(timeout: 60)
-        look.tap()
+        next.tap()
         see("This is the whole paper", seconds: 60)
         app.buttons["Issue"].firstMatch.tap()
         see("Issued, not paid yet", seconds: 60)
@@ -210,6 +210,7 @@ final class WholeJob: XCTestCase {
         tap("All")
         see("Invoiced")
         see("Paid")
+        continueAfterFailure = true  // from here all findings are wanted, not only the first
         try look(around: "light")
         XCUIDevice.shared.appearance = .dark
         try look(around: "dark")
