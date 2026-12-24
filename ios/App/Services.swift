@@ -2,7 +2,7 @@ import AuthenticationServices
 import Foundation
 import Network
 import Observation
-import UIKit
+import SwiftUI
 
 /// The two addresses of this build, from project.yml.
 struct Build: Sendable {
@@ -50,7 +50,7 @@ final class Services {
     /// Something the owner did could not be written down. It is never silently given up.
     var notSaved = false
 
-    @ObservationIgnored private let signIn: SignIn
+    @ObservationIgnored private let signer: SignIn
     @ObservationIgnored private let signal = NWPathMonitor()
 
     init(build: Build = .this) throws {
@@ -71,7 +71,7 @@ final class Services {
         sync = Sync(store, api, vault, account)
         online = Online(api: api, store: store)
         courier = Courier(sync, store)
-        signIn = SignIn(
+        signer = SignIn(
             server: build.server, wayBack: build.wayBack, deviceName: UIDevice.current.model, vault: vault, keys: keys,
             api: api)
         recorder = Recorder(store)
@@ -122,11 +122,11 @@ final class Services {
             defer { signingIn = false }
             do {
                 try await account.beforeSignIn()
-                let address = try signIn.begin()
+                let address = try signer.begin()
                 let back = try await browser.authenticate(
                     using: address, callback: build.callback, preferredBrowserSession: .ephemeral,
                     additionalHeaderFields: [:])
-                signInAnswer = try await signIn.finish(back)
+                signInAnswer = try await signer.finish(back)
                 if signInAnswer == .done { courier.ask() }
             } catch let closed as ASWebAuthenticationSessionError where closed.code == .canceledLogin {
                 // The owner closed the browser.

@@ -17,10 +17,12 @@ final class Doing {
     private(set) var busy = false
     var trouble: Trouble?
 
+    func ask<T: Sendable>(_ question: @escaping @MainActor () async -> Answer<T>) { ask(question) { _ in } }
+
     func ask<T: Sendable>(
         _ question: @escaping @MainActor () async -> Answer<T>,
         refused: @escaping @MainActor (Problem) -> Bool = { _ in false },
-        then: @escaping @MainActor (T) async -> Void = { _ in }
+        then: @escaping @MainActor (T) async -> Void
     ) {
         if busy { return }
         busy = true

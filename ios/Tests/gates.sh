@@ -13,8 +13,7 @@ found = json.load(sys.stdin)["devices"]
 def age(name): return [int(n) for n in re.findall(r"\d+", name.rsplit(".", 1)[-1])]
 systems = sorted((s for s in found if ".iOS-" in s), key=age, reverse=True)
 print(next(d["udid"] for s in systems for d in found[s] if d["name"].startswith("iPhone")))' > "$out/phone"
-    xcrun simctl boot "$(cat "$out/phone")" >&2 || true
-    xcrun simctl bootstatus "$(cat "$out/phone")" -b >&2
+    xcrun simctl boot "$(cat "$out/phone")" >&2 || true  # it starts while the app is built
   fi
   cat "$out/phone"
 }
@@ -28,6 +27,7 @@ xcode() {  # only what matters goes to the screen; all of it is kept beside the 
 }
 
 tests() {  # the result must not be there from an earlier run
+  xcrun simctl bootstatus "$(phone)" -b > /dev/null
   xcode "$1" test-without-building -destination "platform=iOS Simulator,id=$(phone)" -parallel-testing-enabled NO \
     -only-testing:"$2" -resultBundlePath "$out/$1.xcresult"
 }

@@ -29,7 +29,7 @@ final class DetailsSender {
     private func send(_ services: Services, _ approval: Approval?) {
         guard let wanted else { return }
         var sent: Profile?
-        doing.ask({
+        doing.ask({ () async -> Answer<Profile> in
             await services.sync.run(quick: true)  // smaller changes of this phone that still wait go first
             guard let (profile, version) = try? await wanted() else { return .no(Problem(error: "not_saved")) }
             sent = profile

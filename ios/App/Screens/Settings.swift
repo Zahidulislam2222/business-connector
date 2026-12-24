@@ -305,7 +305,7 @@ struct DevicesScreen: View {
             asked: Binding { removing != nil } set: { if !$0 { removing = nil } }
         ) {
             guard let id = removing?.id else { return }
-            doing.ask({
+            doing.ask({ () async -> Answer<Devices> in
                 if case .no(let problem) = await services.online.removeDevice(id) { return .no(problem) }
                 return await services.online.devices()
             })
