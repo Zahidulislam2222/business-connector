@@ -20,8 +20,6 @@ permissions:
 concurrency:
   group: iphone-${{ github.ref }}
   cancel-in-progress: true
-env:
-  XCODEGEN: 9a5e725b6f576216344d5d8f90e3ecab26672501  # 2.49.1
 jobs:
   engine:
     runs-on: ubuntu-latest
@@ -49,17 +47,12 @@ jobs:
       - name: Tools
         run: |
           xcodebuild -version
-          brew install uv postgresql@18
+          brew install uv postgresql@18 xcodegen
           uv sync --frozen
           uv run python design/export.py --check
           uv run python ios/words.py --check
       - name: Xcode project
-        run: |
-          git init --quiet "$RUNNER_TEMP/XcodeGen"
-          git -C "$RUNNER_TEMP/XcodeGen" fetch --quiet --depth 1 https://github.com/yonaskolb/XcodeGen.git "$XCODEGEN"
-          git -C "$RUNNER_TEMP/XcodeGen" checkout --quiet FETCH_HEAD
-          swift build --package-path "$RUNNER_TEMP/XcodeGen" -c release --product xcodegen
-          "$RUNNER_TEMP/XcodeGen/.build/release/xcodegen" generate --spec ios/project.yml
+        run: xcodegen generate --spec ios/project.yml
       - name: Build the app and its tests
         run: bash ios/Tests/gates.sh build
       - name: Tests of the parts

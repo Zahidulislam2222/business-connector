@@ -24,14 +24,14 @@ final class Recorder {
     @ObservationIgnored private var meter: Task<Void, Never>?
     @ObservationIgnored private var watch: Task<Void, Never>?
 
-    private static let raw = "aac"
-    private static let rate = 44_100
-    private static let bits = 64_000
-    private static let spareBytes = 200_000
-    private static let spareSeconds = 2
+    nonisolated private static let raw = "aac"
+    nonisolated private static let rate = 44_100
+    nonisolated private static let bits = 64_000
+    nonisolated private static let spareBytes = 200_000
+    nonisolated private static let spareSeconds = 2
     /// So much of a recording is lost at most when the battery dies while speaking.
-    private static let settleSeconds = 5
-    private static let quietest = -50.0  // decibels that still count as silence
+    nonisolated private static let settleSeconds = 5
+    nonisolated private static let quietest = -50.0  // decibels that still count as silence
 
     init(_ store: Store) {
         self.store = store

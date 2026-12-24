@@ -122,7 +122,7 @@ private struct Pdf: View {
     @State private var sharing: Shared?
     @State private var saving: FileCopy?
 
-    private static let pagesShown = 10
+    nonisolated private static let pagesShown = 10
     private static let makingTries = 6
 
     private var number: String { document.number ?? document.id }
