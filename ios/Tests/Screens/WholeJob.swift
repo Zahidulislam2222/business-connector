@@ -99,6 +99,7 @@ final class WholeJob: XCTestCase {
     }
 
     private func picture(_ name: String) {
+        sleep(1)  // what still moves is blurred, and a pressed button is pale
         // The picture of a turned app is cut off, the one of the whole screen is not.
         let turned = app.frame.width > app.frame.height
         let picture = XCTAttachment(screenshot: turned ? XCUIScreen.main.screenshot() : app.screenshot())
@@ -288,7 +289,7 @@ final class WholeJob: XCTestCase {
         see("Paid")
         XCTAssertGreaterThan(light, 0.5, "the light look is not light")
         try look(around: "light")
-        XCUIDevice.shared.appearance = .dark
+        try set(look: "dark")
         if !isDark() {
             findings.append("the look does not change while the app is open")
             app.terminate()
@@ -296,7 +297,7 @@ final class WholeJob: XCTestCase {
             XCTAssertTrue(isDark(), "the dark look is not dark, also after a new start")
         }
         try look(around: "dark")
-        XCUIDevice.shared.appearance = .light
+        try set(look: "light")
         app.terminate()
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
@@ -311,6 +312,13 @@ final class WholeJob: XCTestCase {
         XCTAssertEqual(findings, [], "accessibility")
     }
 
+    /// `XCUIDevice.appearance` does nothing when xcodebuild starts the tests (Apple's forum, thread 812656). So the wish
+    /// goes into a file of the Mac, and gates.sh switches the simulator.
+    private func set(look: String) throws {
+        let file = try XCTUnwrap(words["BC_LOOK"], "start the test with gates.sh")
+        try look.write(toFile: file, atomically: true, encoding: .utf8)
+    }
+
     /// How light the screen is, from 0 to 1.
     private var light: Double {
         guard let image = app.screenshot().image.cgImage,
@@ -323,7 +331,7 @@ final class WholeJob: XCTestCase {
     }
 
     private func isDark() -> Bool {
-        for _ in 0..<8 {
+        for _ in 0..<20 {
             if light < 0.4 { return true }
             sleep(1)
         }
@@ -336,7 +344,6 @@ final class WholeJob: XCTestCase {
         for name in ["Jobs", "Documents", "Customers", "Prices", "More"] {
             open(name)
             if name == "Documents" { tap("All") }
-            sleep(1)  // a pressed button is pale for a moment
             picture("\(how) \(name)")
             try audit("\(how) \(name)")
         }
@@ -346,13 +353,11 @@ final class WholeJob: XCTestCase {
         paper.tap()
         see("Kitchen taps")
         XCTAssertTrue(app.buttons["Share the PDF"].waitForExistence(timeout: 20) || scroll(to: app.buttons["Share the PDF"]))
-        sleep(1)
         picture("\(how) paper")
         try audit("\(how) paper")
         back()
         open("More")
         tap("Settings")
-        sleep(1)
         picture("\(how) settings")
         try audit("\(how) settings")
         back()

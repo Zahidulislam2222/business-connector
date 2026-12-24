@@ -78,6 +78,16 @@ serve() {
   return 1
 }
 
+looks() {  # the screen test cannot switch between light and dark itself, it writes its wish into a file
+  local now=light wanted
+  while sleep 1; do
+    wanted=$(cat "$out/look" 2> /dev/null || true)
+    if [ -n "$wanted" ] && [ "$wanted" != "$now" ]; then
+      xcrun simctl ui "$(phone)" appearance "$wanted" && now=$wanted
+    fi
+  done
+}
+
 word() { python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' "$out/account.json" "$1"; }
 
 case "${1:-}" in
@@ -93,7 +103,12 @@ case "${1:-}" in
     TEST_RUNNER_BC_EMAIL=$(word email)
     TEST_RUNNER_BC_PASSWORD=$(word password)
     TEST_RUNNER_BC_CODE_SECRET=$(word secret)
-    export TEST_RUNNER_BC_EMAIL TEST_RUNNER_BC_PASSWORD TEST_RUNNER_BC_CODE_SECRET
+    TEST_RUNNER_BC_LOOK="$out/look"
+    export TEST_RUNNER_BC_EMAIL TEST_RUNNER_BC_PASSWORD TEST_RUNNER_BC_CODE_SECRET TEST_RUNNER_BC_LOOK
+    : > "$out/look"
+    xcrun simctl ui "$(phone)" appearance light
+    looks &
+    trap "kill $! 2> /dev/null || true" EXIT
     tests job BusinessConnectorScreenTests
     ;;
   phone)
