@@ -21,18 +21,24 @@ print(max(phones, key=lambda p: (p[0] <= own, p[0] if p[0] <= own else [-n for n
   cat "$out/phone"
 }
 
+busy() {  # tells a slow Mac from an app that never rests
+  echo "$(date -u +%T) load: $(sysctl -n vm.loadavg)"
+  ps -Aceo %cpu,comm -r | sed -n '2,6p'
+}
+
 ready() {  # a simulator that just started keeps the Mac busy for minutes, and then an app does not open in time
   local app=com.mehzsolution.businessconnector
   xcrun simctl bootstatus "$(phone)" -b > /dev/null
   xcrun simctl install "$(phone)" "$out/Build/Products/Debug-iphonesimulator/BusinessConnector.app"
   # The tests record for a second. Nobody is there to answer the question of the iPhone.
   xcrun simctl privacy "$(phone)" grant microphone "$app"
+  busy
   for _ in $(seq 40); do
     if [ "$(sysctl -n vm.loadavg | awk '{print int($2)}')" -lt "$(($(sysctl -n hw.ncpu) * 2))" ]; then break; fi
     sleep 15
   done
-  echo "load: $(sysctl -n vm.loadavg)"
-  xcrun simctl launch "$(phone)" "$app" && sleep 10 && xcrun simctl terminate "$(phone)" "$app" || true
+  busy
+  xcrun simctl launch "$(phone)" "$app" && sleep 20 && busy && xcrun simctl terminate "$(phone)" "$app" || true
 }
 
 xcode() {  # only what matters goes to the screen; all of it is kept beside the pictures

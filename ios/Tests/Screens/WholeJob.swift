@@ -191,6 +191,10 @@ final class WholeJob: XCTestCase {
         tap("Type a note")
         write("Job for Anna Cole. Two kitchen taps and one old pipe to take away.", in: "What is the job?")
         picture("08 note")
+        // The page moves the keyboard away when it is pulled down, and the photo buttons come free.
+        let above = app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.25))
+        above.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.95)))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), "the keyboard stays")
         try audit("08 note")
         tap("Save note")
         see("Draft made by AI", seconds: 90)

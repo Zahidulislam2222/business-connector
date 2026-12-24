@@ -62,11 +62,14 @@ jobs:
       - name: Build the app and its tests
         run: bash ios/Tests/gates.sh build
       - name: Tests of the parts
+        timeout-minutes: 30  # a limit for each step, so that the pictures and logs are kept
         run: bash ios/Tests/gates.sh parts
       - name: One whole job on the simulator
+        timeout-minutes: 35
         run: bash ios/Tests/gates.sh job
       - name: Build for a phone, without a signature
         if: ${{ !cancelled() }}  # it says something of its own, also after a failed test
+        timeout-minutes: 12
         run: bash ios/Tests/gates.sh phone
       - name: Pictures
         if: always()
