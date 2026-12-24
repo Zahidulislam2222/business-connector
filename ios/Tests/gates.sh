@@ -5,16 +5,32 @@ cd "$(dirname "$0")/.."
 out="$PWD/DerivedData"
 mkdir -p "$out/pictures"
 
-phone() {  # the first iPhone of the newest iOS on this Mac
+phone() {  # an iPhone with the iOS that this Xcode is made for, or else with the newest one
   if [ ! -s "$out/phone" ]; then
     xcrun simctl list devices available --json | python3 -c '
 import json, re, sys
 found = json.load(sys.stdin)["devices"]
 def age(name): return [int(n) for n in re.findall(r"\d+", name.rsplit(".", 1)[-1])]
-systems = sorted((s for s in found if ".iOS-" in s), key=age, reverse=True)
-print(next(d["udid"] for s in systems for d in found[s] if d["name"].startswith("iPhone")))' > "$out/phone"
+own = [int(n) for n in sys.argv[1].split(".")][:2]
+systems = sorted((s for s in found if ".iOS-" in s), key=lambda s: (age(s)[:2] == own, age(s)), reverse=True)
+print(next(d["udid"] for s in systems for d in found[s] if d["name"].startswith("iPhone")))
+' "$(xcrun --sdk iphonesimulator --show-sdk-version)" > "$out/phone"
   fi
   cat "$out/phone"
+}
+
+ready() {  # a simulator that just started keeps the Mac busy for minutes, and then an app does not open in time
+  local app=com.mehzsolution.businessconnector
+  xcrun simctl bootstatus "$(phone)" -b > /dev/null
+  xcrun simctl install "$(phone)" "$out/Build/Products/Debug-iphonesimulator/BusinessConnector.app"
+  # The tests record for a second. Nobody is there to answer the question of the iPhone.
+  xcrun simctl privacy "$(phone)" grant microphone "$app"
+  for _ in $(seq 40); do
+    if [ "$(sysctl -n vm.loadavg | awk '{print int($2)}')" -lt "$(($(sysctl -n hw.ncpu) * 2))" ]; then break; fi
+    sleep 15
+  done
+  echo "load: $(sysctl -n vm.loadavg)"
+  xcrun simctl launch "$(phone)" "$app" && sleep 10 && xcrun simctl terminate "$(phone)" "$app" || true
 }
 
 xcode() {  # only what matters goes to the screen; all of it is kept beside the pictures
@@ -26,7 +42,6 @@ xcode() {  # only what matters goes to the screen; all of it is kept beside the 
 }
 
 tests() {  # the result must not be there from an earlier run
-  xcrun simctl bootstatus "$(phone)" -b > /dev/null  # starts it, and waits until it is ready
   xcode "$1" test-without-building -destination "platform=iOS Simulator,id=$(phone)" -parallel-testing-enabled NO \
     -only-testing:"$2" -resultBundlePath "$out/$1.xcresult"
 }
@@ -53,14 +68,12 @@ word() { python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))[sys.ar
 case "${1:-}" in
   build) xcode build build-for-testing -destination "platform=iOS Simulator,id=$(phone)" ;;
   parts)
-    # The tests record for a second. Nobody is there to answer the question of the iPhone.
-    xcrun simctl bootstatus "$(phone)" -b > /dev/null
-    xcrun simctl install "$(phone)" "$out/Build/Products/Debug-iphonesimulator/BusinessConnector.app"
-    xcrun simctl privacy "$(phone)" grant microphone com.mehzsolution.businessconnector
+    ready
     tests parts BusinessConnectorTests
     ;;
   job)
     serve
+    ready
     # xcodebuild hands TEST_RUNNER_X to the test as X.
     TEST_RUNNER_BC_EMAIL=$(word email)
     TEST_RUNNER_BC_PASSWORD=$(word password)
