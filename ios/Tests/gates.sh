@@ -5,16 +5,18 @@ cd "$(dirname "$0")/.."
 out="$PWD/DerivedData"
 mkdir -p "$out/pictures"
 
-phone() {  # an iPhone with the iOS that this Xcode is made for, or else with the newest one
+phone() {  # BC_PHONE by name, with the iOS that this Xcode is made for or the nearest older one
   if [ ! -s "$out/phone" ]; then
     xcrun simctl list devices available --json | python3 -c '
 import json, re, sys
-found = json.load(sys.stdin)["devices"]
-def age(name): return [int(n) for n in re.findall(r"\d+", name.rsplit(".", 1)[-1])]
-own = [int(n) for n in sys.argv[1].split(".")][:2]
-systems = sorted((s for s in found if ".iOS-" in s), key=lambda s: (age(s)[:2] == own, age(s)), reverse=True)
-print(next(d["udid"] for s in systems for d in found[s] if d["name"].startswith("iPhone")))
-' "$(xcrun --sdk iphonesimulator --show-sdk-version)" > "$out/phone"
+found, (own, name) = json.load(sys.stdin)["devices"], sys.argv[1:]
+def age(system): return [int(n) for n in re.findall(r"\d+", system.rsplit(".", 1)[-1])]
+own = [int(n) for n in own.split(".")][:2]
+phones = [(age(s)[:2], d) for s in found if ".iOS-" in s for d in found[s] if d["name"] == name]
+if not phones:
+    sys.exit(name + " is not here, only: " + ", ".join(sorted({d["name"] for s in found for d in found[s]})))
+print(max(phones, key=lambda p: (p[0] <= own, p[0] if p[0] <= own else [-n for n in p[0]]))[1]["udid"])
+' "$(xcrun --sdk iphonesimulator --show-sdk-version)" "${BC_PHONE:-iPhone 17}" > "$out/phone"
   fi
   cat "$out/phone"
 }

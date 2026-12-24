@@ -129,6 +129,12 @@ private struct Band: ViewModifier {
             .toolbarBackground(Tint.mast, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
+            // On a phone with two screens the band starts below the edge, and the list would show above it.
+            .overlay(alignment: .top) {
+                Tint.mast.ignoresSafeArea(edges: [.top, .horizontal]).frame(height: 0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
     }
 }
 

@@ -66,7 +66,18 @@ final class WholeJob: XCTestCase {
         add(picture)
     }
 
-    private func back() { app.navigationBars.buttons.firstMatch.tap() }
+    /// The tabs are below, or at the side on a phone with a short screen, where they are ordinary buttons.
+    private func open(_ tab: String) {
+        let below = app.tabBars.buttons[tab].firstMatch
+        let button = below.waitForExistence(timeout: 3) ? below : app.buttons[tab].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 20), "no tab \(tab)")
+        button.tap()
+    }
+
+    private func back() {
+        let button = app.buttons["BackButton"].firstMatch
+        (button.exists ? button : app.navigationBars.buttons.firstMatch).tap()
+    }
 
     /// The code of an authenticator app (RFC 6238).
     private func code(_ secret: String) -> String {
@@ -137,14 +148,14 @@ final class WholeJob: XCTestCase {
         see("AI can turn a note into a quote draft", seconds: 40)
 
         // One price and one customer.
-        app.tabBars.buttons["Prices"].tap()
+        open("Prices")
         tap("Add a price")
         write("Kitchen tap", in: "What is it?")
         write("89.50", in: "Price in £")
         tap("Save")
         see("£89.50")
         picture("05 prices")
-        app.tabBars.buttons["Customers"].tap()
+        open("Customers")
         tap("Add a customer")
         write("Anna Cole", in: "Name")
         write("9 High Street, Leeds LS2 7AA", in: "Address")
@@ -153,7 +164,7 @@ final class WholeJob: XCTestCase {
         picture("06 customers")
 
         // The owner agrees to AI, types a note, and gets a draft.
-        app.tabBars.buttons["Jobs"].tap()
+        open("Jobs")
         tap("Read about AI drafts")
         picture("07 what AI gets")
         try audit("07 what AI gets")
@@ -217,7 +228,7 @@ final class WholeJob: XCTestCase {
         // All of it is still here after a new start.
         app.terminate()
         app.launch()
-        app.tabBars.buttons["Documents"].tap()
+        open("Documents")
         tap("All")
         see("Invoiced")
         see("Paid")
@@ -241,12 +252,12 @@ final class WholeJob: XCTestCase {
     /// The main screens once more, with Apple's own check for people who see or tap less well.
     private func look(around how: String) throws {
         for name in ["Jobs", "Documents", "Customers", "Prices", "More"] {
-            app.tabBars.buttons[name].tap()
+            open(name)
             if name == "Documents" { tap("All") }
             picture("\(how) \(name)")
             try audit("\(how) \(name)")
         }
-        app.tabBars.buttons["Documents"].tap()
+        open("Documents")
         let paper = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Anna Cole'")).firstMatch
         show(paper, "a document")
         paper.tap()
@@ -254,7 +265,7 @@ final class WholeJob: XCTestCase {
         picture("\(how) paper")
         try audit("\(how) paper")
         back()
-        app.tabBars.buttons["More"].tap()
+        open("More")
         tap("Settings")
         picture("\(how) settings")
         try audit("\(how) settings")
