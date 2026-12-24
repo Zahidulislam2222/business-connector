@@ -1,0 +1,58 @@
+# For a short time only: does the band of the app keep the Mac busy? Two versions on the same Mac.
+name: iphone-band
+on:
+  push:
+    branches: [feat/iphone-app]
+    paths: [".github/workflows/ios-band.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: iphone-band
+  cancel-in-progress: true
+jobs:
+  compare:
+    if: github.event.repository.private == false
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {machine: xcode-27, phone: iPhone 18 Pro}
+          - {machine: macos-26, phone: iPhone 17}
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 75
+    env:
+      BC_PHONE: ${{ matrix.phone }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 30
+      - name: Tools
+        run: |
+          sudo mdutil -a -i off
+          brew install xcodegen
+          xcodegen generate --spec ios/project.yml
+          mkdir -p ios/DerivedData/pictures
+          sysctl -n hw.ncpu hw.memsize
+      - name: The band before the change
+        timeout-minutes: 30
+        run: |
+          git show f38e9f0:ios/App/Screens/Parts.swift > ios/App/Screens/Parts.swift
+          bash ios/Tests/gates.sh build
+          bash ios/Tests/gates.sh measure before
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: before-${{ matrix.phone }}
+          path: ios/DerivedData/pictures
+      - name: The band after the change
+        timeout-minutes: 25
+        run: |
+          git checkout -- ios/App/Screens/Parts.swift
+          bash ios/Tests/gates.sh build
+          bash ios/Tests/gates.sh measure after
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: after-${{ matrix.phone }}
+          path: ios/DerivedData/pictures

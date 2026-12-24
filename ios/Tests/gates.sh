@@ -28,6 +28,7 @@ busy() {  # tells a slow Mac from an app that never rests
 
 ready() {  # a simulator that just started keeps the Mac busy for minutes, and then an app does not open in time
   local app=com.mehzsolution.businessconnector
+  busy
   xcrun simctl bootstatus "$(phone)" -b > /dev/null
   xcrun simctl install "$(phone)" "$out/Build/Products/Debug-iphonesimulator/BusinessConnector.app"
   # The tests record for a second. Nobody is there to answer the question of the iPhone.
@@ -75,6 +76,16 @@ word() { python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))[sys.ar
 
 case "${1:-}" in
   build) xcode build build-for-testing -destination "platform=iOS Simulator,id=$(phone)" ;;
+  measure)  # for a short time only, with ios-band.yml: what the app costs while nobody touches it
+    {
+      ready
+      xcrun simctl launch "$(phone)" com.mehzsolution.businessconnector
+      for _ in $(seq 6); do sleep 10; busy; ps -Aceo %cpu,rss,comm | grep BusinessConn || true; done
+      xcrun simctl terminate "$(phone)" com.mehzsolution.businessconnector || true
+      tests "$2" BusinessConnectorTests
+      busy
+    } 2>&1 | tee "$out/pictures/$2.txt"
+    ;;
   parts)
     ready
     tests parts BusinessConnectorTests
