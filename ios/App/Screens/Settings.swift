@@ -40,7 +40,7 @@ struct SettingsScreen: View {
         .sheet(isPresented: $leaving) { SignOut() }
         .fileExporter(
             isPresented: Binding { export != nil } set: { if !$0 { export = nil } }, document: export,
-            contentType: .zip, defaultFilename: "business-connector-export"
+            contentTypes: [.zip], defaultFilename: "business-connector-export"
         ) { result in
             switch result {
             case .success: saved = true
