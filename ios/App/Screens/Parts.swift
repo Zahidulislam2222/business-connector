@@ -21,6 +21,9 @@ extension DynamicTypeSize {
 extension EnvironmentValues {
     /// True on the white of a card, a paper or the ground of the main action.
     @Entry var onCard = false
+    /// Light or dark, as the phone is set. Read above the bars, because each bar has a look of its own, and a bar
+    /// that takes its look from below itself would keep the first one forever.
+    @Entry var look = ColorScheme.light
 }
 
 extension Tone {
@@ -56,6 +59,9 @@ extension Tone {
 /// One screen: title, the line that tells how things are, a list, and the main action where the thumb reaches.
 struct Page<Content: View, Bottom: View>: View {
     @Environment(Services.self) private var services
+    @Environment(\.verticalSizeClass) private var height
+    @Environment(\.dynamicTypeSize) private var size
+    @State private var tall = CGFloat.infinity
     private let title: String
     private let below: String?
     private let gap: CGFloat
@@ -76,7 +82,10 @@ struct Page<Content: View, Bottom: View>: View {
 
     var body: some View {
         let list = ScrollView {
-            LazyVStack(alignment: .leading, spacing: gap) { content }
+            LazyVStack(alignment: .leading, spacing: gap) {
+                content
+                if hasBottom, !docked { Block { bottom } }
+            }
                 .padding(Space.medium)
                 .frame(maxWidth: Self.widest)
                 .frame(maxWidth: .infinity)
@@ -87,11 +96,20 @@ struct Page<Content: View, Bottom: View>: View {
         }
         .safeAreaInset(edge: .top, spacing: 0) { StatusLine() }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if Bottom.self != EmptyView.self { Dock { bottom } }
+            if hasBottom, docked { Dock { bottom } }
         }
         .background(Tint.bench)
+        // With the edges, so that it stays the same while the keyboard is open.
+        .onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom }
+            action: { tall = $0 }
         .band(title, below)
     }
+
+    private var hasBottom: Bool { Bottom.self != EmptyView.self }
+
+    /// On a phone on its side or with a short screen, large buttons would leave no height for the list. Then they come
+    /// after it.
+    private var docked: Bool { !(height == .compact && size.large || tall < 700 && size.isAccessibilitySize) }
 }
 
 extension Page where Bottom == EmptyView {
@@ -107,7 +125,8 @@ private struct Band: ViewModifier {
     let title: String
     let below: String?
     @Environment(\.dynamicTypeSize) private var size
-    @Environment(\.colorScheme) private var look
+    @Environment(\.look) private var look
+    @State private var side = false
 
     func body(content: Content) -> some View {
         content
@@ -130,9 +149,20 @@ private struct Band: ViewModifier {
             .toolbarBackground(ground, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
-            // The band is always dark, the tabs are not. Without this they become white on light gray at the side.
-            .toolbarColorScheme(look, for: .tabBar)
+            // The band is always dark, the tabs below are not.
+            .toolbarColorScheme(side ? .dark : look, for: .tabBar)
             .background { DarkBar() }
+            // The iPhone Duo puts the way back and the tabs at the side, on glass that is as dark as the band. There the
+            // band goes on downwards, or they would be white on light gray.
+            .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.trailing > 40 && $0.safeAreaInsets.leading < 20 }
+                action: { side = $0 }
+            .overlay(alignment: .trailing) {
+                if side {
+                    ground.ignoresSafeArea(edges: [.trailing, .vertical]).frame(width: 0)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
             // On a phone with two screens the band starts below the edge, and the list would show above it.
             .overlay(alignment: .top) {
                 ground.ignoresSafeArea(edges: [.top, .horizontal]).frame(height: 0)
@@ -188,6 +218,8 @@ private struct Dock<Content: View>: View {
             .frame(maxWidth: .infinity)
             .background { Tint.card.ignoresSafeArea() }
             .overlay(alignment: .top) { Tint.hairline.ignoresSafeArea(edges: .horizontal).frame(height: 1) }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("dock")  // for the screen test: what lies below it is covered
     }
 }
 

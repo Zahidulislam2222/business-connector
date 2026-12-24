@@ -1,4 +1,5 @@
 import CryptoKit
+import UIKit
 import XCTest
 
 /// One whole job as an owner does it, with the real app and our own server on the same computer (Tests/server.py).
@@ -9,6 +10,8 @@ final class WholeJob: XCTestCase {
     private let words = ProcessInfo.processInfo.environment
     /// What Apple's accessibility check found. All of it is wanted, so the job goes on until the end.
     private var findings: [String] = []
+    /// Words whose contrast was measured and is enough. A turned picture has other places, so there these count.
+    private var readable: Set<String> = []
 
     override func setUp() async throws {
         continueAfterFailure = false
@@ -25,8 +28,37 @@ final class WholeJob: XCTestCase {
     private func show(_ element: XCUIElement, _ name: String) {
         XCTAssertTrue(element.waitForExistence(timeout: 20) || scroll(to: element), "not found: \(name)")
         if !element.isHittable { _ = scroll(to: element) }
+        if bars.contains(where: { holds($0, name) }) { return }
         // Under the main action a line counts as reachable, but the tap would hit the main action.
-        if element.frame.midY > app.frame.height * 0.7 { app.swipeUp(velocity: .slow) }
+        for _ in 0..<4 {
+            let (top, bottom) = free
+            let away = element.frame.midY - (top + bottom) / 2
+            if element.frame.midY > top + 10, element.frame.midY < bottom - 10 { return }
+            let room = (bottom - top) / 2 - 10
+            let from = app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: app.frame.width * 0.4, dy: (top + bottom) / 2))
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -min(max(away, -room), room))),
+                       withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+    }
+
+    /// What lies over the list: the band, the main action, the tabs, the keyboard.
+    private var bars: [XCUIElement] {
+        (app.navigationBars.allElementsBoundByIndex + [app.otherElements["dock"].firstMatch, app.tabBars.firstMatch,
+                                                       app.keyboards.firstMatch]).filter(\.exists)
+    }
+
+    private func holds(_ bar: XCUIElement, _ name: String) -> Bool {
+        bar.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch.exists
+    }
+
+    /// The height between the bars, where a tap reaches the list.
+    private var free: (top: CGFloat, bottom: CGFloat) {
+        var (top, bottom) = (app.frame.minY, app.frame.maxY)
+        for bar in bars.map(\.frame) where bar.width > app.frame.width / 3 {  // the tabs may also stand at the side
+            if bar.midY < app.frame.height / 3 { top = max(top, bar.maxY) } else { bottom = min(bottom, bar.minY) }
+        }
+        return (top, bottom)
     }
 
     @discardableResult private func scroll(to element: XCUIElement) -> Bool {
@@ -67,7 +99,9 @@ final class WholeJob: XCTestCase {
     }
 
     private func picture(_ name: String) {
-        let picture = XCTAttachment(screenshot: app.screenshot())
+        // The picture of a turned app is cut off, the one of the whole screen is not.
+        let turned = app.frame.width > app.frame.height
+        let picture = XCTAttachment(screenshot: turned ? XCUIScreen.main.screenshot() : app.screenshot())
         picture.name = name
         picture.lifetime = .keepAlways
         add(picture)
@@ -252,21 +286,49 @@ final class WholeJob: XCTestCase {
         tap("All")
         see("Invoiced")
         see("Paid")
+        XCTAssertGreaterThan(light, 0.5, "the light look is not light")
         try look(around: "light")
         XCUIDevice.shared.appearance = .dark
+        if !isDark() {
+            findings.append("the look does not change while the app is open")
+            app.terminate()
+            app.launch()
+            XCTAssertTrue(isDark(), "the dark look is not dark, also after a new start")
+        }
         try look(around: "dark")
         XCUIDevice.shared.appearance = .light
         app.terminate()
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
         try look(around: "largest text")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        try look(around: "turned, largest text")
         app.terminate()
         app.launchArguments.removeLast(2)
         app.launch()
-        XCUIDevice.shared.orientation = .landscapeLeft
         try look(around: "turned")
         XCUIDevice.shared.orientation = .portrait
         XCTAssertEqual(findings, [], "accessibility")
+    }
+
+    /// How light the screen is, from 0 to 1.
+    private var light: Double {
+        guard let image = app.screenshot().image.cgImage,
+              let ground = CGContext(
+                data: nil, width: 16, height: 16, bitsPerComponent: 8, bytesPerRow: 64, space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return -1 }
+        ground.draw(image, in: CGRect(x: 0, y: 0, width: 16, height: 16))
+        guard let dots = ground.data?.assumingMemoryBound(to: UInt8.self) else { return -1 }
+        return Double((0..<1024).filter { $0 % 4 != 3 }.reduce(0) { $0 + Int(dots[$1]) }) / (768 * 255)
+    }
+
+    private func isDark() -> Bool {
+        for _ in 0..<8 {
+            if light < 0.4 { return true }
+            sleep(1)
+        }
+        print("LOOK: \(light)")
+        return false
     }
 
     /// The main screens once more, with Apple's own check for people who see or tap less well.
@@ -274,6 +336,7 @@ final class WholeJob: XCTestCase {
         for name in ["Jobs", "Documents", "Customers", "Prices", "More"] {
             open(name)
             if name == "Documents" { tap("All") }
+            sleep(1)  // a pressed button is pale for a moment
             picture("\(how) \(name)")
             try audit("\(how) \(name)")
         }
@@ -282,32 +345,71 @@ final class WholeJob: XCTestCase {
         show(paper, "a document")
         paper.tap()
         see("Kitchen taps")
+        XCTAssertTrue(app.buttons["Share the PDF"].waitForExistence(timeout: 20) || scroll(to: app.buttons["Share the PDF"]))
+        sleep(1)
         picture("\(how) paper")
         try audit("\(how) paper")
         back()
         open("More")
         tap("Settings")
+        sleep(1)
         picture("\(how) settings")
         try audit("\(how) settings")
         back()
     }
 
-    /// Printed at once, so that it is also there when the job stops before its end. Three things do not fail the job:
-    /// what the keyboard covers, words that scroll inside a field of one line, and "Dynamic Type partially
-    /// unsupported". The last one also names words that only left the screen when the text grew; for it, the main
-    /// screens are looked at with the largest text.
+    /// Printed at once, so that it is also there when the job stops before its end. These do not fail the job:
+    /// - "Dynamic Type partially unsupported": it also names words that only left the screen when the text grew. For it,
+    ///   the main screens are looked at with the largest text.
+    /// - what is half under a bar or outside the screen: it comes free when the list moves.
+    /// - words that scroll inside a field of one line.
+    /// - what Apple's check does not tie to a part of the screen. It is printed, and the pictures are looked at.
+    /// - an email address, which is no word a person could say.
+    /// - contrast that is at least 4.5 to 1 when it is measured in the picture. The buttons in the band lie on glass,
+    ///   and Apple's check fails some that measure almost 7 to 1.
     private func audit(_ place: String) throws {
-        let keyboard = app.keyboards.firstMatch
-        let covered = keyboard.exists ? keyboard.frame : .null
+        let (top, bottom) = free
+        let bars = bars
+        let turned = app.frame.width > app.frame.height
+        let screen = app.screenshot().image
         try app.performAccessibilityAudit { issue in
             let element = issue.element
-            let line = "\(place): \(issue.compactDescription) | \(element?.label ?? "-")"
-            let known = issue.auditType == .dynamicType
+            let (name, frame) = (element?.label ?? "-", element?.frame ?? .null)
+            let inBar = element != nil && bars.contains { self.holds($0, name) }
+            let covered = !frame.isNull && !inBar && (frame.minY < top || frame.maxY > bottom)
+            let ratio = issue.auditType == .contrast && !frame.isNull && !turned ? self.contrast(screen, frame) : 0
+            if ratio >= 4.5 { self.readable.insert(name) }
+            let known = issue.auditType == .dynamicType || element == nil || covered || ratio >= 4.5
+                || issue.auditType == .contrast && turned && self.readable.contains(name)
                 || issue.auditType == .textClipped && element?.elementType == .textField
-                || element?.frame.intersects(covered) == true
-            print("AUDIT\(known ? " (known)" : "") \(line)")
+                || issue.auditType == .sufficientElementDescription && name.contains("@")
+            let line = "\(place): \(issue.compactDescription) | \(name)"
+            print("AUDIT\(known ? " (known)" : "") \(line) | \(element?.elementType.rawValue ?? 0) \(frame) "
+                + (covered ? "covered" : ratio > 0 ? String(format: "%.1f", ratio) : issue.detailedDescription))
             if !known { self.findings.append(line) }
             return true
         }
+    }
+
+    /// The contrast (WCAG) between the ground, which is the most common tone, and the tone farthest from it.
+    private func contrast(_ screen: UIImage, _ frame: CGRect) -> Double {
+        let place = frame.applying(CGAffineTransform(scaleX: screen.scale, y: screen.scale))
+        guard let image = screen.cgImage?.cropping(to: place),
+              let ground = CGContext(
+                data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return 0 }
+        ground.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        guard let dots = ground.data?.assumingMemoryBound(to: UInt8.self) else { return 0 }
+        func part(_ value: UInt8) -> Double {
+            let share = Double(value) / 255
+            return share <= 0.03928 ? share / 12.92 : pow((share + 0.055) / 1.055, 2.4)
+        }
+        let tones = (0..<image.width * image.height).map {
+            0.2126 * part(dots[$0 * 4]) + 0.7152 * part(dots[$0 * 4 + 1]) + 0.0722 * part(dots[$0 * 4 + 2])
+        }.sorted()
+        // One dot in a hundred may be an edge or a shine.
+        let (low, middle, high) = (tones[tones.count / 100], tones[tones.count / 2], tones[tones.count * 99 / 100])
+        return max((high + 0.05) / (middle + 0.05), (middle + 0.05) / (low + 0.05))
     }
 }

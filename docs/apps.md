@@ -100,6 +100,7 @@ Short and direct, British English, the same in all apps: "Speak a note", "Saved 
 - **Reminders** are planned 30 days ahead on the phone, each time the app is open. After 30 days without opening the app they stop.
 - **A form that was not saved** (a customer, a price, business details) is lost when iOS ends the app in the background. Android brings it back. Notes, drafts and recordings are saved at every change on both.
 - **A phone call** ends the recording. What was said until then is kept, and the app says so.
+- **A phone on its side or with a short screen, with very large text:** the main buttons come after the list instead of staying below it, so that the list keeps its height.
 - **The unlock** is Face ID, Touch ID or the passcode. Removing the passcode removes the approval key; then the web page is used.
 - **Photos** come from Apple's picker, which needs no permission. A picture taken in the app does not go into the photo library.
 - **The database, recordings and photos** are kept out of iCloud and computer backups.

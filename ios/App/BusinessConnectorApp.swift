@@ -34,6 +34,7 @@ private struct CannotOpen: View {
 private struct Whole: View {
     let services: Services
     @Environment(\.scenePhase) private var phase
+    @Environment(\.colorScheme) private var look
     @State private var started = false
 
     var body: some View {
@@ -41,6 +42,7 @@ private struct Whole: View {
         AppScreens()
             .tint(Tint.brand)
             .foregroundStyle(Tint.ink)
+            .environment(\.look, look)
             .task {
                 if started { return }
                 started = true
