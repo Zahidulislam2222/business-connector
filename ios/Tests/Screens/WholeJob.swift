@@ -122,14 +122,16 @@ final class WholeJob: XCTestCase {
         return until()
     }
 
-    /// The simulated iPhone Duo stays upright, whatever a test asks. It is known by its tabs, which stand at the side.
+    /// The simulated iPhone Duo stays upright, whatever a test asks. It is known by its tabs, which stand above each other.
     /// There nothing turned is looked at, and the log says so. Every other phone must turn.
     private func turn() -> Bool {
-        let tabs = app.tabBars.firstMatch.frame
+        let (first, last) = (app.buttons["Jobs"].firstMatch, app.buttons["More"].firstMatch)
+        XCTAssertTrue(first.waitForExistence(timeout: 20) && last.exists, "no tabs")
+        let duo = abs(first.frame.midX - last.frame.midX) < 20 && last.frame.midY - first.frame.midY > 100
         XCUIDevice.shared.orientation = .landscapeLeft
         if waits(10, { self.app.frame.width > self.app.frame.height }) { return true }
         print("NOT TURNED: this phone was looked at upright only")
-        XCTAssertGreaterThan(tabs.height, tabs.width, "the phone does not turn")
+        XCTAssertTrue(duo, "the phone does not turn")
         return false
     }
 
