@@ -87,6 +87,7 @@ private struct Room: Equatable {
     var free = CGFloat.infinity
     /// With the edges, so that it stays the same while the keyboard is open.
     var whole = CGFloat.infinity
+    var typing = false
 }
 
 /// One screen: title, the line that tells how things are, a list, and the main action where the thumb reaches.
@@ -134,7 +135,9 @@ struct Page<Content: View, Bottom: View>: View {
         }
         .background(Tint.bench)
         .onGeometryChange(for: Room.self) {
-            Room(free: $0.size.height, whole: $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom)
+            Room(
+                free: $0.size.height, whole: $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom,
+                typing: $0.safeAreaInsets.bottom > 150)  // no bar is as high as a keyboard
         } action: { room = $0 }
         .band(title, below)
     }
@@ -142,10 +145,10 @@ struct Page<Content: View, Bottom: View>: View {
     private var hasBottom: Bool { Bottom.self != EmptyView.self }
 
     /// On a phone on its side, with a short screen or with the keyboard open, large buttons would leave no height for
-    /// the list, and on a turned phone with the keyboard buttons of any size would. Then they come after the list.
+    /// the list, and on a low screen with the keyboard buttons of any size would. Then they come after the list.
     private var docked: Bool {
         if size.isAccessibilitySize, room.whole < 700 || room.free < 450 { return false }
-        return !(height == .compact && size.large || room.free < 200)
+        return !(height == .compact && size.large || room.free < (room.typing ? 320 : 200))
     }
 }
 
@@ -165,7 +168,10 @@ private struct Band: ViewModifier {
     @Environment(\.look) private var look
     @Environment(\.pushed) private var pushed
     @Environment(\.dismiss) private var dismiss
-    @State private var side = false
+    @State private var side = Band.lastSide
+    /// How the page before it was. A new page must be right from its first moment: iOS picks black or white for the
+    /// clock then, and does not look again for a while.
+    private static var lastSide = false
 
     func body(content: Content) -> some View {
         content
@@ -197,7 +203,10 @@ private struct Band: ViewModifier {
             // The iPhone Duo puts the way back and the tabs at the side, on glass that is as dark as the band. There the
             // band goes on downwards, or they would be white on light gray.
             .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.trailing > 40 && $0.safeAreaInsets.leading < 20 }
-                action: { side = $0 }
+                action: {
+                    side = $0
+                    Band.lastSide = $0
+                }
             .overlay(alignment: .trailing) {
                 if side {
                     ground.ignoresSafeArea(edges: [.trailing, .vertical]).frame(width: 0)

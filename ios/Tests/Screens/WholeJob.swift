@@ -501,8 +501,9 @@ final class WholeJob: XCTestCase {
                 || issue.auditType == .textClipped && element?.elementType == .textField
                 || issue.auditType == .sufficientElementDescription && name.contains("@")
             var why = issue.detailedDescription
-            // The empty suggestions above the letters belong to Apple's keyboard.
+            // The empty suggestions above the letters belong to Apple's keyboard. It does not always name them as its own.
             if let keyboard, keyboard.frame.contains(frame), self.holds(keyboard, name) { known = true }
+            if keyboard != nil, issue.detailedDescription.contains("TUIPredictionViewCell") { known = true }
             if issue.auditType == .contrast, element != nil {
                 if frame.minY >= area.top && frame.maxY <= area.bottom || bars.contains(where: { self.holds($0, name) }) {
                     let ratio = self.contrast(screen, self.inside(element, frame))
