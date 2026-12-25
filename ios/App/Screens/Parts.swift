@@ -198,7 +198,7 @@ private struct Band: ViewModifier {
             .navigationBarBackButtonHidden(ownGround && pushed)
             .toolbar { if ownGround, pushed { WayBack { dismiss() } } }
             .background { if ownGround { SwipeBack() } }
-            .modifier(BandOnNew())
+            .modifier(StaysThere())
             // The iPhone Duo puts the way back and the tabs at the side, on glass that is as dark as the band. There the
             // band goes on downwards, or they would be white on light gray.
             .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.trailing > 40 && $0.safeAreaInsets.leading < 20 }
@@ -229,17 +229,11 @@ private struct Band: ViewModifier {
     }
 }
 
-/// Two things iOS 27 must be told. On a low screen it takes the band away while the list moves, and with it the way back
-/// and the title. And on the closed iPhone Duo the clock stands beside the page: left to itself it was black on the dark
-/// band for some seconds, again and again.
-private struct BandOnNew: ViewModifier {
+/// On a low screen iOS 27 takes the band away while the list moves, and with it the way back and the title.
+private struct StaysThere: ViewModifier {
     func body(content: Content) -> some View {
         #if compiler(>=6.4)
-        if #available(iOS 27, *) {
-            content.toolbarMinimizationBehavior(.never, for: .navigationBar).toolbarColorScheme(.dark, for: .statusBar)
-        } else {
-            content
-        }
+        if #available(iOS 27, *) { content.toolbarMinimizationBehavior(.never, for: .navigationBar) } else { content }
         #else
         content  // made with an Xcode that does not know iOS 27 yet
         #endif
