@@ -100,6 +100,7 @@ struct Band: ViewModifier {
             .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbarColorScheme(side ? .dark : .light, for: .tabBar)
             .modifier(Light(on: way == "page" || way == "both"))
+            .background { if way == "bar" { DarkBar() } }
             .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.trailing > 40 && $0.safeAreaInsets.leading < 20 } action: {
                 side = $0
                 Band.last = $0
@@ -136,5 +137,19 @@ final class Holder: UIViewController {
         inner.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         holder.view.addSubview(inner.view)
         inner.didMove(toParent: holder)
+    }
+}
+
+/// Tells the bar of UIKit that it is dark. iOS asks the innermost stack of pages for the color of the clock.
+struct DarkBar: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> Finder { Finder() }
+    func updateUIViewController(_ finder: Finder, context: Context) {}
+
+    final class Finder: UIViewController {
+        override func viewWillAppear(_ animated: Bool) {
+            super.viewWillAppear(animated)
+            navigationController?.navigationBar.barStyle = .black
+            navigationController?.setNeedsStatusBarAppearanceUpdate()
+        }
     }
 }
