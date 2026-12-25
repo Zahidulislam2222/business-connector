@@ -33,7 +33,7 @@ struct Jobs: View {
         let name = own.map { $0.tradingName.or($0.legalName) } ?? ""
         let notes = shelf.notes ?? []
         let rows = rows
-        Page(Words.jobs, below: name.isBlank ? nil : name, pull: true) {
+        Page(Words.jobs, below: name.isBlank ? nil : name, pull: true, long: true) {
             if let words = shelf.needsYou { NeedsYouBanner(words: words) }
             if let own, own.legalName.isBlank || own.address.isBlank {
                 Notice(Words.jobsAddDetails, .wait) { SideButton(Words.businessDetails) { go.to(.business) } }

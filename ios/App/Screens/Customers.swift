@@ -20,10 +20,10 @@ struct Customers: View {
 
     var body: some View {
         let found = shelf.customers(search)
-        Page(Words.customers, pull: true) {
+        Page(Words.customers, pull: true, long: true) {
             Field(Words.search, $search)
             if found.isEmpty { Empty(search.isBlank ? Words.customersEmpty : Words.nothingFound) }
-            Rows { ForEach(found) { seen in ListRow(seen.value.name, seen.below) { go.to(.customer(seen.id)) } } }
+            LongRows(found) { seen in ListRow(seen.value.name, seen.below) { go.to(.customer(seen.id)) } }
         } bottom: {
             MainButton(Words.addACustomer, icon: "plus") { go.to(.customer(nil)) }
         }
@@ -161,15 +161,13 @@ private struct CustomerPicker: View {
                 }.disabled(!form.isComplete)
             }
         } else {
-            Sheet(Words.chooseACustomer) {
+            Sheet(Words.chooseACustomer, long: true) {
                 Field(Words.search, $search)
                 Buttons {
                     SideButton(Words.addACustomer, icon: "plus") { adding = true }
                     if canClear { WordButton(Words.noCustomer) { pick(nil) } }
                 }
-                Rows {
-                    ForEach(shelf.customers(search)) { seen in ListRow(seen.value.name, seen.below) { pick(seen.id) } }
-                }
+                LongRows(shelf.customers(search)) { seen in ListRow(seen.value.name, seen.below) { pick(seen.id) } }
             }
         }
     }

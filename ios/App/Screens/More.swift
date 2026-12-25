@@ -30,7 +30,7 @@ struct RemindersScreen: View {
     @Environment(Go.self) private var go
 
     var body: some View {
-        Page(Words.reminders, pull: true) {
+        Page(Words.reminders, pull: true, long: true) {
             if shelf.small?.restore?.checksOpen == true { Notice(Words.remindersAfterRestore, .wait) }
             if let found = shelf.reminders {
                 if found.isEmpty { Empty(Words.remindersEmpty) }
@@ -62,7 +62,7 @@ struct RequestsScreen: View {
     @State private var doing = Doing()
 
     var body: some View {
-        Page(Words.requests, pull: true) {
+        Page(Words.requests, pull: true, long: true) {
             Soft(Words.requestsAbout)
             if let trouble = doing.trouble { Notice(Say.trouble(trouble), .bad) }
             if let rows = shelf.small?.requests?.requests {
@@ -128,21 +128,19 @@ struct ActivityScreen: View {
         let kept = shelf.small?.activity?.lines ?? []
         let known = Set(kept.map(\.id))
         let lines = kept + older.filter { !known.contains($0.id) }
-        Page(Words.activity) {
+        Page(Words.activity, long: true) {
             if let trouble = doing.trouble { Notice(Say.trouble(trouble), .wait) }
             if lines.isEmpty { if doing.busy { Loading() } else { Soft(Words.activityEmpty) } }
-            Rows {
-                ForEach(lines) { line in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(line.what).font(.body.weight(.medium))
-                        Soft(Words.activityLine(Say.moment(line.at), line.who, line.outcome))
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, Space.medium)
-                    .padding(.vertical, 10)
-                    .background(Tint.card)
-                    .accessibilityElement(children: .combine)
+            LongRows(lines) { line in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(line.what).font(.body.weight(.medium))
+                    Soft(Words.activityLine(Say.moment(line.at), line.who, line.outcome))
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, Space.medium)
+                .padding(.vertical, 10)
+                .background(Tint.card)
+                .accessibilityElement(children: .combine)
             }
             if let next { SideButton(Words.olderLines) { load(next) }.disabled(doing.busy) }
         }

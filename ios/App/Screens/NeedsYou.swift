@@ -6,7 +6,7 @@ struct NeedsYouScreen: View {
     var body: some View {
         let after = shelf.small?.restore.flatMap { $0.needsOwner ? $0 : nil }
         let lost = shelf.small?.lostDetails
-        Page(Words.needsYou, pull: true) {
+        Page(Words.needsYou, pull: true, long: true) {
             if let after { AfterRestore(state: after) }
             if let lost, let theirs = shelf.shown?.profile?.server {
                 LostDetails(lost: lost, theirs: theirs)

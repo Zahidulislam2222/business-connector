@@ -56,7 +56,7 @@ private struct DraftPage: View {
         let final = !seen.waiting
         let missing = final ? document.missing : document.missingHere
         let parked = shelf.parked.contains { $0.record == document.record.key }
-        Page(Say.title(document), gap: 0) {
+        Page(Say.title(document), gap: 0, long: true) {
             Group {
                 if parked, let words = shelf.needsYou { NeedsYouBanner(words: words) }
                 if copying { Notice(Words.draftCopying, .wait) }
@@ -408,12 +408,10 @@ private struct FromList: View {
 
     var body: some View {
         let found = shelf.prices(search)
-        Sheet(Words.addFromList) {
+        Sheet(Words.addFromList, long: true) {
             Field(Words.search, $search)
             if found.isEmpty { Soft(shelf.prices.isEmpty ? Words.pricesEmpty : Words.nothingFound) }
-            Rows {
-                ForEach(found) { seen in ListRow(seen.value.name, Say.price(seen.value, currency)) { pick(seen.value) } }
-            }
+            LongRows(found) { seen in ListRow(seen.value.name, Say.price(seen.value, currency)) { pick(seen.value) } }
         }
     }
 }

@@ -198,6 +198,12 @@ final class WholeJob: XCTestCase {
         see("From a spoken note to a quote")
         picture("01 welcome")
         try signIn()
+        if words["BC_ONLY"] == "settings" {  // quicker, to look for what makes this page freeze
+            see("Business details", seconds: 40)
+            open("More")
+            tap("Settings")
+            return scroll(upAndDown: 8)
+        }
 
         // Business details: legal name and payment words need the owner's approval.
         tap("Business details")
@@ -395,7 +401,22 @@ final class WholeJob: XCTestCase {
         tap("Settings")
         picture("\(how) settings")
         try audit("\(how) settings")
+        if how == "light" { scroll(upAndDown: 3) }
         back()
+    }
+
+    /// To the end and back in steps of different size, because a page once froze at one place only.
+    private func scroll(upAndDown times: Int) {
+        for turn in 0..<times {
+            for way in [-1.0, 1.0] {
+                for step in 0..<4 {
+                    drag(way * (110 + CGFloat(turn * 37 + step * 23)))
+                    let start = Date()
+                    XCTAssertTrue(app.staticTexts["Settings"].firstMatch.exists, "the page is gone")
+                    XCTAssertLessThan(Date().timeIntervalSince(start), 20, "the page does not answer")
+                }
+            }
+        }
     }
 
     /// The forms of the job once more. The draft is thrown away at the end.
@@ -426,7 +447,7 @@ final class WholeJob: XCTestCase {
         try page("look and issue")
         back()
         tap("Discard")
-        app.alerts.buttons["Discard"].firstMatch.tap()
+        agree("Discard")
         XCTAssertTrue(app.buttons["Drafts"].waitForExistence(timeout: 20), "the draft is not gone")
         let paper = app.buttons.matching(NSPredicate(format: "label CONTAINS 'INV-0001'")).firstMatch
         show(paper, "the invoice")
@@ -438,6 +459,16 @@ final class WholeJob: XCTestCase {
         back()
     }
 
+    /// Answers the question of an alert. A tap while it still opens can get lost.
+    private func agree(_ name: String) {
+        let button = app.alerts.buttons[name].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 10), "no question before: \(name)")
+        sleep(1)
+        button.tap()
+        if !button.waitForNonExistence(timeout: 5) { button.tap() }
+        XCTAssertTrue(button.waitForNonExistence(timeout: 5), "the question stays: \(name)")
+    }
+
     /// With the keyboard open there is little height. What is typed must still be seen. The note is not kept.
     private func typeNote(_ how: String) {
         write("Two taps", in: "What is the job?")
@@ -446,7 +477,7 @@ final class WholeJob: XCTestCase {
         let (frame, (top, bottom)) = (field("What is the job?").frame, free)
         XCTAssertGreaterThan(min(frame.maxY, bottom) - max(frame.minY, top), 40, "what is typed cannot be seen")
         tap("Delete")
-        app.alerts.buttons["Delete"].firstMatch.tap()
+        agree("Delete")
     }
 
     /// Printed at once, so that it is also there when the job stops before its end. Everything found fails the job, but:

@@ -24,6 +24,8 @@ extension EnvironmentValues {
     /// Light or dark, as the phone is set. Read above the bars, because each bar has a look of its own, and a bar
     /// that takes its look from below itself would keep the first one forever.
     @Entry var look = ColorScheme.light
+    /// The height between two parts of a list.
+    @Entry var gap = Space.medium
     /// True on a page that lies on another one, so that there is a way back.
     @Entry var pushed = false
 }
@@ -58,6 +60,27 @@ extension Tone {
     }
 }
 
+/// A list from top to bottom. Only one that can grow long makes its parts when they come near, because that way costs
+/// something: one such list inside another froze a page on iOS 26, and the last button of a form had no place for
+/// VoiceOver. So nothing inside a list may be a `LazyVStack` again.
+private struct Column<Content: View>: View {
+    let long: Bool
+    let gap: CGFloat
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        Group {
+            if long {
+                LazyVStack(alignment: .leading, spacing: gap) { content }
+            } else {
+                VStack(alignment: .leading, spacing: gap) { content }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .environment(\.gap, gap)
+    }
+}
+
 /// The height of a page. Not inside `Page`, because Swift 6.2 does not let a generic type into the closure that measures.
 private struct Room: Equatable {
     /// Between the band and the tabs or the keyboard.
@@ -76,23 +99,24 @@ struct Page<Content: View, Bottom: View>: View {
     private let below: String?
     private let gap: CGFloat
     private let pull: Bool
+    private let long: Bool
     private let content: Content
     private let bottom: Bottom
     static var widest: CGFloat { 640 }
 
     /// `below`: a second line in the band. `pull`: pulling down asks the server; for screens that show what other
-    /// devices may have changed.
+    /// devices may have changed. `long`: for lists without an end.
     init(
-        _ title: String, below: String? = nil, gap: CGFloat = Space.medium, pull: Bool = false,
+        _ title: String, below: String? = nil, gap: CGFloat = Space.medium, pull: Bool = false, long: Bool = false,
         @ViewBuilder content: () -> Content, @ViewBuilder bottom: () -> Bottom
     ) {
-        (self.title, self.below, self.gap, self.pull) = (title, below, gap, pull)
+        (self.title, self.below, self.gap, self.pull, self.long) = (title, below, gap, pull, long)
         (self.content, self.bottom) = (content(), bottom())
     }
 
     var body: some View {
         let list = ScrollView {
-            LazyVStack(alignment: .leading, spacing: gap) {
+            Column(long: long, gap: gap) {
                 content
                 if hasBottom, !docked { Block { bottom } }
             }
@@ -127,10 +151,10 @@ struct Page<Content: View, Bottom: View>: View {
 
 extension Page where Bottom == EmptyView {
     init(
-        _ title: String, below: String? = nil, gap: CGFloat = Space.medium, pull: Bool = false,
+        _ title: String, below: String? = nil, gap: CGFloat = Space.medium, pull: Bool = false, long: Bool = false,
         @ViewBuilder content: () -> Content
     ) {
-        self.init(title, below: below, gap: gap, pull: pull, content: content) { EmptyView() }
+        self.init(title, below: below, gap: gap, pull: pull, long: long, content: content) { EmptyView() }
     }
 }
 
@@ -169,6 +193,7 @@ private struct Band: ViewModifier {
             .navigationBarBackButtonHidden(ownGround && pushed)
             .toolbar { if ownGround, pushed { WayBack { dismiss() } } }
             .background { if ownGround { SwipeBack() } }
+            .modifier(StaysThere())
             // The iPhone Duo puts the way back and the tabs at the side, on glass that is as dark as the band. There the
             // band goes on downwards, or they would be white on light gray.
             .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.trailing > 40 && $0.safeAreaInsets.leading < 20 }
@@ -193,6 +218,17 @@ private struct Band: ViewModifier {
         var around = EnvironmentValues()
         around.colorScheme = look
         return Color(Tint.mast.resolve(in: around))
+    }
+}
+
+/// On a low screen iOS 27 takes the band away while the list moves, and with it the way back and the title.
+private struct StaysThere: ViewModifier {
+    func body(content: Content) -> some View {
+        #if compiler(>=6.4)
+        if #available(iOS 27, *) { content.toolbarMinimizationBehavior(.never, for: .navigationBar) } else { content }
+        #else
+        content  // made with an Xcode that does not know iOS 27 yet
+        #endif
     }
 }
 
@@ -802,12 +838,37 @@ struct Total: View {
     }
 }
 
+/// Between two lines of a card.
+private let seam: CGFloat = 1.5
+
 /// Lines that follow each other are one card, and the ground shows between them.
 struct Rows<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        LazyVStack(spacing: 1.5) { content }.clipShape(RoundedRectangle(cornerRadius: Space.cardRadius))
+        VStack(spacing: seam) { content }.clipShape(RoundedRectangle(cornerRadius: Space.cardRadius))
+    }
+}
+
+/// The same card for a list without an end, on a page or sheet that is `long`. It comes in pieces, so that a thousand
+/// customers are not all made at once; the pieces touch and look like one card.
+struct LongRows<Item: Identifiable, Row: View>: View {
+    private let items: [Item]
+    private let row: (Item) -> Row
+    @Environment(\.gap) private var gap
+    private static var most: Int { 20 }
+
+    init(_ items: [Item], @ViewBuilder row: @escaping (Item) -> Row) { (self.items, self.row) = (items, row) }
+
+    var body: some View {
+        ForEach(Array(stride(from: 0, to: items.count, by: Self.most)), id: \.self) { start in
+            let end = min(start + Self.most, items.count)
+            let (top, bottom) = (start == 0 ? Space.cardRadius : 0, end == items.count ? Space.cardRadius : 0)
+            VStack(spacing: seam) { ForEach(items[start..<end]) { row($0) } }
+                .clipShape(UnevenRoundedRectangle(
+                    topLeadingRadius: top, bottomLeadingRadius: bottom, bottomTrailingRadius: bottom, topTrailingRadius: top))
+                .padding(.top, start == 0 ? 0 : seam - gap)
+        }
     }
 }
 
@@ -983,15 +1044,18 @@ private struct Flow: Layout {
 /// A form that comes up over the page. It closes by its button or when it is pulled down.
 struct Sheet<Content: View>: View {
     private let title: String
+    private let long: Bool
     private let content: Content
     @Environment(\.dismiss) private var dismiss
 
-    init(_ title: String, @ViewBuilder content: () -> Content) { (self.title, self.content) = (title, content()) }
+    init(_ title: String, long: Bool = false, @ViewBuilder content: () -> Content) {
+        (self.title, self.long, self.content) = (title, long, content())
+    }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 12) { content }.padding(Space.medium)
+                Column(long: long, gap: 12) { content }.padding(Space.medium)
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Tint.bench)

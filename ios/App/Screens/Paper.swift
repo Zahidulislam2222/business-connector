@@ -21,7 +21,7 @@ struct PaperScreen: View {
         let document = seen.value
         let can = document.can
         let made = shelf.documents.map(\.value).filter { $0.fromQuoteId == id || $0.correctsId == id }
-        return Page(Say.title(document), pull: true) {
+        return Page(Say.title(document), pull: true, long: true) {
             docket(seen)
             if !can.isEmpty || !made.isEmpty { actions(document, can, made) }
             if canRemind, shelf.small?.remindersAsked == false { remindersOffer }

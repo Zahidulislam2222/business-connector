@@ -19,21 +19,19 @@ struct Prices: View {
 
     var body: some View {
         let found = shelf.prices(search)
-        Page(Words.prices, pull: true) {
+        Page(Words.prices, pull: true, long: true) {
             Field(Words.search, $search)
             if found.isEmpty { Empty(search.isBlank ? Words.pricesEmpty : Words.nothingFound) }
-            Rows {
-                ForEach(found) { seen in
-                    let money = Money.written(seen.value.price, shelf.currency)
-                    let whole = Say.price(seen.value, shelf.currency)
-                    let per = whole.hasPrefix(money) ? String(whole.dropFirst(money.count)).trimmed : whole
-                    let below = [
-                        size.large ? whole : per, shelf.rate(seen.value.taxRateId).map(Say.rate) ?? Words.noTax,
-                        seen.waiting ? Words.savedOnThisPhone : "",
-                    ].filter { !$0.isBlank }.joined(separator: ". ")
-                    ListRow(seen.value.name, below) { go.to(.price(seen.id)) } end: {
-                        if !size.large { Text(money).font(.money).fixedSize() }
-                    }
+            LongRows(found) { seen in
+                let money = Money.written(seen.value.price, shelf.currency)
+                let whole = Say.price(seen.value, shelf.currency)
+                let per = whole.hasPrefix(money) ? String(whole.dropFirst(money.count)).trimmed : whole
+                let below = [
+                    size.large ? whole : per, shelf.rate(seen.value.taxRateId).map(Say.rate) ?? Words.noTax,
+                    seen.waiting ? Words.savedOnThisPhone : "",
+                ].filter { !$0.isBlank }.joined(separator: ". ")
+                ListRow(seen.value.name, below) { go.to(.price(seen.id)) } end: {
+                    if !size.large { Text(money).font(.money).fixedSize() }
                 }
             }
         } bottom: {

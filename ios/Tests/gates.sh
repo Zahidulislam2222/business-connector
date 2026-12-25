@@ -88,6 +88,18 @@ looks() {  # the screen test cannot switch between light and dark itself, it wri
   done
 }
 
+watch() {  # an app that works without rest for half a minute is stuck; what it does then is kept beside the pictures
+  local hot=0 kept=0 id
+  while sleep 5; do
+    id=$(ps -Aceo pid,%cpu,comm | awk '$3 == "BusinessConnector" && $2 > 70 {print $1; exit}' || true)
+    if [ -n "$id" ]; then hot=$((hot + 1)); else hot=0; fi
+    if [ "$hot" -ge 6 ] && [ "$kept" -lt 3 ]; then
+      kept=$((kept + 1)) hot=0
+      sample "$id" 3 -file "$out/pictures/stuck-$kept.txt" > /dev/null 2>&1 || true
+    fi
+  done
+}
+
 word() { python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' "$out/account.json" "$1"; }
 
 case "${1:-}" in
@@ -104,11 +116,13 @@ case "${1:-}" in
     TEST_RUNNER_BC_PASSWORD=$(word password)
     TEST_RUNNER_BC_CODE_SECRET=$(word secret)
     TEST_RUNNER_BC_LOOK="$out/look"
-    export TEST_RUNNER_BC_EMAIL TEST_RUNNER_BC_PASSWORD TEST_RUNNER_BC_CODE_SECRET TEST_RUNNER_BC_LOOK
+    TEST_RUNNER_BC_ONLY="${BC_ONLY:-}"
+    export TEST_RUNNER_BC_ONLY TEST_RUNNER_BC_EMAIL TEST_RUNNER_BC_PASSWORD TEST_RUNNER_BC_CODE_SECRET TEST_RUNNER_BC_LOOK
     : > "$out/look"
     xcrun simctl ui "$(phone)" appearance light
-    looks &
-    trap "kill $! 2> /dev/null || true" EXIT
+    looks & helpers=$!
+    watch & helpers="$helpers $!"
+    trap 'kill $helpers 2> /dev/null || true' EXIT
     tests job BusinessConnectorScreenTests
     ;;
   phone)

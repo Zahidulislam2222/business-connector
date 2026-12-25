@@ -38,7 +38,7 @@ struct Documents: View {
                 search, document.number, document.about, document.customer?.name, document.customer?.company,
                 shelf.customer(document.customerId)?.name)
         }
-        Page(Words.documents, pull: true) {
+        Page(Words.documents, pull: true, long: true) {
             Buttons { ForEach(Filter.allCases, id: \.self) { each in Chip(each.words, each == filter) { filter = each } } }
             Field(Words.search, $search)
             if found.isEmpty { Empty(search.isBlank ? Words.documentsEmpty : Words.nothingFound) }
