@@ -45,11 +45,17 @@ final class Photos {
     /// What could not be written, for another try. Only as long as the app runs: a full phone keeps nothing.
     private(set) var unsaved: [String: [Data]] = [:]
 
+    /// Photos that could not be read or were too many. A note that is just being saved stays open for them.
+    private(set) var refused = 0
+
+    func cannotRead() { refused += 1 }
+
     func takeUnsaved(_ note: String) -> [Data] { unsaved.removeValue(forKey: note) ?? [] }
 
     func add(_ picture: Data, to note: String, largest: Int, most: Int) async -> Outcome {
         let done = await write(picture, note, largest, most)
         if done == .notSaved { unsaved[note, default: []].append(picture) }
+        if done == .broken || done == .tooMany { refused += 1 }
         return done
     }
 

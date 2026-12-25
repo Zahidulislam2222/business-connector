@@ -330,7 +330,9 @@ final class WholeJob: XCTestCase {
         app.launchArguments.removeLast(2)
         app.launch()
         try look(around: "turned")
-        typeTurned()
+        open("Jobs")
+        tap("Type a note")
+        typeNote("turned")
         XCUIDevice.shared.orientation = .portrait
         XCTAssertEqual(findings, [], "accessibility")
     }
@@ -402,7 +404,7 @@ final class WholeJob: XCTestCase {
         tap("Type a note")
         XCTAssertTrue(field("What is the job?").waitForExistence(timeout: 20))
         try page("note")
-        back()
+        typeNote(how)
         open("Documents")
         tap("New quote")
         see("Choose a customer")
@@ -432,12 +434,11 @@ final class WholeJob: XCTestCase {
         back()
     }
 
-    /// With the keyboard open, a turned phone has little height. What is typed must still be seen.
-    private func typeTurned() {
-        open("Jobs")
-        tap("Type a note")
-        write("A note on a turned phone", in: "What is the job?")
-        picture("turned note")
+    /// With the keyboard open there is little height. What is typed must still be seen. The note is not kept.
+    private func typeNote(_ how: String) {
+        write("Two taps", in: "What is the job?")
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "no keyboard")
+        picture("\(how) typing")
         let (frame, (top, bottom)) = (field("What is the job?").frame, free)
         XCTAssertGreaterThan(min(frame.maxY, bottom) - max(frame.minY, top), 40, "what is typed cannot be seen")
         tap("Delete")
@@ -540,19 +541,32 @@ final class WholeJob: XCTestCase {
         }
         let point = max(Int(scale), 1)
         var lowest: Double?
-        for line in runs(ink.map { $0.contains { $0 > 0 } }, gap: point) where line.count >= 5 * point {
-            for word in runs((0..<across).map { x in line.contains { ink[$0][x] > 0 } }, gap: 10 * point) {
+        // Cut between lines and between words until one group is left.
+        func cut(_ wide: ClosedRange<Int>, _ high: ClosedRange<Int>, _ deep: Int) {
+            let lines = runs(high, gap: point) { y in wide.contains { ink[y][$0] > 0 } }
+            for line in lines {
+                let words = runs(wide, gap: 10 * point) { x in line.contains { ink[$0][x] > 0 } }
+                guard let first = words.first, let last = words.last else { continue }
+                if deep < 5, lines.count > 1 || words.count > 1 {
+                    words.forEach { cut($0, line, deep + 1) }
+                    continue
+                }
+                let word = first.lowerBound...last.upperBound
+                // The round corners of a button and the notches of a slip lie at the edge. They are no words.
+                let edge = word.lowerBound <= point || word.upperBound >= across - 1 - point
+                if line.count < 5 * point || edge && word.count <= 14 * point { continue }
                 let all = line.flatMap { ink[$0][word].filter { $0 > 0 } }.sorted()
                 if all.count >= 30 { lowest = min(lowest ?? .infinity, all[all.count * 98 / 100]) }
             }
         }
+        cut(0...across - 1, 0...down - 1, 0)
         return lowest ?? 0
     }
 
     /// Where something is, without breaks longer than the gap.
-    private func runs(_ there: [Bool], gap: Int) -> [ClosedRange<Int>] {
+    private func runs(_ among: ClosedRange<Int>, gap: Int, _ there: (Int) -> Bool) -> [ClosedRange<Int>] {
         var found: [ClosedRange<Int>] = []
-        for at in there.indices where there[at] {
+        for at in among where there(at) {
             if let last = found.last, at - last.upperBound <= gap {
                 found[found.count - 1] = last.lowerBound...at
             } else {

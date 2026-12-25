@@ -116,10 +116,11 @@ struct Page<Content: View, Bottom: View>: View {
         var whole = CGFloat.infinity
     }
 
-    /// On a phone on its side or with a short screen, large buttons would leave no height for the list, and with the
-    /// keyboard open on a turned phone buttons of any size would. Then they come after the list.
+    /// On a phone on its side, with a short screen or with the keyboard open, large buttons would leave no height for
+    /// the list, and on a turned phone with the keyboard buttons of any size would. Then they come after the list.
     private var docked: Bool {
-        !(height == .compact && size.large || room.whole < 700 && size.isAccessibilitySize || room.free < 200)
+        if size.isAccessibilitySize, room.whole < 700 || room.free < 450 { return false }
+        return !(height == .compact && size.large || room.free < 200)
     }
 }
 
@@ -679,7 +680,7 @@ struct Field: View {
             .frame(minHeight: 48)
             .background(Tint.card, in: shape)
             .overlay {
-                shape.strokeBorder(problem != nil ? Tint.bad : typing ? Tint.brand : Tint.line, lineWidth: typing ? 2 : 1)
+                shape.strokeBorder(problem != nil ? Tint.bad : typing ? Tint.brand : Tint.softInk, lineWidth: typing ? 2 : 1)
             }
             .contentShape(Rectangle())
             .onTapGesture { typing = true }
@@ -747,7 +748,7 @@ private struct Mark<Words: View>: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: icon).font(.title3).foregroundStyle(on ? Tint.brand : Tint.line).accessibilityHidden(true)
+            Image(systemName: icon).font(.title3).foregroundStyle(on ? Tint.brand : Tint.softInk).accessibilityHidden(true)
             words.multilineTextAlignment(.leading)
             Spacer(minLength: 0)
         }

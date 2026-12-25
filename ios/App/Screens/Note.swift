@@ -63,12 +63,13 @@ struct NoteScreen: View {
     private func save(_ draft: Bool) {
         saving = true
         services.recorder.stop()
-        let words = text
+        let (words, refused) = (text, services.photos.refused)
         services.act {
             defer { saving = false }
             await services.photos.finish()
             // A photo or a recording that could not be put into the note stays on the screen, and so does the note.
-            guard await services.recorder.finish(id), services.photos.unsaved[id] == nil else { return }
+            guard await services.recorder.finish(id), services.photos.refused == refused else { return }
+            if services.photos.unsaved[id] != nil { return services.notSaved = true }
             if let words { try await services.store.changeNote(id) { $0.text = words } }
             done = true
             do { try await services.store.saveNote(id, wantsDraft: draft) } catch {
@@ -274,7 +275,10 @@ private struct NotePhotos: View {
     }
 
     private func add(_ picture: Data?) async {
-        guard let picture else { return problem = Words.photoBroken }
+        guard let picture else {
+            services.photos.cannotRead()
+            return problem = Words.photoBroken
+        }
         let largest = shelf.small?.config?.photoMaxBytes ?? Photos.usualBytes
         switch await services.photos.add(picture, to: note.id, largest: largest, most: most) {
         case .added, .noNote, .notSaved: break
