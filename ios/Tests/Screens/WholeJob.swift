@@ -114,10 +114,11 @@ final class WholeJob: XCTestCase {
     private func enter(_ text: String, in field: XCUIElement) {
         for _ in 0..<3 {
             field.typeText(text)
-            let there = (field.value as? String ?? "").count
-            if there >= text.count { return }
-            print("LETTERS LOST: \(text.count - there)")
-            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: there))
+            func there() -> String { field.value as? String ?? "" }
+            let secret = field.elementType == .secureTextField  // shows dots
+            if waits(3, { secret ? there().count == text.count : there() == text }) { return }
+            print("LETTERS LOST: \(there().count) of \(text.count) are there")
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: there().count + 3))
         }
         XCTFail("letters are lost while typing")
     }
@@ -161,7 +162,8 @@ final class WholeJob: XCTestCase {
         picture.lifetime = .keepAlways
         add(picture)
         // A phone with a short screen has the clock at the side. iOS chooses its color, and is sometimes late by some
-        // seconds. No way was found to tell it (ios/README.md), so a few black clocks are known, but not many.
+        // seconds. What was found to stop that costs too much (ios/README.md), so a few
+        // black clocks are known, but not many.
         if app.frame.height > app.frame.width, app.frame.height < app.frame.width * 1.6 {
             let clock = contrast(shot.image, CGRect(x: app.frame.width - 72, y: 84, width: 48, height: 18))
             print(String(format: "CLOCK %.1f to 1 on: \(name)", clock))
@@ -393,7 +395,9 @@ final class WholeJob: XCTestCase {
         open("Jobs")
         tap("Type a note")
         typeNote("upright")
+        print("CLOCK black on \(blackClocks.count): \(blackClocks)")
         XCTAssertEqual(findings, [], "accessibility")
+        XCTAssertFalse(blackClocks.contains("01 welcome"), "the clock is black from the start")
         XCTAssertLessThan(blackClocks.count, 8, "clocks that cannot be read: \(blackClocks)")
     }
 
