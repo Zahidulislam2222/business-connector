@@ -127,7 +127,10 @@ struct FileTests {
         #expect(await photos.add(picture, to: "note", largest: 1_000_000, most: 2) == .added)
         #expect(await photos.add(picture, to: "note", largest: 1_000_000, most: 2) == .tooMany)
         #expect(await photos.add(picture, to: "gone", largest: 1_000_000, most: 2) == .noNote)
+        #expect(photos.refused["note"] == Photos.Refused(times: 1, tooMany: true))
         #expect(await photos.add(Data([1]), to: "note", largest: 1_000_000, most: 9) == .broken)
+        // Counted for its own note only, or a bad photo would stop the next note too.
+        #expect(photos.refused == ["note": Photos.Refused(times: 2, tooMany: false)])
         #expect(try await phone.store.note("note")?.photoIds.count == 2)
         let left = try FileManager.default.contentsOfDirectory(atPath: phone.store.files.notes.path)
         #expect(left.count == 2)

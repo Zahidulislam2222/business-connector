@@ -114,6 +114,25 @@ final class WholeJob: XCTestCase {
         return XCTWaiter().wait(for: [state], timeout: seconds) == .completed
     }
 
+    private func waits(_ seconds: Int, _ until: () -> Bool) -> Bool {
+        for _ in 0..<seconds {
+            if until() { return true }
+            sleep(1)
+        }
+        return until()
+    }
+
+    /// The simulated iPhone Duo stays upright, whatever a test asks. It is known by its tabs, which stand at the side.
+    /// There nothing turned is looked at, and the log says so. Every other phone must turn.
+    private func turn() -> Bool {
+        let tabs = app.tabBars.firstMatch.frame
+        XCUIDevice.shared.orientation = .landscapeLeft
+        if waits(10, { self.app.frame.width > self.app.frame.height }) { return true }
+        print("NOT TURNED: this phone was looked at upright only")
+        XCTAssertGreaterThan(tabs.height, tabs.width, "the phone does not turn")
+        return false
+    }
+
     private func picture(_ name: String) {
         sleep(1)  // what still moves is blurred, and a pressed button is pale
         let picture = XCTAttachment(screenshot: screenshot())
@@ -198,12 +217,6 @@ final class WholeJob: XCTestCase {
         see("From a spoken note to a quote")
         picture("01 welcome")
         try signIn()
-        if words["BC_ONLY"] == "settings" {  // quicker, to look for what makes this page freeze
-            see("Business details", seconds: 40)
-            open("More")
-            tap("Settings")
-            return scroll(upAndDown: 8)
-        }
 
         // Business details: legal name and payment words need the owner's approval.
         tap("Business details")
@@ -334,16 +347,22 @@ final class WholeJob: XCTestCase {
         app.launch()
         try look(around: "largest text")
         try forms("largest text")
-        XCUIDevice.shared.orientation = .landscapeLeft
-        try look(around: "turned, largest text")
+        let turns = turn()
+        if turns { try look(around: "turned, largest text") }
         app.terminate()
         app.launchArguments.removeLast(2)
         app.launch()
-        try look(around: "turned")
+        if turns {
+            try look(around: "turned")
+            open("Jobs")
+            tap("Type a note")
+            typeNote("turned")
+        }
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(waits(10) { self.app.frame.height > self.app.frame.width }, "the phone is not upright again")
         open("Jobs")
         tap("Type a note")
-        typeNote("turned")
-        XCUIDevice.shared.orientation = .portrait
+        typeNote("upright")
         XCTAssertEqual(findings, [], "accessibility")
     }
 
@@ -465,7 +484,10 @@ final class WholeJob: XCTestCase {
         XCTAssertTrue(button.waitForExistence(timeout: 10), "no question before: \(name)")
         sleep(1)
         button.tap()
-        if !button.waitForNonExistence(timeout: 5) { button.tap() }
+        if !button.waitForNonExistence(timeout: 5) {
+            print("SECOND TAP needed: \(name)")
+            button.tap()
+        }
         XCTAssertTrue(button.waitForNonExistence(timeout: 5), "the question stays: \(name)")
     }
 
@@ -475,7 +497,11 @@ final class WholeJob: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.exists, "no keyboard")
         picture("\(how) typing")
         let (frame, (top, bottom)) = (field("What is the job?").frame, free)
-        XCTAssertGreaterThan(min(frame.maxY, bottom) - max(frame.minY, top), 40, "what is typed cannot be seen")
+        // On an upright phone a row of suggestions lies above what counts as the keyboard.
+        let suggestions: CGFloat = app.frame.height > app.frame.width ? 44 : 0
+        let seen = min(frame.maxY, bottom - suggestions) - max(frame.minY, top)
+        print("TYPING \(how): \(seen) points of the field are seen")
+        XCTAssertGreaterThan(seen, 40, "what is typed cannot be seen")
         tap("Delete")
         agree("Delete")
     }
@@ -502,7 +528,7 @@ final class WholeJob: XCTestCase {
                 || issue.auditType == .sufficientElementDescription && name.contains("@")
             var why = issue.detailedDescription
             // The empty suggestions above the letters belong to Apple's keyboard. It does not always name them as its own.
-            if let keyboard, keyboard.frame.contains(frame), self.holds(keyboard, name) { known = true }
+            if let keyboard, !name.isEmpty, keyboard.frame.contains(frame), self.holds(keyboard, name) { known = true }
             if keyboard != nil, issue.detailedDescription.contains("TUIPredictionViewCell") { known = true }
             if issue.auditType == .contrast, element != nil {
                 if frame.minY >= area.top && frame.maxY <= area.bottom || bars.contains(where: { self.holds($0, name) }) {

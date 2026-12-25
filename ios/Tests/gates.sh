@@ -95,6 +95,7 @@ watch() {  # an app that works without rest for half a minute is stuck; what it 
     if [ -n "$id" ]; then hot=$((hot + 1)); else hot=0; fi
     if [ "$hot" -ge 6 ] && [ "$kept" -lt 3 ]; then
       kept=$((kept + 1)) hot=0
+      echo "STUCK: the app works without rest, see stuck-$kept.txt"
       sample "$id" 3 -file "$out/pictures/stuck-$kept.txt" > /dev/null 2>&1 || true
     fi
   done
@@ -116,8 +117,7 @@ case "${1:-}" in
     TEST_RUNNER_BC_PASSWORD=$(word password)
     TEST_RUNNER_BC_CODE_SECRET=$(word secret)
     TEST_RUNNER_BC_LOOK="$out/look"
-    TEST_RUNNER_BC_ONLY="${BC_ONLY:-}"
-    export TEST_RUNNER_BC_ONLY TEST_RUNNER_BC_EMAIL TEST_RUNNER_BC_PASSWORD TEST_RUNNER_BC_CODE_SECRET TEST_RUNNER_BC_LOOK
+    export TEST_RUNNER_BC_EMAIL TEST_RUNNER_BC_PASSWORD TEST_RUNNER_BC_CODE_SECRET TEST_RUNNER_BC_LOOK
     : > "$out/look"
     xcrun simctl ui "$(phone)" appearance light
     looks & helpers=$!

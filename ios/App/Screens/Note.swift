@@ -23,6 +23,7 @@ struct NoteScreen: View {
     @State private var saving = false
     @State private var removing = false
     @State private var done = false
+    @State private var photoMissing = false
 
     var body: some View {
         if let note = shelf.notes?.first(where: { $0.id == id }) {
@@ -54,6 +55,13 @@ struct NoteScreen: View {
         .onChange(of: text) { old, new in if old != nil, let new { change { $0.text = new } } }
         .onDisappear(perform: leave)
         .question(Words.noteDeleteTitle, Words.noteDeleteText, yes: Words.delete, asked: $removing, action: remove)
+        // The words beside the photos may be off the screen.
+        .alert(Words.notSavedTitle, isPresented: $photoMissing) {
+            Button(Words.understood, role: .cancel) {}
+        } message: {
+            Text(services.photos.refused[id]?.tooMany == true
+                ? Words.photoTooMany(shelf.small?.config?.photosPerNote ?? Usual.photos) : Words.photoBroken)
+        }
     }
 
     private func change(_ how: @escaping @Sendable (inout UnsavedNote) -> Void) {
@@ -63,12 +71,13 @@ struct NoteScreen: View {
     private func save(_ draft: Bool) {
         saving = true
         services.recorder.stop()
-        let (words, refused) = (text, services.photos.refused)
+        let (words, refused) = (text, services.photos.refused[id])
         services.act {
             defer { saving = false }
             await services.photos.finish()
             // A photo or a recording that could not be put into the note stays on the screen, and so does the note.
-            guard await services.recorder.finish(id), services.photos.refused == refused else { return }
+            guard await services.recorder.finish(id) else { return }
+            if services.photos.refused[id] != refused { return photoMissing = true }
             if services.photos.unsaved[id] != nil { return services.notSaved = true }
             if let words { try await services.store.changeNote(id) { $0.text = words } }
             done = true
@@ -276,7 +285,7 @@ private struct NotePhotos: View {
 
     private func add(_ picture: Data?) async {
         guard let picture else {
-            services.photos.cannotRead()
+            services.photos.cannotRead(note.id)
             return problem = Words.photoBroken
         }
         let largest = shelf.small?.config?.photoMaxBytes ?? Photos.usualBytes
