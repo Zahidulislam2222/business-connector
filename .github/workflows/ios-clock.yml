@@ -34,11 +34,11 @@ jobs:
           sleep 60
           for one in clock:none clock:page clock:stack clock:root clock:both clock:holder fixed:none; do
             name=${one/:/-}
-            xcrun simctl io "$id" recordVideo --codec h264 --force "out/$name.mp4" > /dev/null 2>&1 & film=$!
-            sleep 2
+            mkdir -p "out/$name"
+            (n=100; while sleep 0.4; do n=$((n + 1)); xcrun simctl io "$id" screenshot --type=jpeg "out/$name/$n.jpg" > /dev/null 2> "out/$name/said.txt" || true; done) & film=$!
             xcrun simctl launch --terminate-running-process --stderr="$PWD/out/$name.txt" "$id" "test.${one%%:*}" -way "${one##*:}" || true
             for _ in $(seq 60); do sleep 3; if grep -q "done" "out/$name.txt" 2> /dev/null; then break; fi; done
-            kill -INT $film; wait $film || true
+            kill $film || true
             grep CLOCK "out/$name.txt" | cut -c1-330 | sed -n '2,5p' || true
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
