@@ -82,6 +82,13 @@ final class WholeJob: XCTestCase {
         button.tap()
     }
 
+    /// A button that is known by a part of its words.
+    private func tap(part: String) {
+        let button = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
+        show(button, part)
+        button.tap()
+    }
+
     private func write(_ text: String, in name: String) {
         let field = field(name)
         show(field, name)
@@ -105,9 +112,7 @@ final class WholeJob: XCTestCase {
 
     private func picture(_ name: String) {
         sleep(1)  // what still moves is blurred, and a pressed button is pale
-        // The picture of a turned app is cut off, the one of the whole screen is not.
-        let turned = app.frame.width > app.frame.height
-        let picture = XCTAttachment(screenshot: turned ? XCUIScreen.main.screenshot() : app.screenshot())
+        let picture = XCTAttachment(screenshot: screenshot())
         picture.name = name
         picture.lifetime = .keepAlways
         add(picture)
@@ -275,8 +280,19 @@ final class WholeJob: XCTestCase {
         app.buttons["Issue"].firstMatch.tap()
         see("Issued, not paid yet", seconds: 60)
         see("Share the PDF", seconds: 90)
+        // AI writes one. The page is left while it does, and its words must be there later, not those of the template.
         tap("Write a message")
+        tap(part: "AI (")
         tap("Make the message")
+        see("The message is being written.")
+        back()
+        tap("Write a message")
+        XCTAssertTrue(app.buttons["I sent it"].waitForExistence(timeout: 90))
+        let words = field("Message")
+        XCTAssertTrue(comes("value CONTAINS 'Could you have a look'", words, seconds: 20), "the words of AI are lost")
+        tap("Make another message")
+        tap("Make the message")
+        XCTAssertTrue(comes("value CONTAINS 'INV-0001'", words, seconds: 60), "no message from the template")
         XCTAssertTrue(app.buttons["I sent it"].waitForExistence(timeout: 60))
         picture("14 message")
         try audit("14 message")
@@ -307,12 +323,14 @@ final class WholeJob: XCTestCase {
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
         try look(around: "largest text")
+        try forms("largest text")
         XCUIDevice.shared.orientation = .landscapeLeft
         try look(around: "turned, largest text")
         app.terminate()
         app.launchArguments.removeLast(2)
         app.launch()
         try look(around: "turned")
+        typeTurned()
         XCUIDevice.shared.orientation = .portrait
         XCTAssertEqual(findings, [], "accessibility")
     }
@@ -374,46 +392,123 @@ final class WholeJob: XCTestCase {
         back()
     }
 
-    /// Printed at once, so that it is also there when the job stops before its end. These do not fail the job:
-    /// - "Dynamic Type partially unsupported": it also names words that only left the screen when the text grew. For it,
-    ///   the main screens are looked at with the largest text.
-    /// - what is half under a bar or outside the screen: it comes free when the list moves.
-    /// - words that scroll inside a field of one line.
+    /// The forms of the job once more. The draft is thrown away at the end.
+    private func forms(_ how: String) throws {
+        func page(_ name: String) throws {
+            picture("\(how) \(name)")
+            try audit("\(how) \(name)")
+        }
+        open("Jobs")
+        tap("Type a note")
+        XCTAssertTrue(field("What is the job?").waitForExistence(timeout: 20))
+        try page("note")
+        back()
+        open("Documents")
+        tap("New quote")
+        see("Choose a customer")
+        try page("draft")
+        tap("Add by hand")
+        XCTAssertTrue(app.buttons["Go back"].waitForExistence(timeout: 20))
+        try page("line")
+        tap("Go back")
+        tap("Add from the price list")
+        tap(part: "Kitchen tap")
+        tap(part: "Choose a customer")
+        tap(part: "Anna Cole")
+        tap("Look and issue")
+        see("This is the whole paper", seconds: 60)
+        try page("look and issue")
+        back()
+        tap("Discard")
+        app.alerts.buttons["Discard"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Drafts"].waitForExistence(timeout: 20), "the draft is not gone")
+        let paper = app.buttons.matching(NSPredicate(format: "label CONTAINS 'INV-0001'")).firstMatch
+        show(paper, "the invoice")
+        paper.tap()
+        tap("Write a message")
+        XCTAssertTrue(field("Message").waitForExistence(timeout: 20))
+        try page("message")
+        back()
+        back()
+    }
+
+    /// With the keyboard open, a turned phone has little height. What is typed must still be seen.
+    private func typeTurned() {
+        open("Jobs")
+        tap("Type a note")
+        write("A note on a turned phone", in: "What is the job?")
+        picture("turned note")
+        let (frame, (top, bottom)) = (field("What is the job?").frame, free)
+        XCTAssertGreaterThan(min(frame.maxY, bottom) - max(frame.minY, top), 40, "what is typed cannot be seen")
+        tap("Delete")
+        app.alerts.buttons["Delete"].firstMatch.tap()
+    }
+
+    /// Printed at once, so that it is also there when the job stops before its end. Everything found fails the job, but:
+    /// - contrast is measured in the picture, and only less than 4.5 to 1 fails. Apple's check also names buttons in the
+    ///   band that measure almost 7 to 1. What lies under a bar is brought out and measured there.
+    /// - "Dynamic Type partially unsupported" also names words that only left the screen when the text grew. For it, the
+    ///   pages are looked at with the largest text.
+    /// - words that scroll inside a field of one line, and an email address, which is no word a person could say.
     /// - what Apple's check does not tie to a part of the screen. It is printed, and the pictures are looked at.
-    /// - an email address, which is no word a person could say.
-    /// - contrast that is at least 4.5 to 1 when it is measured in the picture. The buttons in the band lie on glass,
-    ///   and Apple's check fails some that measure almost 7 to 1.
     private func audit(_ place: String) throws {
-        let (top, bottom) = free
-        let bars = bars
-        let turned = app.frame.width > app.frame.height
-        let screen = (turned ? XCUIScreen.main.screenshot() : app.screenshot()).image
+        let screen = screenshot().image
+        let (bars, area) = (self.bars, self.free)
+        var hidden: [String] = []
         try app.performAccessibilityAudit { issue in
             let element = issue.element
             let (name, frame) = (element?.label ?? "-", element?.frame ?? .null)
-            let inBar = element != nil && bars.contains { self.holds($0, name) }
-            let covered = !frame.isNull && !inBar && (frame.minY < top || frame.maxY > bottom)
-            // Without the edge: around the round end of a button lies another ground, which would look like contrast.
-            let button = element?.elementType == .button
-            let inner = frame.insetBy(dx: button ? min(frame.width * 0.2, 16) : 0, dy: button ? frame.height * 0.2 : 0)
-            let ratio = issue.auditType == .contrast && !frame.isNull ? self.contrast(screen, inner) : 0
-            let known = issue.auditType == .dynamicType || element == nil || covered || ratio >= 4.5
+            let line = "\(place): \(issue.compactDescription) | \(name)"
+            var known = element == nil
+                || issue.auditType == .dynamicType && issue.compactDescription.contains("partially")
                 || issue.auditType == .textClipped && element?.elementType == .textField
                 || issue.auditType == .sufficientElementDescription && name.contains("@")
-            let line = "\(place): \(issue.compactDescription) | \(name)"
-            print("AUDIT\(known ? " (known)" : "") \(line) | \(element?.elementType.rawValue ?? 0) \(frame) "
-                + (covered ? "covered" : ratio > 0 ? String(format: "%.1f", ratio) : issue.detailedDescription))
+            var why = issue.detailedDescription
+            if issue.auditType == .contrast, element != nil {
+                if frame.minY >= area.top && frame.maxY <= area.bottom || bars.contains(where: { self.holds($0, name) }) {
+                    let ratio = self.contrast(screen, self.inside(element, frame))
+                    (known, why) = (ratio >= 4.5, String(format: "%.1f", ratio))
+                } else {
+                    hidden.append(name)
+                    (known, why) = (true, "covered, measured below")
+                }
+            }
+            print("AUDIT\(known ? " (known)" : "") \(line) | \(element?.elementType.rawValue ?? 0) \(frame) \(why)")
             if !known { self.findings.append(line) }
             return true
         }
+        for name in Set(hidden).sorted() {
+            let element = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch
+            show(element, name)
+            sleep(1)
+            let (top, bottom) = free
+            let seen = inside(element, element.frame)
+                .intersection(CGRect(x: 0, y: top, width: app.frame.width, height: max(bottom - top, 0)))
+            let ratio = seen.isNull ? 0 : contrast(screenshot().image, seen)
+            let state = ratio >= 4.5 ? " (known)" : ""
+            print("AUDIT\(state) \(place): uncovered | \(name) | \(seen) \(String(format: "%.1f", ratio))")
+            if ratio < 4.5 { findings.append("\(place): contrast of \(name)") }
+        }
     }
 
-    /// The contrast (WCAG) between the ground, which is the most common tone, and the tone farthest from it.
+    /// The picture of a turned app is cut off, the one of the whole screen is not.
+    private func screenshot() -> XCUIScreenshot {
+        app.frame.width > app.frame.height ? XCUIScreen.main.screenshot() : app.screenshot()
+    }
+
+    /// Without the round ends of a button. There lies another ground, which would look like contrast.
+    private func inside(_ element: XCUIElement?, _ frame: CGRect) -> CGRect {
+        element?.elementType == .button ? frame.insetBy(dx: min(frame.width * 0.2, 16), dy: frame.height * 0.2) : frame
+    }
+
+    /// The lowest contrast (WCAG) of the words in this place. Each word group is measured against the ground of its own
+    /// line, so that a dark title does not hide pale words below it.
     private func contrast(_ screen: UIImage, _ frame: CGRect) -> Double {
         guard let whole = screen.cgImage else { return 0 }
         var place = frame
         // The picture of the whole screen stays upright when the phone is turned to the left.
-        if app.frame.width > app.frame.height, whole.width < whole.height {
+        let lies = app.frame.width > app.frame.height && whole.width < whole.height
+        if lies {
             place = CGRect(x: app.frame.height - frame.maxY, y: frame.minX, width: frame.height, height: frame.width)
         }
         let (short, long) = (min(app.frame.width, app.frame.height), max(app.frame.width, app.frame.height))
@@ -425,15 +520,45 @@ final class WholeJob: XCTestCase {
         else { return 0 }
         ground.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
         guard let dots = ground.data?.assumingMemoryBound(to: UInt8.self) else { return 0 }
-        func part(_ value: UInt8) -> Double {
+        let parts = (0..<256).map { value -> Double in
             let share = Double(value) / 255
             return share <= 0.03928 ? share / 12.92 : pow((share + 0.055) / 1.055, 2.4)
         }
-        let tones = (0..<image.width * image.height).map {
-            0.2126 * part(dots[$0 * 4]) + 0.7152 * part(dots[$0 * 4 + 1]) + 0.0722 * part(dots[$0 * 4 + 2])
-        }.sorted()
-        // One dot in a hundred may be an edge or a shine.
-        let (low, middle, high) = (tones[tones.count / 100], tones[tones.count / 2], tones[tones.count * 99 / 100])
-        return max((high + 0.05) / (middle + 0.05), (middle + 0.05) / (low + 0.05))
+        // Lines of words run across, also when the picture lies.
+        let (across, down) = lies ? (image.height, image.width) : (image.width, image.height)
+        func tone(_ x: Int, _ y: Int) -> Double {
+            let at = 4 * (lies ? x * image.width + (image.width - 1 - y) : y * image.width + x)
+            return 0.2126 * parts[Int(dots[at])] + 0.7152 * parts[Int(dots[at + 1])] + 0.0722 * parts[Int(dots[at + 2])]
+        }
+        let ink = (0..<down).map { y -> [Double] in
+            let row = (0..<across).map { tone($0, y) }
+            let own = row.sorted()[across / 2]
+            return row.map {
+                let ratio = (max($0, own) + 0.05) / (min($0, own) + 0.05)
+                return ratio > 1.3 ? ratio : 0
+            }
+        }
+        let point = max(Int(scale), 1)
+        var lowest: Double?
+        for line in runs(ink.map { $0.contains { $0 > 0 } }, gap: point) where line.count >= 5 * point {
+            for word in runs((0..<across).map { x in line.contains { ink[$0][x] > 0 } }, gap: 10 * point) {
+                let all = line.flatMap { ink[$0][word].filter { $0 > 0 } }.sorted()
+                if all.count >= 30 { lowest = min(lowest ?? .infinity, all[all.count * 98 / 100]) }
+            }
+        }
+        return lowest ?? 0
+    }
+
+    /// Where something is, without breaks longer than the gap.
+    private func runs(_ there: [Bool], gap: Int) -> [ClosedRange<Int>] {
+        var found: [ClosedRange<Int>] = []
+        for at in there.indices where there[at] {
+            if let last = found.last, at - last.upperBound <= gap {
+                found[found.count - 1] = last.lowerBound...at
+            } else {
+                found.append(at...at)
+            }
+        }
+        return found
     }
 }

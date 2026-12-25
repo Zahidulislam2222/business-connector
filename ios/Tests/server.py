@@ -96,6 +96,7 @@ class Writer:
     async def fill(self, form: object, text: str, photos: list[bytes]) -> Answer[dict[str, object]]:
         await asyncio.sleep(1)
         if "message" in form.version:  # type: ignore[attr-defined]
+            await asyncio.sleep(14)  # long enough to leave the page while it is being written
             return Answer({"message": "Hello, this is about your document. Could you have a look?"}, 500)
         note = text.split("<note>")[1].split("</note>")[0].lower()
         lines: list[dict[str, object]] = [

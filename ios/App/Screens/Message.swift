@@ -83,12 +83,17 @@ private struct ReadyMessage: View {
     let another: () -> Void
     @Environment(Services.self) private var services
     @Environment(\.dismiss) private var dismiss
-    @State private var text: String?
+    /// What the owner typed, now or before. Without it the page shows what the server has, which changes while AI writes.
+    @State private var typed: String?
+    @State private var changed = false
     @State private var file: URL?
     @State private var sharing: Shared?
 
     var body: some View {
         let writing = message.state == "writing"
+        let words = Binding { typed ?? message.text } set: {
+            if $0 != typed ?? message.text { (typed, changed) = ($0, true) }
+        }
         Page(Words.message, pull: true) {
             if writing {
                 Notice(Words.messageWriting, .wait)
@@ -96,7 +101,7 @@ private struct ReadyMessage: View {
             } else {
                 if message.madeBy == "ai" { Notice(Words.messageByAi, .wait) }
                 if message.state == "shared" { StateMark(Words.messageShared, .good) }
-                Field(Words.message, Binding { text ?? message.text } set: { text = $0 }, longest: 4000, lines: 6)
+                Field(Words.message, words, longest: 4000, lines: 6)
                 Soft(file == nil ? Words.messageWithoutPdf : Words.messageWithPdf)
                 Text(Words.messageNothingSent)
                 WordButton(Words.messageAnother, action: another)
@@ -112,24 +117,23 @@ private struct ReadyMessage: View {
             }
         }
         .task {
-            if text == nil { text = (try? await services.store.value(Values.message(message.id))) ?? message.text }
+            let kept = try? await services.store.value(Values.message(message.id))
+            if !changed { typed = kept }
             if let pdf = document.pdfId { file = await services.online.paper(pdf).value }
         }
         // What was typed stays, also when the app is closed.
-        .onChange(of: text) { old, new in
-            if old != nil, new != nil { keep() }
-        }
+        .onChange(of: typed) { keep() }
         .onDisappear(perform: keep)
         .sheet(item: $sharing) { ShareSheet(shared: $0) }
     }
 
     private func keep() {
-        guard let text else { return }
-        services.act { try await services.store.keepWords(text, of: message.id) }
+        guard changed, let typed else { return }
+        services.act { try await services.store.keepWords(typed, of: message.id) }
     }
 
     private func share() {
         let copy = file.flatMap { services.store.files.named($0, document.number ?? document.id) }
-        sharing = Shared(items: [text ?? message.text] + (copy.map { [$0] } ?? []))
+        sharing = Shared(items: [typed ?? message.text] + (copy.map { [$0] } ?? []))
     }
 }

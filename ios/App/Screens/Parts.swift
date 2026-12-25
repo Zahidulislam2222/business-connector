@@ -63,7 +63,7 @@ struct Page<Content: View, Bottom: View>: View {
     @Environment(Services.self) private var services
     @Environment(\.verticalSizeClass) private var height
     @Environment(\.dynamicTypeSize) private var size
-    @State private var tall = CGFloat.infinity
+    @State private var room = Room()
     private let title: String
     private let below: String?
     private let gap: CGFloat
@@ -101,17 +101,26 @@ struct Page<Content: View, Bottom: View>: View {
             if hasBottom, docked { Dock { bottom } }
         }
         .background(Tint.bench)
-        // With the edges, so that it stays the same while the keyboard is open.
-        .onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom }
-            action: { tall = $0 }
+        .onGeometryChange(for: Room.self) {
+            Room(free: $0.size.height, whole: $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom)
+        } action: { room = $0 }
         .band(title, below)
     }
 
     private var hasBottom: Bool { Bottom.self != EmptyView.self }
 
-    /// On a phone on its side or with a short screen, large buttons would leave no height for the list. Then they come
-    /// after it.
-    private var docked: Bool { !(height == .compact && size.large || tall < 700 && size.isAccessibilitySize) }
+    private struct Room: Equatable {
+        /// Between the band and the tabs or the keyboard.
+        var free = CGFloat.infinity
+        /// With the edges, so that it stays the same while the keyboard is open.
+        var whole = CGFloat.infinity
+    }
+
+    /// On a phone on its side or with a short screen, large buttons would leave no height for the list, and with the
+    /// keyboard open on a turned phone buttons of any size would. Then they come after the list.
+    private var docked: Bool {
+        !(height == .compact && size.large || room.whole < 700 && size.isAccessibilitySize || room.free < 200)
+    }
 }
 
 extension Page where Bottom == EmptyView {
@@ -263,7 +272,8 @@ private struct SwipeBack: UIViewControllerRepresentable {
         }
 
         func gestureRecognizerShouldBegin(_ swipe: UIGestureRecognizer) -> Bool {
-            (navigationController?.viewControllers.count ?? 0) > 1
+            guard let pages = navigationController else { return false }
+            return pages.viewControllers.count > 1 && pages.transitionCoordinator == nil
         }
     }
 }

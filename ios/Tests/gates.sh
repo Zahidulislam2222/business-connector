@@ -115,7 +115,12 @@ case "${1:-}" in
     xcode phone build -configuration Release -destination "generic/platform=iOS" CODE_SIGNING_ALLOWED=NO
     app="$out/Build/Products/Release-iphoneos/BusinessConnector.app"
     # The simulated unlock and its ordinary keys must not be in anything that runs on a phone.
-    if strings -a "$app/BusinessConnector" | grep "simulated-unlock"; then
+    holds() { [ -n "$(grep -rla -- "$2" "$1" || true)" ]; }
+    simulated="$out/Build/Products/Debug-iphonesimulator/BusinessConnector.app"
+    # Both marks must be found where they belong. Otherwise it would say nothing that they are missing elsewhere.
+    holds "$simulated" "simulated-unlock" || { echo "the mark of the simulated unlock is not found where it should be"; exit 1; }
+    holds "$app" "SecureEnclave" || { echo "the build for a phone does not use the Secure Enclave"; exit 1; }
+    if holds "$app" "simulated-unlock"; then
       echo "the simulated unlock is in a build for a phone"
       exit 1
     fi

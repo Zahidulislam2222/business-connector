@@ -67,8 +67,8 @@ struct NoteScreen: View {
         services.act {
             defer { saving = false }
             await services.photos.finish()
-            // A recording that could not be put into the note stays on the screen, and so does the note.
-            guard await services.recorder.finish(id) else { return }
+            // A photo or a recording that could not be put into the note stays on the screen, and so does the note.
+            guard await services.recorder.finish(id), services.photos.unsaved[id] == nil else { return }
             if let words { try await services.store.changeNote(id) { $0.text = words } }
             done = true
             do { try await services.store.saveNote(id, wantsDraft: draft) } catch {
@@ -98,7 +98,7 @@ struct NoteScreen: View {
         services.act {
             if let words { try await services.store.changeNote(id) { $0.text = words } }
             await services.photos.finish()
-            guard await services.recorder.finish(id) else { return }
+            guard await services.recorder.finish(id), services.photos.unsaved[id] == nil else { return }
             if try await services.store.note(id)?.isEmpty == true { try await services.store.dropNote(id) }
         }
     }
