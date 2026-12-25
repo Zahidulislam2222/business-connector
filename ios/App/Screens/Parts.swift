@@ -169,8 +169,7 @@ private struct Band: ViewModifier {
     @Environment(\.pushed) private var pushed
     @Environment(\.dismiss) private var dismiss
     @State private var side = Band.lastSide
-    /// How the page before it was. A new page must be right from its first moment: iOS picks black or white for the
-    /// clock then, and does not look again for a while.
+    /// How the page before it was, so that a new page is right from its first moment.
     private static var lastSide = false
 
     func body(content: Content) -> some View {
@@ -199,7 +198,7 @@ private struct Band: ViewModifier {
             .navigationBarBackButtonHidden(ownGround && pushed)
             .toolbar { if ownGround, pushed { WayBack { dismiss() } } }
             .background { if ownGround { SwipeBack() } }
-            .modifier(StaysThere())
+            .modifier(BandOnNew())
             // The iPhone Duo puts the way back and the tabs at the side, on glass that is as dark as the band. There the
             // band goes on downwards, or they would be white on light gray.
             .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.trailing > 40 && $0.safeAreaInsets.leading < 20 }
@@ -222,47 +221,25 @@ private struct Band: ViewModifier {
             }
     }
 
-    private var ground: Color { mast(look) }
-}
-
-/// The bar is dark in both looks. A color that follows the bar would always be the one for the dark look.
-private func mast(_ look: ColorScheme) -> Color {
-    var around = EnvironmentValues()
-    around.colorScheme = look
-    return Color(Tint.mast.resolve(in: around))
-}
-
-/// On the iPhone Duo the clock stands at the side. iOS makes it black or white for what lies below it at one moment, and
-/// looks again only much later. A page that slides in moves its light list along below the clock, which then stayed
-/// black on the dark band for some seconds. So there is dark ground below the clock that does not move with the pages.
-struct ClockGround: ViewModifier {
-    @Environment(\.look) private var look
-    @State private var width: CGFloat = 0
-    /// Below the clock and above the way back.
-    private static let height: CGFloat = 160
-
-    func body(content: Content) -> some View {
-        content
-            .onGeometryChange(for: CGFloat.self) {
-                $0.safeAreaInsets.trailing > 40 && $0.safeAreaInsets.leading < 20 ? $0.safeAreaInsets.trailing : 0
-            } action: { width = $0 }
-            .overlay {
-                if width > 0 {
-                    mast(look).frame(width: width, height: Self.height)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                        .ignoresSafeArea()
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                }
-            }
+    /// The bar is dark in both looks. A color that follows the bar would always be the one for the dark look.
+    private var ground: Color {
+        var around = EnvironmentValues()
+        around.colorScheme = look
+        return Color(Tint.mast.resolve(in: around))
     }
 }
 
-/// On a low screen iOS 27 takes the band away while the list moves, and with it the way back and the title.
-private struct StaysThere: ViewModifier {
+/// Two things iOS 27 must be told. On a low screen it takes the band away while the list moves, and with it the way back
+/// and the title. And on the closed iPhone Duo the clock stands beside the page: left to itself it was black on the dark
+/// band for some seconds, again and again.
+private struct BandOnNew: ViewModifier {
     func body(content: Content) -> some View {
         #if compiler(>=6.4)
-        if #available(iOS 27, *) { content.toolbarMinimizationBehavior(.never, for: .navigationBar) } else { content }
+        if #available(iOS 27, *) {
+            content.toolbarMinimizationBehavior(.never, for: .navigationBar).toolbarColorScheme(.dark, for: .statusBar)
+        } else {
+            content
+        }
         #else
         content  // made with an Xcode that does not know iOS 27 yet
         #endif

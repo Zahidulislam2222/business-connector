@@ -13,7 +13,6 @@ struct AppScreens: View {
                 Tint.mast.ignoresSafeArea()  // for the blink of an eye, as dark as the launch screen before it
             }
         }
-        .modifier(ClockGround())
         // After a sign-in into another business, while work of the earlier one is not sent yet.
         .alert(Words.otherBusinessTitle, isPresented: .constant(shelf.otherBusiness != nil)) {
             Button(Words.otherBusinessRemove, role: .destructive) {
