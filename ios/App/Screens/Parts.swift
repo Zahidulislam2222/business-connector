@@ -209,6 +209,7 @@ struct BandItem: ToolbarContent {
             ToolbarItem(placement: place) {
                 Button(action: action) {
                     Text(text)
+                        .fixedSize()  // the band would squeeze it to one letter
                         .padding(.horizontal, 14)
                         .frame(minHeight: Space.target)
                         .background(Tint.mastLight, in: Capsule())

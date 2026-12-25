@@ -42,7 +42,7 @@ jobs:
           - {machine: macos-26, phone: iPhone 17}
           - {machine: xcode-27, phone: iPhone Duo}
     runs-on: ${{ matrix.machine }}
-    timeout-minutes: 90
+    timeout-minutes: 110
     env:
       BC_PHONE: ${{ matrix.phone }}
     steps:
@@ -65,7 +65,7 @@ jobs:
         timeout-minutes: 30  # a limit for each step, so that the pictures and logs are kept
         run: bash ios/Tests/gates.sh parts
       - name: One whole job on the simulator
-        timeout-minutes: 35
+        timeout-minutes: 45
         run: bash ios/Tests/gates.sh job
       - name: Build for a phone, without a signature
         if: ${{ !cancelled() }}  # it says something of its own, also after a failed test

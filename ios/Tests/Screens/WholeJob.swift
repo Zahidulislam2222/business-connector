@@ -10,8 +10,6 @@ final class WholeJob: XCTestCase {
     private let words = ProcessInfo.processInfo.environment
     /// What Apple's accessibility check found. All of it is wanted, so the job goes on until the end.
     private var findings: [String] = []
-    /// Words whose contrast was measured and is enough. A turned picture has other places, so there these count.
-    private var readable: Set<String> = []
 
     override func setUp() async throws {
         continueAfterFailure = false
@@ -389,7 +387,7 @@ final class WholeJob: XCTestCase {
         let (top, bottom) = free
         let bars = bars
         let turned = app.frame.width > app.frame.height
-        let screen = app.screenshot().image
+        let screen = (turned ? XCUIScreen.main.screenshot() : app.screenshot()).image
         try app.performAccessibilityAudit { issue in
             let element = issue.element
             let (name, frame) = (element?.label ?? "-", element?.frame ?? .null)
@@ -398,10 +396,8 @@ final class WholeJob: XCTestCase {
             // Without the edge: around the round end of a button lies another ground, which would look like contrast.
             let button = element?.elementType == .button
             let inner = frame.insetBy(dx: button ? min(frame.width * 0.2, 16) : 0, dy: button ? frame.height * 0.2 : 0)
-            let ratio = issue.auditType == .contrast && !frame.isNull && !turned ? self.contrast(screen, inner) : 0
-            if ratio >= 4.5 { self.readable.insert(name) }
+            let ratio = issue.auditType == .contrast && !frame.isNull ? self.contrast(screen, inner) : 0
             let known = issue.auditType == .dynamicType || element == nil || covered || ratio >= 4.5
-                || issue.auditType == .contrast && turned && self.readable.contains(name)
                 || issue.auditType == .textClipped && element?.elementType == .textField
                 || issue.auditType == .sufficientElementDescription && name.contains("@")
             let line = "\(place): \(issue.compactDescription) | \(name)"
@@ -414,8 +410,15 @@ final class WholeJob: XCTestCase {
 
     /// The contrast (WCAG) between the ground, which is the most common tone, and the tone farthest from it.
     private func contrast(_ screen: UIImage, _ frame: CGRect) -> Double {
-        let place = frame.applying(CGAffineTransform(scaleX: screen.scale, y: screen.scale))
-        guard let image = screen.cgImage?.cropping(to: place),
+        guard let whole = screen.cgImage else { return 0 }
+        var place = frame
+        // The picture of the whole screen stays upright when the phone is turned to the left.
+        if app.frame.width > app.frame.height, whole.width < whole.height {
+            place = CGRect(x: app.frame.height - frame.maxY, y: frame.minX, width: frame.height, height: frame.width)
+        }
+        let (short, long) = (min(app.frame.width, app.frame.height), max(app.frame.width, app.frame.height))
+        let scale = CGFloat(whole.width) / (whole.width < whole.height ? short : long)
+        guard let image = whole.cropping(to: place.applying(CGAffineTransform(scaleX: scale, y: scale))),
               let ground = CGContext(
                 data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,
                 space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
