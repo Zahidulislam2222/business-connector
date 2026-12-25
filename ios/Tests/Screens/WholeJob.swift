@@ -23,16 +23,17 @@ final class WholeJob: XCTestCase {
             XCUIElement.ElementType.textField.rawValue, XCUIElement.ElementType.textView.rawValue)).firstMatch
     }
 
+    /// Brings something between the bars. Under the main action it would count as reachable, but a tap would hit the
+    /// main action. "Hittable" is not asked, because plain words never are.
     private func show(_ element: XCUIElement, _ name: String) {
-        XCTAssertTrue(element.waitForExistence(timeout: 20) || scroll(to: element), "not found: \(name)")
-        if !element.isHittable { _ = scroll(to: element) }
+        XCTAssertTrue(element.waitForExistence(timeout: 10) || scroll(to: element), "not found: \(name)")
         if bars.contains(where: { holds($0, name) }) { return }
-        // Under the main action a line counts as reachable, but the tap would hit the main action.
-        for _ in 0..<4 {
+        for _ in 0..<12 {
             let (top, bottom) = free
-            let away = element.frame.midY - (top + bottom) / 2
-            if element.frame.midY > top + 10, element.frame.midY < bottom - 10 { return }
-            drag(-away)
+            let middle = element.frame.midY
+            if middle > top + 10, middle < bottom - 10 { return }
+            drag((top + bottom) / 2 - middle)
+            if !element.exists || abs(element.frame.midY - middle) < 1 { return }  // the end of the list
         }
     }
 
@@ -69,7 +70,7 @@ final class WholeJob: XCTestCase {
     @discardableResult private func scroll(to element: XCUIElement) -> Bool {
         for down in [true, false] {
             for _ in 0..<12 {
-                if element.exists, element.isHittable { return true }
+                if element.exists { return true }
                 drag(down ? -(free.bottom - free.top) * 0.8 : (free.bottom - free.top) * 0.8)
             }
         }
@@ -455,6 +456,7 @@ final class WholeJob: XCTestCase {
     private func audit(_ place: String) throws {
         let screen = screenshot().image
         let (bars, area) = (self.bars, self.free)
+        let keyboard = app.keyboards.firstMatch.exists ? app.keyboards.firstMatch : nil
         var hidden: [String] = []
         try app.performAccessibilityAudit { issue in
             let element = issue.element
@@ -465,6 +467,8 @@ final class WholeJob: XCTestCase {
                 || issue.auditType == .textClipped && element?.elementType == .textField
                 || issue.auditType == .sufficientElementDescription && name.contains("@")
             var why = issue.detailedDescription
+            // The empty suggestions above the letters belong to Apple's keyboard.
+            if let keyboard, keyboard.frame.contains(frame), self.holds(keyboard, name) { known = true }
             if issue.auditType == .contrast, element != nil {
                 if frame.minY >= area.top && frame.maxY <= area.bottom || bars.contains(where: { self.holds($0, name) }) {
                     let ratio = self.contrast(screen, self.inside(element, frame))
