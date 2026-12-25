@@ -47,6 +47,7 @@ targets:
         BCWayBack: $(BC_WAY_BACK)
         UILaunchScreen:
           UIColorName: LaunchGround
+        UIStatusBarStyle: UIStatusBarStyleLightContent  # only for the launch screen, which is dark
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations:

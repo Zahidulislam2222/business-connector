@@ -27,7 +27,9 @@ private struct CannotOpen: View {
                 Text(Words.cannotOpenText)
                 MainButton(Words.tryAgain, action: again)
             }.padding(Space.large)
-        }.background(Tint.bench)
+        }
+        .background(Tint.bench)
+        .modifier(ClockGround())
     }
 }
 

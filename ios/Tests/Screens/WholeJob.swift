@@ -67,9 +67,11 @@ final class WholeJob: XCTestCase {
         for bar in bars.map(\.frame) where bar.width > app.frame.width / 3 {  // the tabs may also stand at the side
             if bar.midY < app.frame.height / 3 { top = max(top, bar.maxY) } else { bottom = min(bottom, bar.minY) }
         }
-        // On an upright phone a row of suggestions lies above what counts as the keyboard.
+        // On an upright phone a row of suggestions lies above what counts as the keyboard, but not above a number pad.
         let keyboard = app.keyboards.firstMatch
-        if keyboard.exists, app.frame.height > app.frame.width { bottom = min(bottom, keyboard.frame.minY - 44) }
+        if keyboard.exists, app.frame.height > app.frame.width, keyboard.keys.count > 20 {
+            bottom = min(bottom, keyboard.frame.minY - 44)
+        }
         return (top, bottom)
     }
 
@@ -149,7 +151,7 @@ final class WholeJob: XCTestCase {
         if app.frame.height > app.frame.width, app.frame.height < app.frame.width * 1.6 {
             let clock = contrast(shot.image, CGRect(x: app.frame.width - 72, y: 84, width: 48, height: 18))
             print(String(format: "CLOCK %.1f to 1 on: \(name)", clock))
-            XCTAssertGreaterThan(clock, 4.5, "the clock cannot be read on: \(name)")
+            if clock < 4.5 { findings.append("the clock cannot be read on: \(name)") }
         }
     }
 

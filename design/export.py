@@ -78,6 +78,22 @@ def swift(tokens: dict[str, Any]) -> str:
     return "\n".join(out)
 
 
+def launch(tokens: dict[str, Any]) -> str:
+    """The launch screen of the iPhone app can only take its color from a file of Xcode."""
+
+    def shade(name: str) -> dict[str, Any]:
+        value = tokens["colors"]["mast"][name][1:].upper()
+        parts = {part: f"0x{value[at : at + 2]}" for part, at in (("red", 0), ("green", 2), ("blue", 4))}
+        return {
+            "color": {"color-space": "srgb", "components": {"alpha": "1.000", **parts}},
+            "idiom": "universal",
+        }
+
+    dark = {"appearances": [{"appearance": "luminosity", "value": "dark"}], **shade("dark")}
+    colors = {"colors": [shade("light"), dark], "info": {"author": "xcode", "version": 1}}
+    return json.dumps(colors, indent=2) + "\n"
+
+
 def xaml(tokens: dict[str, Any]) -> str:
     out = [f"<!-- {NOTE} -->", "<ResourceDictionary"]
     out.append('    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"')
@@ -129,6 +145,7 @@ def main() -> int:
         ROOT / "android" / "app" / "src" / "main" / theme: kotlin(tokens),
         ROOT / "windows" / "BusinessConnector.App" / "Themes" / "Tokens.xaml": xaml(tokens),
         ROOT / "ios" / "App" / "Tokens.swift": swift(tokens),
+        ROOT / "ios" / "App" / "Assets.xcassets" / "LaunchGround.colorset" / "Contents.json": launch(tokens),
     }
     old = [path for path, text in wanted.items() if not path.exists() or path.read_text(encoding="utf-8") != text]
     if "--check" in sys.argv:
