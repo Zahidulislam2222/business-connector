@@ -58,6 +58,14 @@ extension Tone {
     }
 }
 
+/// The height of a page. Not inside `Page`, because Swift 6.2 does not let a generic type into the closure that measures.
+private struct Room: Equatable {
+    /// Between the band and the tabs or the keyboard.
+    var free = CGFloat.infinity
+    /// With the edges, so that it stays the same while the keyboard is open.
+    var whole = CGFloat.infinity
+}
+
 /// One screen: title, the line that tells how things are, a list, and the main action where the thumb reaches.
 struct Page<Content: View, Bottom: View>: View {
     @Environment(Services.self) private var services
@@ -108,13 +116,6 @@ struct Page<Content: View, Bottom: View>: View {
     }
 
     private var hasBottom: Bool { Bottom.self != EmptyView.self }
-
-    private struct Room: Equatable {
-        /// Between the band and the tabs or the keyboard.
-        var free = CGFloat.infinity
-        /// With the edges, so that it stays the same while the keyboard is open.
-        var whole = CGFloat.infinity
-    }
 
     /// On a phone on its side, with a short screen or with the keyboard open, large buttons would leave no height for
     /// the list, and on a turned phone with the keyboard buttons of any size would. Then they come after the list.

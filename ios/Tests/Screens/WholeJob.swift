@@ -48,10 +48,13 @@ final class WholeJob: XCTestCase {
             .press(forDuration: 0.05, thenDragTo: middle.withOffset(half), withVelocity: .slow, thenHoldForDuration: 0.2)
     }
 
-    /// What lies over the list: the band, the main action, the tabs, the keyboard.
+    /// What lies over the list: the band, the main action, the tabs, the keyboard. Behind a sheet, which is known by its
+    /// "Go back", the main action and the tabs of the page are still listed, but cover nothing.
     private var bars: [XCUIElement] {
-        (app.navigationBars.allElementsBoundByIndex + [app.otherElements["dock"].firstMatch, app.tabBars.firstMatch,
-                                                       app.keyboards.firstMatch]).filter(\.exists)
+        let bands = app.navigationBars.allElementsBoundByIndex
+        let below = [app.otherElements["dock"].firstMatch, app.tabBars.firstMatch]
+        let sheet = app.navigationBars.buttons["Go back"].firstMatch.exists
+        return (bands + (sheet ? [] : below) + [app.keyboards.firstMatch]).filter(\.exists)
     }
 
     private func holds(_ bar: XCUIElement, _ name: String) -> Bool {
@@ -492,7 +495,10 @@ final class WholeJob: XCTestCase {
             let ratio = seen.isNull ? 0 : contrast(screenshot().image, seen)
             let state = ratio >= 4.5 ? " (known)" : ""
             print("AUDIT\(state) \(place): uncovered | \(name) | \(seen) \(String(format: "%.1f", ratio))")
-            if ratio < 4.5 { findings.append("\(place): contrast of \(name)") }
+            if ratio < 4.5 {
+                findings.append("\(place): contrast of \(name)")
+                picture("\(place) not readable \(name)")
+            }
         }
     }
 
