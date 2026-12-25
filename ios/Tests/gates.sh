@@ -52,7 +52,7 @@ xcode() {  # only what matters goes to the screen; all of it is kept beside the 
   local name=$1 result=0; shift
   xcodebuild -project BusinessConnector.xcodeproj -scheme BusinessConnector -derivedDataPath "$out" -showBuildTimingSummary "$@" \
     > "$out/pictures/$name.log" 2>&1 || result=$?
-  grep -E "error:|warning:|✘|Executed|Test run with|AUDIT|NOT TURNED|SECOND TAP|TYPING |\*\* " "$out/pictures/$name.log" \
+  grep -E "error:|warning:|✘|Executed|Test run with|AUDIT|NOT TURNED|SECOND TAP|TYPING |CLOCK |\*\* " "$out/pictures/$name.log" \
     | sort -u | head -400 || true
   return $result
 }

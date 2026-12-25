@@ -10,9 +10,10 @@ struct AppScreens: View {
             if let small = shelf.small, shelf.shown != nil {
                 if small.business == nil, !shelf.signedIn { Welcome() } else { Inside() }
             } else {
-                Tint.bench.ignoresSafeArea()  // for the blink of an eye
+                Tint.mast.ignoresSafeArea()  // for the blink of an eye, as dark as the launch screen before it
             }
         }
+        .modifier(ClockGround())
         // After a sign-in into another business, while work of the earlier one is not sent yet.
         .alert(Words.otherBusinessTitle, isPresented: .constant(shelf.otherBusiness != nil)) {
             Button(Words.otherBusinessRemove, role: .destructive) {

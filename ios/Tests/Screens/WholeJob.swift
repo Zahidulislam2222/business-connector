@@ -67,6 +67,9 @@ final class WholeJob: XCTestCase {
         for bar in bars.map(\.frame) where bar.width > app.frame.width / 3 {  // the tabs may also stand at the side
             if bar.midY < app.frame.height / 3 { top = max(top, bar.maxY) } else { bottom = min(bottom, bar.minY) }
         }
+        // On an upright phone a row of suggestions lies above what counts as the keyboard.
+        let keyboard = app.keyboards.firstMatch
+        if keyboard.exists, app.frame.height > app.frame.width { bottom = min(bottom, keyboard.frame.minY - 44) }
         return (top, bottom)
     }
 
@@ -137,10 +140,17 @@ final class WholeJob: XCTestCase {
 
     private func picture(_ name: String) {
         sleep(1)  // what still moves is blurred, and a pressed button is pale
-        let picture = XCTAttachment(screenshot: screenshot())
+        let shot = screenshot()
+        let picture = XCTAttachment(screenshot: shot)
         picture.name = name
         picture.lifetime = .keepAlways
         add(picture)
+        // A phone with a short screen has the clock at the side. No check of Apple's looks at it.
+        if app.frame.height > app.frame.width, app.frame.height < app.frame.width * 1.6 {
+            let clock = contrast(shot.image, CGRect(x: app.frame.width - 72, y: 84, width: 48, height: 18))
+            print(String(format: "CLOCK %.1f to 1 on: \(name)", clock))
+            XCTAssertGreaterThan(clock, 4.5, "the clock cannot be read on: \(name)")
+        }
     }
 
     /// The tabs are below, or at the side on a phone with a short screen, where they are ordinary buttons.
@@ -499,9 +509,7 @@ final class WholeJob: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.exists, "no keyboard")
         picture("\(how) typing")
         let (frame, (top, bottom)) = (field("What is the job?").frame, free)
-        // On an upright phone a row of suggestions lies above what counts as the keyboard.
-        let suggestions: CGFloat = app.frame.height > app.frame.width ? 44 : 0
-        let seen = min(frame.maxY, bottom - suggestions) - max(frame.minY, top)
+        let seen = min(frame.maxY, bottom) - max(frame.minY, top)
         print("TYPING \(how): \(seen) points of the field are seen")
         XCTAssertGreaterThan(seen, 40, "what is typed cannot be seen")
         tap("Delete")

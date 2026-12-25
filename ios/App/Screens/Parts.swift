@@ -222,11 +222,39 @@ private struct Band: ViewModifier {
             }
     }
 
-    /// The bar is dark in both looks. A color that follows the bar would always be the one for the dark look.
-    private var ground: Color {
-        var around = EnvironmentValues()
-        around.colorScheme = look
-        return Color(Tint.mast.resolve(in: around))
+    private var ground: Color { mast(look) }
+}
+
+/// The bar is dark in both looks. A color that follows the bar would always be the one for the dark look.
+private func mast(_ look: ColorScheme) -> Color {
+    var around = EnvironmentValues()
+    around.colorScheme = look
+    return Color(Tint.mast.resolve(in: around))
+}
+
+/// On the iPhone Duo the clock stands at the side. iOS makes it black or white for what lies below it at one moment, and
+/// does not look again. A page that slides in moves its light list along below the clock, which then stayed black on the
+/// dark band. So there is dark ground below the clock that does not move with the pages.
+struct ClockGround: ViewModifier {
+    @Environment(\.look) private var look
+    @State private var width: CGFloat = 0
+    /// Below the clock and above the way back.
+    private static let height: CGFloat = 160
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGFloat.self) {
+                $0.safeAreaInsets.trailing > 40 && $0.safeAreaInsets.leading < 20 ? $0.safeAreaInsets.trailing : 0
+            } action: { width = $0 }
+            .overlay {
+                if width > 0 {
+                    mast(look).frame(width: width, height: Self.height)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                        .ignoresSafeArea()
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
     }
 }
 

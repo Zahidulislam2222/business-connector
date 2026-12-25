@@ -12,7 +12,7 @@ The folder `Core` has no screens. It builds and passes its tests on Linux with S
 swift test --package-path ios
 ```
 
-Everything else needs Xcode. The workflow [`ios.yml`](../.github/workflows/ios.yml) runs it on GitHub's Mac at every push to its branches and keeps pictures of the screens.
+Everything else needs Xcode. The workflow [`ios.yml`](../.github/workflows/ios.yml) runs it on GitHub's Macs at every push to its branches, on three simulated phones: one with the newest iOS, one with the iOS before it, and the iPhone Duo, closed and upright. Its large inner screen has not been tried: we found no way for a test to open or turn this phone. It keeps pictures of the screens.
 
 ## On a Mac
 
@@ -26,6 +26,8 @@ bash ios/Tests/gates.sh job         our own server on this Mac, and one whole jo
 bash ios/Tests/gates.sh phone       a build for a phone without a signature, and what must not be in it
 bash ios/Tests/gates.sh pictures    the pictures of the job
 ```
+
+`BC_PHONE="iPhone Duo"` before a command chooses the phone by its name; without it, it is the iPhone 17.
 
 A debug build talks to `http://localhost:8400` and comes back from the browser at `com.mehzsolution.businessconnector:/back`, which the server takes only with `BC_IOS_DEBUG_RETURN=true`. A release build talks to the live server and comes back at `https://<server>/app/back`. For that, Apple must know the app's team, and the server names it in `BC_IOS_TEAM`. There is none yet.
 
