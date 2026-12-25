@@ -48,7 +48,7 @@ struct NoteScreen: View {
             MainButton(Words.saveNote, busy: saving) { save(aiOn && wantsDraft) }.disabled(!something)
         }
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { BandButton(Words.delete) { removing = true } }
+            BandItem(Words.delete) { removing = true }
         }
         // Every letter is on the disk before the next one.
         .onChange(of: text) { old, new in if old != nil, let new { change { $0.text = new } } }
@@ -405,7 +405,7 @@ struct CaptureScreen: View {
             }
         }
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { BandButton(Words.delete) { removing = true } }
+            BandItem(Words.delete) { removing = true }
         }
         .question(Words.noteDeleteTitle, Words.noteDeleteText, yes: Words.delete, asked: $removing) {
             services.act({ try await services.store.remove(.capture, id) }) { dismiss() }

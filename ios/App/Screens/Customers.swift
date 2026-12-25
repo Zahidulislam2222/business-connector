@@ -64,7 +64,7 @@ private struct CustomerPage: View {
         }
         .toolbar {
             if opened != nil {
-                ToolbarItem(placement: .topBarTrailing) { BandButton(Words.remove) { removing = true } }
+                BandItem(Words.remove) { removing = true }
             }
         }
         .question(

@@ -34,12 +34,19 @@ final class WholeJob: XCTestCase {
             let (top, bottom) = free
             let away = element.frame.midY - (top + bottom) / 2
             if element.frame.midY > top + 10, element.frame.midY < bottom - 10 { return }
-            let room = (bottom - top) / 2 - 10
-            let from = app.coordinate(withNormalizedOffset: .zero)
-                .withOffset(CGVector(dx: app.frame.width * 0.4, dy: (top + bottom) / 2))
-            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -min(max(away, -room), room))),
-                       withVelocity: .slow, thenHoldForDuration: 0.2)
+            drag(-away)
         }
+    }
+
+    /// Moves the list by this much, but not farther than the bars allow. Apple's own swipe does nothing on a turned phone.
+    private func drag(_ way: CGFloat) {
+        let (top, bottom) = free
+        let reach = min(abs(way), (bottom - top) * 0.8)
+        let middle = app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: app.frame.width * 0.4, dy: (top + bottom) / 2))
+        let half = CGVector(dx: 0, dy: way < 0 ? -reach / 2 : reach / 2)
+        middle.withOffset(CGVector(dx: 0, dy: -half.dy))
+            .press(forDuration: 0.05, thenDragTo: middle.withOffset(half), withVelocity: .slow, thenHoldForDuration: 0.2)
     }
 
     /// What lies over the list: the band, the main action, the tabs, the keyboard.
@@ -65,7 +72,7 @@ final class WholeJob: XCTestCase {
         for down in [true, false] {
             for _ in 0..<12 {
                 if element.exists, element.isHittable { return true }
-                if down { app.swipeUp(velocity: .slow) } else { app.swipeDown(velocity: .slow) }
+                drag(down ? -(free.bottom - free.top) * 0.8 : (free.bottom - free.top) * 0.8)
             }
         }
         return false
@@ -355,7 +362,13 @@ final class WholeJob: XCTestCase {
         XCTAssertTrue(app.buttons["Share the PDF"].waitForExistence(timeout: 20) || scroll(to: app.buttons["Share the PDF"]))
         picture("\(how) paper")
         try audit("\(how) paper")
-        back()
+        if how == "light" {  // once by the swipe from the edge
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
+            XCTAssertTrue(app.buttons["Drafts"].waitForExistence(timeout: 10), "the swipe does not go back")
+        } else {
+            back()
+        }
         open("More")
         tap("Settings")
         picture("\(how) settings")
@@ -382,7 +395,10 @@ final class WholeJob: XCTestCase {
             let (name, frame) = (element?.label ?? "-", element?.frame ?? .null)
             let inBar = element != nil && bars.contains { self.holds($0, name) }
             let covered = !frame.isNull && !inBar && (frame.minY < top || frame.maxY > bottom)
-            let ratio = issue.auditType == .contrast && !frame.isNull && !turned ? self.contrast(screen, frame) : 0
+            // Without the edge: around the round end of a button lies another ground, which would look like contrast.
+            let button = element?.elementType == .button
+            let inner = frame.insetBy(dx: button ? min(frame.width * 0.2, 16) : 0, dy: button ? frame.height * 0.2 : 0)
+            let ratio = issue.auditType == .contrast && !frame.isNull && !turned ? self.contrast(screen, inner) : 0
             if ratio >= 4.5 { self.readable.insert(name) }
             let known = issue.auditType == .dynamicType || element == nil || covered || ratio >= 4.5
                 || issue.auditType == .contrast && turned && self.readable.contains(name)

@@ -86,7 +86,7 @@ private struct DraftPage: View {
             MainButton(Words.lookAndIssue) { go.to(.issue(document.id)) }.disabled(copying)
         }
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { BandButton(Words.discard) { discarding = true } }
+            BandItem(Words.discard) { discarding = true }
         }
         .sheet(item: $line) { open in
             LineSheet(open.document, open.known, rate: shelf.onlyRate) { put($0, open.known, on: open.document) }

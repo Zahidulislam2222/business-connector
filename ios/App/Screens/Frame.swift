@@ -55,7 +55,7 @@ private struct Inside: View {
     private func tab(_ tab: Tab, _ name: String, _ icon: String, @ViewBuilder start: () -> some View) -> some View {
         NavigationStack(path: Binding { go.paths[tab] ?? [] } set: { go.paths[tab] = $0 }) {
             start().navigationDestination(for: Place.self) { place in
-                Screen(place: place).toolbar(.hidden, for: .tabBar)
+                Screen(place: place).environment(\.pushed, true).toolbar(.hidden, for: .tabBar)
             }
         }
         .tabItem { Label(name, systemImage: icon) }

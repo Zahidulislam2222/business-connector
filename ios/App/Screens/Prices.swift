@@ -40,7 +40,7 @@ struct Prices: View {
             MainButton(Words.addAPrice, icon: "plus") { go.to(.price(nil)) }
         }
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { BandButton(Words.taxRates) { go.to(.taxRates) } }
+            BandItem(Words.taxRates) { go.to(.taxRates) }
         }
     }
 }
@@ -92,7 +92,7 @@ private struct PricePage: View {
         }
         .toolbar {
             if opened != nil {
-                ToolbarItem(placement: .topBarTrailing) { BandButton(Words.remove) { removing = true } }
+                BandItem(Words.remove) { removing = true }
             }
         }
         .question(Words.removeQuestion(opened?.name ?? ""), Words.removePriceText, yes: Words.remove, asked: $removing) {

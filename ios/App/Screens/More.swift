@@ -51,7 +51,7 @@ struct RemindersScreen: View {
             }
         }
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) { BandButton(Words.reminderDays) { go.to(.reminderDays) } }
+            BandItem(Words.reminderDays) { go.to(.reminderDays) }
         }
     }
 }

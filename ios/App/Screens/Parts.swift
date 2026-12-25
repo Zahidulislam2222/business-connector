@@ -24,6 +24,8 @@ extension EnvironmentValues {
     /// Light or dark, as the phone is set. Read above the bars, because each bar has a look of its own, and a bar
     /// that takes its look from below itself would keep the first one forever.
     @Entry var look = ColorScheme.light
+    /// True on a page that lies on another one, so that there is a way back.
+    @Entry var pushed = false
 }
 
 extension Tone {
@@ -126,6 +128,8 @@ private struct Band: ViewModifier {
     let below: String?
     @Environment(\.dynamicTypeSize) private var size
     @Environment(\.look) private var look
+    @Environment(\.pushed) private var pushed
+    @Environment(\.dismiss) private var dismiss
     @State private var side = false
 
     func body(content: Content) -> some View {
@@ -151,7 +155,9 @@ private struct Band: ViewModifier {
             .toolbarColorScheme(.dark, for: .navigationBar)
             // The band is always dark, the tabs below are not.
             .toolbarColorScheme(side ? .dark : look, for: .tabBar)
-            .background { DarkBar() }
+            .navigationBarBackButtonHidden(ownGround && pushed)
+            .toolbar { if ownGround, pushed { WayBack { dismiss() } } }
+            .background { if ownGround { SwipeBack() } }
             // The iPhone Duo puts the way back and the tabs at the side, on glass that is as dark as the band. There the
             // band goes on downwards, or they would be white on light gray.
             .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.trailing > 40 && $0.safeAreaInsets.leading < 20 }
@@ -179,25 +185,85 @@ private struct Band: ViewModifier {
     }
 }
 
-/// Since iOS 26 the buttons in the band lie on glass that is as light as the phone, not as the band. White words
-/// cannot be read on it, so the bar itself is told that it is dark.
-private struct DarkBar: UIViewControllerRepresentable {
+/// iOS 26 gives the glass under these buttons the look of the page, not of the band, and white words on light mint
+/// cannot be read. No setting changes that, so there the buttons lie on a ground of their own. iOS 27 does it right,
+/// and before iOS 26 there is no glass.
+private let ownGround: Bool = {
+    if #available(iOS 27, *) { return false }
+    if #available(iOS 26, *) { return true }
+    return false
+}()
+
+/// A word in the band. What it does is asked again before it happens.
+struct BandItem: ToolbarContent {
+    private let text: String
+    private let place: ToolbarItemPlacement
+    private let action: () -> Void
+
+    init(_ text: String, at place: ToolbarItemPlacement = .topBarTrailing, action: @escaping () -> Void) {
+        (self.text, self.place, self.action) = (text, place, action)
+    }
+
+    var body: some ToolbarContent {
+        if #available(iOS 26, *), ownGround {
+            ToolbarItem(placement: place) {
+                Button(action: action) {
+                    Text(text)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: Space.target)
+                        .background(Tint.mastLight, in: Capsule())
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Tint.onMast)
+            }
+            .sharedBackgroundVisibility(.hidden)
+        } else {
+            ToolbarItem(placement: place) { Button(text, action: action).foregroundStyle(Tint.onMast) }
+        }
+    }
+}
+
+/// The way back on iOS 26. Everywhere else it is the one of the system.
+private struct WayBack: ToolbarContent {
+    let action: () -> Void
+
+    var body: some ToolbarContent {
+        if #available(iOS 26, *) {
+            ToolbarItem(placement: .topBarLeading) {
+                Button(action: action) {
+                    Image(systemName: "chevron.backward")
+                        .fontWeight(.semibold)
+                        .frame(width: Space.target, height: Space.target)
+                        .background(Tint.mastLight, in: Circle())
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Tint.onMast)
+                .accessibilityLabel(Words.back)
+                .accessibilityIdentifier("BackButton")
+            }
+            .sharedBackgroundVisibility(.hidden)
+        }
+    }
+}
+
+/// Without the system's button iOS also takes away the swipe from the edge. This gives it back, but never on the first
+/// page, where there is nothing to go back to and the app would hang.
+private struct SwipeBack: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> Finder { Finder() }
 
     func updateUIViewController(_ finder: Finder, context: Context) {}
 
-    final class Finder: UIViewController {
-        override func didMove(toParent parent: UIViewController?) {
-            super.didMove(toParent: parent)
-            darken()
-        }
-
+    final class Finder: UIViewController, UIGestureRecognizerDelegate {
         override func viewWillAppear(_ animated: Bool) {
             super.viewWillAppear(animated)
-            darken()
+            navigationController?.interactivePopGestureRecognizer?.delegate = self
         }
 
-        private func darken() { navigationController?.navigationBar.overrideUserInterfaceStyle = .dark }
+        func gestureRecognizerShouldBegin(_ swipe: UIGestureRecognizer) -> Bool {
+            (navigationController?.viewControllers.count ?? 0) > 1
+        }
     }
 }
 
@@ -918,23 +984,14 @@ struct Sheet<Content: View>: View {
             .background(Tint.bench)
             .band(title)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { BandButton(Words.goBack) { dismiss() } }
+                BandItem(Words.goBack, at: .topBarLeading) { dismiss() }
             }
         }
+        .environment(\.pushed, false)
         .tint(Tint.brand)
         .foregroundStyle(Tint.ink)
         .presentationDragIndicator(.visible)
     }
-}
-
-/// A word in the band. What it does is asked again before it happens.
-struct BandButton: View {
-    private let text: String
-    private let action: () -> Void
-
-    init(_ text: String, action: @escaping () -> Void) { (self.text, self.action) = (text, action) }
-
-    var body: some View { Button(text, action: action).foregroundStyle(Tint.onMast) }
 }
 
 extension View {
