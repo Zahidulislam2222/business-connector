@@ -447,7 +447,7 @@ final class WholeJob: XCTestCase {
         if how == "light" {  // once by the swipe from the edge
             app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
                 .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
-            XCTAssertTrue(app.buttons["Drafts"].waitForExistence(timeout: 10), "the swipe does not go back")
+            XCTAssertTrue(app.navigationBars["Documents"].waitForExistence(timeout: 10), "the swipe does not go back")
         } else {
             back()
         }
