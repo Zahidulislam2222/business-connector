@@ -16,6 +16,7 @@ class AppClient(BaseModel):
     platform: str
     name: str
     redirect_urls: tuple[str, ...]
+    system: str = ""  # as people call it; empty: the platform
     loopback: bool = False  # a program on a PC listens on a new port each time (RFC 8252 section 7.3)
     oldest_version: int = 1  # below this the app is asked to update
 
@@ -106,21 +107,32 @@ class Settings(BaseSettings):
     app_clients: dict[str, AppClient] = {
         "android": AppClient(
             platform="android",
+            system="Android",
             name="Business Connector for Android",
             redirect_urls=("https://connect.mehzsolution.com/app/back",),
         ),
         "windows": AppClient(
             platform="windows",
+            system="Windows",
             name="Business Connector for Windows",
             redirect_urls=("http://127.0.0.1/back",),
             loopback=True,
+        ),
+        "ios": AppClient(
+            platform="ios",
+            system="iPhone",
+            name="Business Connector for iPhone",
+            redirect_urls=("https://connect.mehzsolution.com/app/back",),
         ),
     }
     android_package: str = "com.mehzsolution.businessconnector"
     # Only for a debug build on a developer's computer: any app on a phone can take such an address for itself.
     android_debug_return: bool = False
+    ios_debug_return: bool = False
     apps_released: bool = False  # the public pages say so until the apps can be installed
     android_fingerprints: tuple[str, ...] = ()  # SHA-256 of the signing certificates, for the Android App Link
+    ios_bundle: str = "com.mehzsolution.businessconnector"
+    ios_team: str = ""  # Apple's id of the team that signs the app; until then no iPhone app may use our addresses
     support_email: str = "zahidul@mehzsolution.com"
     app_token_minutes: int = 60
     app_refresh_days: int = 60

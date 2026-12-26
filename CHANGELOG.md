@@ -2,6 +2,16 @@
 
 Newest first. Each release is built from one commit; for earlier releases it is named here. 20261223-01 is commit 70c62bc.
 
+## iPhone app, 26 December 2026
+
+Tested on a simulator only: no real iPhone yet, and not in the App Store. The server's part is built but not released.
+
+| | Before | Now |
+|---|---|---|
+| iPhone | planned | an app in Swift with the same work as on Android: notes by voice, text and photo, AI drafts, quotes, invoices, reminders, and work without a signal |
+| Server | knows Android and Windows | also knows the iPhone app: its sign-in, its name on the account page, the file Apple asks for |
+| Shared rules | two apps pass the same cases | three apps |
+
 ## 20261223-02
 
 | | Before | Now |

@@ -39,7 +39,7 @@ The end-to-end tests use the real server on this PC. Start it in the folder abov
 
 How an edit travels: a page calls `Edits`, which writes the new record and an outbox entry in one transaction. The page shows the copy at once. `Engine` reads the server's changes, sends the outbox in order, and reads again. An entry that the server refused is parked and shown under "Needs you". Nothing is dropped silently.
 
-- **Colors** come only from `Themes/Tokens.xaml`, which `design/export.py` makes. Never edit it. `Themes/Controls.xaml` gives the standard controls these colors, `Themes/Styles.xaml` holds sizes and shapes. The look and its parts: [`DESIGN.md`](../DESIGN.md#android-and-windows-apps).
+- **Colors** come only from `Themes/Tokens.xaml`, which `design/export.py` makes. Never edit it. `Themes/Controls.xaml` gives the standard controls these colors, `Themes/Styles.xaml` holds sizes and shapes. The look and its parts: [`DESIGN.md`](../DESIGN.md#android-iphone-and-windows-apps).
 - **Keys:** the request key is a Windows key that cannot be exported. Approvals are signed with Windows Hello. Without Windows Hello the owner approves on the web page.
 - **Data on the PC:** `%LocalAppData%\BusinessConnector` holds `copy.db`, opened PDFs, `session.bin` (encrypted for the Windows user) and `problems.log`. The log has only kinds of errors and places in the code. The copy itself is not encrypted by the app; use BitLocker or device encryption.
 - **`Testing/Hooks.cs`** lets a script look at the real window. It works only when `BC_TEST_FOLDER` is set, and the project file leaves it out of every build that is not Debug.

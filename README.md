@@ -6,13 +6,14 @@ Ask Claude about your own customers, bookings and payments. It reads what you al
 
 [Architecture](docs/architecture.md) · [Apps](docs/apps.md) · [Tools](docs/tools.md) · [Security](SECURITY.md) · [Law and privacy](docs/legal.md) · [Scale and uptime](docs/scale-and-uptime.md) · [Roadmap](docs/roadmap.md) · [Testing](docs/testing.md) · [Changes](CHANGELOG.md)
 
-| Part | State on 23 December 2026 |
+| Part | State on 26 December 2026 |
 |---|---|
 | Claude connection, approval pages, HubSpot, Google Calendar, Stripe test mode | live since 21 December, used from Claude with test accounts |
 | Customers, price list, quotes, invoices, AI drafts on the server | live since 23 December, one full job done with made-up data |
 | Android and Windows apps | built, tested and used with the live server (Android on an emulator, not yet on a real phone); not in a store yet |
 | Real customer data | not accepted yet; [what must be done first](docs/legal.md) |
-| iPhone app, more people in one business, larger scale | planned, see the [roadmap](docs/roadmap.md) |
+| iPhone app | built, tested on a simulator only; no real iPhone yet, not in the App Store |
+| More people in one business, larger scale | planned, see the [roadmap](docs/roadmap.md) |
 
 ## What it does
 
@@ -37,6 +38,8 @@ The server part is live since 23 December 2026, for test accounts. The apps are 
 ![The Windows app: a list of one quote and one invoice, each with a stub that shows its state](docs/img/windows.png)
 
 ![The Android app: the list of documents, an issued invoice, and an example of how an AI draft looks that still needs a price](docs/img/android.png)
+
+![The iPhone app on a simulator: the first page, an AI draft with a line that still needs a price, the quote before it is issued, and the paid invoice](docs/img/iphone.png)
 
 The names, addresses and amounts in the pictures are made up.
 
@@ -63,8 +66,8 @@ How it is built: [architecture](docs/architecture.md#job-paperwork-and-own-apps)
 | `paperwork/` | Customers, prices, quotes, invoices, numbers, PDFs, export, removal |
 | `intake/` | Notes, voice and photos, jobs, the AI gateway with its limits |
 | `api/`, `contract/` | The API for the apps, their sign-in, and the written contract |
-| `android/`, `windows/` | The apps |
-| `design/` | Colors and sizes for the pages and both apps |
+| `android/`, `windows/`, `ios/` | The apps |
+| `design/` | Colors and sizes for the pages and all apps |
 | `evals/` | The scored test of the AI |
 | `server/` | Django settings and addresses, the front door, and how both parts run together |
 | `deploy/` | Server files, backup and restore ([guide](deploy/README.md)) |

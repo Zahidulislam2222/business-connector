@@ -1,24 +1,24 @@
-# The Android and Windows apps
+# The apps
 
-How both apps behave. The addresses and fields are in [`contract/openapi.json`](../contract/openapi.json), shared rule cases in `contract/rules/`, colors in `design/tokens.json`. The server decides prices, tax, totals, numbers and states. An app shows, collects and keeps a copy.
+How the Android, iPhone and Windows apps behave. The iPhone app has only been tested on a simulator, and nobody can install it yet. The addresses and fields are in [`contract/openapi.json`](../contract/openapi.json), shared rule cases in `contract/rules/`, colors in `design/tokens.json`. The server decides prices, tax, totals, numbers and states. An app shows, collects and keeps a copy.
 
 ## What is where
 
-| | Android | Windows |
-|---|---|---|
-| Job | on site: speak a note, take photos, check the draft, issue, share | at the desk: customers, price list, drafts, issue, unpaid invoices, export |
-| Built with | Kotlin, Jetpack Compose, Material 3, one activity | C#, WinUI 3, compiled bindings, CommunityToolkit.Mvvm |
-| Without a window or phone | module `rules` in plain Kotlin | library `BusinessConnector.Core` without UI references |
-| Copy of the data | Room | SQLite |
-| Keys | Android Keystore | Windows CNG key for requests, Windows Hello for approvals |
-| Way back from the browser | App Link `https://<server>/app/back`; in debug builds `com.mehzsolution.businessconnector:/back`. The page at that address has a button to `com.mehzsolution.businessconnector://back`, for a phone that did not open the app by itself; the app takes both | loopback `http://127.0.0.1:<port>/back` |
+| | Android | iPhone | Windows |
+|---|---|---|---|
+| Job | on site: speak a note, take photos, check the draft, issue, share | as Android | at the desk: customers, price list, drafts, issue, unpaid invoices, export |
+| Built with | Kotlin, Jetpack Compose, Material 3, one activity | Swift, SwiftUI, from iOS 17.4 | C#, WinUI 3, compiled bindings, CommunityToolkit.Mvvm |
+| Without a window or phone | module `rules` in plain Kotlin | folder `Core`: rules, database, sync and requests without a screen, also tested on Linux | library `BusinessConnector.Core` without UI references |
+| Copy of the data | Room | SQLite through GRDB | SQLite |
+| Keys | Android Keystore | Secure Enclave; in a simulator build ordinary keys and a simulated unlock, which a build for a phone does not contain | Windows CNG key for requests, Windows Hello for approvals |
+| Way back from the browser | App Link `https://<server>/app/back`; in debug builds `com.mehzsolution.businessconnector:/back`. The page at that address has a button to `com.mehzsolution.businessconnector://back`, for a phone that did not open the app by itself; the app takes both | Apple's sign-in window with the system browser; the same `https://<server>/app/back`, in debug builds `com.mehzsolution.businessconnector:/back` | loopback `http://127.0.0.1:<port>/back` |
 
-Neither app holds a secret, an AI key or an address of an AI company. The server's address is one setting of the build.
+No app holds a secret, an AI key or an address of an AI company. The server's address is one setting of the build.
 
 ## Sign-in
 
-1. Make a P-256 key that needs no unlock and cannot leave the device (the request key), and, if the device has a screen lock or Windows Hello, an approval key that works only after an unlock: P-256 on Android, RSA 2048 on Windows.
-2. Open the system browser (never a web view) at `GET /app/authorize` with `client_id` (`android` or `windows`), `response_type=code`, `redirect_uri`, `code_challenge` and `code_challenge_method=S256`, a random `state`, `dpop_jkt` (the RFC 7638 thumbprint of the request key), `device_name`, and `approval_key` (the public key as DER SubjectPublicKeyInfo in base64url), if there is one.
+1. Make a P-256 key that needs no unlock and cannot leave the device (the request key), and, if the device has a screen lock or Windows Hello, an approval key that works only after an unlock: P-256 on Android and iPhone, RSA 2048 on Windows.
+2. Open the system browser (never a web view) at `GET /app/authorize` with `client_id` (`android`, `ios` or `windows`), `response_type=code`, `redirect_uri`, `code_challenge` and `code_challenge_method=S256`, a random `state`, `dpop_jkt` (the RFC 7638 thumbprint of the request key), `device_name`, and `approval_key` (the public key as DER SubjectPublicKeyInfo in base64url), if there is one.
 3. The browser comes back with `code` and `state`, or with `error=access_denied`. Compare the state.
 4. `POST /app/token` as a form: `grant_type=authorization_code`, `client_id`, `code`, `code_verifier`, `redirect_uri`, with the headers `DPoP` and `X-App-Version`. The answer has `access_token`, `refresh_token`, `expires_in` and `device_id`.
 5. Renew with `grant_type=refresh_token` and `refresh_token`, one renewal at a time. The renewal code stays the same, so a lost answer is simply asked again. `invalid_grant` means: sign in again. Local data and unsent work stay on the device.
@@ -86,9 +86,21 @@ Empty, loading, no signal ("saved on this device"), sending, uploads paused, sto
 
 ## Words
 
-Short and direct, British English, the same on both apps: "Speak a note", "Saved on this phone", "Look and issue", "Issue", "Needs you", "Made by AI. Check every line.", "Not final yet", "Keep mine", "Take theirs". A button says what happens. An error says what to do next.
+Short and direct, British English, the same in all apps: "Speak a note", "Saved on this phone", "Look and issue", "Issue", "Needs you", "Made by AI. Check every line.", "Not final yet", "Keep mine", "Take theirs". A button says what happens. An error says what to do next.
 
 ## Must hold
 
 - Android: works with TalkBack, at 200% text size, turned and resized, with touch targets of at least 48 dp. Killing the app, a restart or days without signal lose nothing. A refused permission never blocks the rest.
+- iPhone: works with VoiceOver, at the largest text size, turned, with touch targets of at least 44 points. Ending the app, a phone call during a recording, a restart or days without signal lose nothing that was a note, a draft or a recording.
 - Windows: works by keyboard alone, with Narrator, in contrast themes, at 200% text scaling and in a window 360 pixels wide.
+
+## What is different on the iPhone
+
+- **When it syncs.** Only while the app is open, and for the short time that iOS gives when it is closed. What is unsent waits on the phone, and the app shows it.
+- **Reminders** are planned 30 days ahead on the phone, each time the app is open. After 30 days without opening the app they stop.
+- **A form that was not saved** (a customer, a price, business details) is lost when iOS ends the app in the background. Android brings it back. Notes, drafts and recordings are saved at every change on both.
+- **A phone call** ends the recording. What was said until then is kept, and the app says so.
+- **A phone on its side or with a short screen, when the text is very large or the keyboard is open:** the main buttons come after the list instead of staying below it, so that the list keeps its height.
+- **The unlock** is Face ID, Touch ID or the passcode. Removing the passcode removes the approval key; then the web page is used.
+- **Photos** come from Apple's picker, which needs no permission. A picture taken in the app does not go into the photo library.
+- **The database, recordings and photos** are kept out of iCloud and computer backups.

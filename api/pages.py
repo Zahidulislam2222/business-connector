@@ -97,16 +97,18 @@ async def app_signin(request: HttpRequest) -> HttpResponse:
 @require_POST
 @csrf_protect
 async def app_allow(request: HttpRequest) -> HttpResponse:
+    token = request.POST.get("request", "")
+    waiting = await in_db(parts().apps.waiting, token)
     url = await in_db(
         parts().apps.decide,
-        request.POST.get("request", ""),
+        token,
         request.POST.get("proof", ""),
         allow=request.POST.get("choice") == "allow",
     )
-    if url is None:
+    if url is None or waiting is None:
         return problem(request, 404, GONE)
     scheme, _, rest = url.partition(":")
-    return show(request, "leave", url=url, scheme=scheme, rest=rest)
+    return show(request, "leave", url=url, scheme=scheme, rest=rest, platform=waiting["platform"])
 
 
 @require_GET
@@ -128,6 +130,14 @@ async def asset_links(request: HttpRequest) -> HttpResponse:
     }
     rows = [{"relation": ["delegate_permission/common.handle_all_urls"], "target": target}]
     return JsonResponse(rows if settings.android_fingerprints else [], safe=False)
+
+
+@require_GET
+async def apple_app(request: HttpRequest) -> HttpResponse:
+    """Tells iPhones that the browser may hand the end of a sign-in to this app."""
+    settings = parts().settings
+    apps = [f"{settings.ios_team}.{settings.ios_bundle}"] if settings.ios_team else []
+    return JsonResponse({"webcredentials": {"apps": apps}})
 
 
 # Documents: looking, and issuing after a web sign-in
@@ -379,6 +389,10 @@ async def account_page(
     request: HttpRequest, owner: Owner, status: int = 200, codes: list[str] | None = None, **values: Any
 ) -> HttpResponse:
     apps = parts().apps
+    systems = {
+        client.platform: client.system or client.platform.capitalize()
+        for client in parts().settings.app_clients.values()
+    }
     rows = await in_db(apps.devices, owner)
     contact = await in_db(apps.second_contact, owner.user_id)
     return show(
@@ -390,7 +404,7 @@ async def account_page(
             {
                 "id": row.pk,
                 "name": row.name,
-                "platform": row.platform.capitalize(),
+                "platform": systems.get(row.platform, row.platform),
                 "since": shown_time(row.created_at, owner),
                 "used": shown_time(row.last_used, owner),
             }
