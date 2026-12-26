@@ -502,7 +502,8 @@ final class WholeJob: XCTestCase {
         back()
         tap("Discard")
         agree("Discard")
-        XCTAssertTrue(app.buttons["Drafts"].waitForExistence(timeout: 20), "the draft is not gone")
+        // The list may be at its end, and a long one makes only what is near. So the page itself is asked for.
+        XCTAssertTrue(app.navigationBars["Documents"].waitForExistence(timeout: 20), "the draft is not gone")
         let paper = app.buttons.matching(NSPredicate(format: "label CONTAINS 'INV-0001'")).firstMatch
         show(paper, "the invoice")
         paper.tap()
