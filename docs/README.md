@@ -14,7 +14,7 @@
 | [Contract](../contract/README.md) | what the server and the apps agreed on |
 | [For developers](../CONTRIBUTING.md) | how to start and the rules that hold |
 | [Server guide](../deploy/README.md) | release, backup, restore, removing a business |
-| [Design](../DESIGN.md) | colors, words and rules for the pages and both apps |
+| [Design](../DESIGN.md) | colors, words and rules for the pages and the three apps |
 | [Changes](../CHANGELOG.md) | what changed in each release, newest first |
 
 Words used the same way everywhere: **measured** means a number from a run that is described; **target** means a goal; **planned** means not built yet.

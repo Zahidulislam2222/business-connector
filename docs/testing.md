@@ -1,6 +1,6 @@
 # Testing
 
-298 automated tests run against a real PostgreSQL 18. HubSpot, Google and Stripe are replaced by stand-ins that can be slow, be down, lose answers or send rubbish on purpose, because the real services cannot be asked to fail.
+301 automated tests run against a real PostgreSQL 18. HubSpot, Google and Stripe are replaced by stand-ins that can be slow, be down, lose answers or send rubbish on purpose, because the real services cannot be asked to fail.
 
 | Area | Examples |
 |---|---|
@@ -24,11 +24,14 @@ A safety test counts only after it has been seen to fail: 20 rules of the live v
 | App | Automated tests | Looked at |
 |---|---|---|
 | Android | 147: 45 for the rules, 102 for data, sync, sign-in, screens and accessibility checks | light, dark, text at 200%, wide window; an emulator with Android 16, also without signal, with the app killed and after a power cut |
+| iPhone | 139 for the rules, data, sync, sign-in and the parts that need a phone; and one whole job in the real app | three simulated phones: iOS 27, iOS 26, and a closed iPhone Duo; light, dark, the largest text, with the keyboard open, and turned (not the Duo). A simulator only |
 | Windows | 238 for rules, data and sync, among them 11 against a running server | light, dark, 376 pixels wide, enlarged text |
 
-Both apps did one full job against the live server on 23 December 2026, with made-up data: a typed note became an AI draft, the owner issued the quote and then the invoice with the device lock, and the PC and the phone emulator showed the same documents. After the new look of the same evening, the 11 tests against a running server were not repeated, because nothing in that part had changed.
+Android and Windows did one full job against the live server on 23 December 2026, with made-up data: a typed note became an AI draft, the owner issued the quote and then the invoice with the device lock, and the PC and the phone emulator showed the same documents. After the new look of the same evening, the 11 tests against a running server were not repeated, because nothing in that part had changed.
 
-Not tried yet: a real phone, TalkBack and Narrator by ear, an installed store package, and people who run such a business.
+The iPhone app has not met the live server. Its whole job runs against our own server on the same Mac, with stand-ins for the outside services and for the AI: sign-in with password and code, a typed note, the AI draft, a quote issued, an invoice, paid. On the way Apple's accessibility check looks at each main screen. Where it doubts the contrast of words, the contrast is measured in the picture; so is the clock beside the page on a closed iPhone Duo, which iOS sometimes leaves black for some seconds ([known fault](../ios/README.md)); up to seven such pictures do not fail the test. What Apple's check cannot tie to a part of the screen, and its remark that text sizes are "partially" supported, do not fail the test; the pictures are looked at instead. How to run it: [iPhone guide](../ios/README.md).
+
+Not tried yet: a real Android phone, any iPhone at all, an iPhone Duo that is open or turned, VoiceOver, TalkBack and Narrator by ear, an installed store package, and people who run such a business.
 
 ## Also checked
 
